@@ -23,6 +23,13 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
 }
 
 fn parse_system(v: &Value) -> Vec<AgentEvent> {
+    if v["subtype"] == "compact_boundary" {
+        let m = &v["compact_metadata"];
+        return vec![AgentEvent::Compacted {
+            pre_tokens: m["pre_tokens"].as_u64().unwrap_or(0),
+            post_tokens: m["post_tokens"].as_u64().unwrap_or(0),
+        }];
+    }
     if v["subtype"] == "init" {
         if let Some(id) = v["session_id"].as_str() {
             return vec![AgentEvent::Started { session_id: id.to_string() }];
@@ -221,6 +228,12 @@ mod tests {
     fn ignores_garbage() {
         assert!(parse_line("não é json").is_empty());
         assert!(parse_line(r#"{"type":"rate_limit_event"}"#).is_empty());
+    }
+
+    #[test]
+    fn parses_compaction() {
+        let ev = parse_line(r#"{"type":"system","subtype":"compact_boundary","compact_metadata":{"trigger":"manual","pre_tokens":25398,"post_tokens":6330}}"#);
+        assert!(matches!(&ev[0], AgentEvent::Compacted { pre_tokens: 25398, post_tokens: 6330 }));
     }
 
     #[test]

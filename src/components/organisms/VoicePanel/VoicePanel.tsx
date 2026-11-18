@@ -26,7 +26,7 @@ export function VoicePanel({ agentId }: { agentId: string }) {
   }, [modal]);
 
   if (!agent) return null;
-  const { enabled, popup } = agent.voice;
+  const { enabled } = agent.voice;
 
   const toggle = (v: boolean) => {
     setVoice(agentId, { enabled: v });
@@ -34,34 +34,25 @@ export function VoicePanel({ agentId }: { agentId: string }) {
   };
 
   return (
-    <div className={styles.panel}>
-      <div className={styles.label}>
-        <Icon name="volume" size={14} />
-        Voz
-      </div>
-      <div className={styles.row}>
-        <span className={styles.rowText}>Responder por voz</span>
+    <div className={styles.wrap}>
+      <div className={styles.card}>
+        <Icon name="volume" size={18} />
+        <div className={styles.text}>
+          <div className={styles.title}>Responder por voz</div>
+          <div className={styles.hint}>{enabled ? 'Ele fala as respostas em voz alta' : 'As respostas aparecem só em texto'}</div>
+        </div>
         <Switch checked={enabled} onChange={toggle} label="Responder por voz" />
       </div>
-
-      {enabled && (
-        <>
-          <div className={styles.row}>
-            <span className={styles.rowText}>Abrir janela ao falar</span>
-            <Switch checked={popup} onChange={(p) => setVoice(agentId, { popup: p })} label="Abrir janela de voz ao falar" />
-          </div>
-          {speaking && (
-            <Button size="sm" onClick={() => stopSpeech()} icon={<Icon name="close" size={14} />}>Parar de falar</Button>
-          )}
-          {hasKey === false && (
-            <div className={styles.keyForm}>
-              <span className={styles.note}>Falta a chave do Fish Audio para o Claude falar.</span>
-              <Button size="sm" variant="primary" onClick={() => openModal({ name: 'settings' })} icon={<Icon name="gear" size={14} />}>
-                Abrir configurações
-              </Button>
-            </div>
-          )}
-        </>
+      {enabled && hasKey === false && (
+        <div className={styles.keyForm}>
+          <span className={styles.note}>Falta a chave do Fish Audio para o Claude falar.</span>
+          <Button size="sm" variant="primary" onClick={() => openModal({ name: 'settings' })} icon={<Icon name="gear" size={14} />}>
+            Abrir configurações
+          </Button>
+        </div>
+      )}
+      {speaking && (
+        <Button size="sm" onClick={() => stopSpeech()} icon={<Icon name="close" size={14} />}>Parar de falar</Button>
       )}
       {error && <p className={styles.error} role="alert">{error}</p>}
     </div>

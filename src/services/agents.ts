@@ -34,6 +34,11 @@ export const respondPermission = (args: {
     message: args.message ?? null,
   });
 
+export const configureAgent = (id: string, model: string, effort: string) =>
+  invoke<void>('configure_agent', { id, model, effort });
+
+export const compactAgent = (id: string) => invoke<void>('compact_agent', { id });
+
 export const deleteAgent = (id: string) => invoke<void>('delete_agent', { id });
 
 export const setPersonality = (ids: string[], text: string | null) =>

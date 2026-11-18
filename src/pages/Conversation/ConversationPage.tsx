@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { Icon } from '@/components/atoms/Icon';
-import { IconButton } from '@/components/atoms/IconButton';
 import { StatusDot } from '@/components/atoms/StatusDot';
 import { ThinkingDots } from '@/components/atoms/ThinkingDots';
 import { ContextMeter } from '@/components/molecules/ContextMeter';
@@ -18,14 +17,14 @@ import { useAgentActions } from '@/hooks/useAgentActions';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useSpeechStore } from '@/stores/speechStore';
 import { useUiStore } from '@/stores/uiStore';
-import { folderName, isBusy, modeLabel } from '@/utils/labels';
+import { effortName, folderName, isBusy, modeLabel, modelName } from '@/utils/labels';
 import { ToolRow } from './parts/ToolRow';
 import styles from './ConversationPage.module.css';
 
 export function ConversationPage({ id }: { id: string }) {
   const agent = useAgentsStore((s) => s.agents[id]);
   const { openBoard, openModal } = useUiStore();
-  const { sendTo, pause, applyPersonality } = useAgentActions();
+  const { sendTo, pause, compact } = useAgentActions();
   const speaking = useSpeechStore((s) => s.speakingId === id);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -55,41 +54,42 @@ export function ConversationPage({ id }: { id: string }) {
             <Bot color={config.color} accessory={config.accessory} size={190} bob mood={speaking ? 'speaking' : status === 'thinking' ? 'thinking' : status === 'runningTool' ? 'working' : status === 'waitingUser' ? 'waiting' : 'idle'} label={config.name} />
           </div>
           <div className={styles.who}>
-            <div className={styles.whoName}>{config.name}</div>
-            <div className={styles.whoMode}>{modeLabel(config.permissionMode)}</div>
+            <span className={styles.whoName}>{config.name}</span>
+            {agent.personality && (
+              <button
+                type="button"
+                className={styles.persBadge}
+                title={`Personalidade: ${agent.personality.name}`}
+                aria-label={`Tem personalidade: ${agent.personality.name}. Abrir configurações.`}
+                onClick={() => openModal({ name: 'claudeSettings', id })}
+              >
+                <Icon name="sparkles" size={14} fill="currentColor" stroke="none" />
+              </button>
+            )}
           </div>
           <StatusPill status={status} tool={agent.tool} />
           <dl className={styles.facts}>
             <dt>Projeto</dt>
             <dd className={styles.mono}>{folderName(config.projectPath)}</dd>
+            <dt>Modo</dt>
+            <dd>{modeLabel(config.permissionMode)}</dd>
+            <dt>Modelo</dt>
+            <dd>{modelName(config.model)} · esforço {effortName(config.effort)}</dd>
             <dt>Tokens</dt>
             <dd>{agent.totalTokens.toLocaleString('pt-BR')}</dd>
-            <dt>Pasta</dt>
-            <dd className={`${styles.mono} ${styles.path} selectable`}>{config.projectPath}</dd>
           </dl>
+          <ContextMeter
+            used={agent.contextUsed}
+            window={agent.contextWindow}
+            onCompact={() => void compact(id)}
+            compacting={agent.compacting}
+            canCompact={agent.alive && !busy && agent.contextUsed > 0}
+          />
           <VoicePanel agentId={id} />
-          <ContextMeter used={agent.contextUsed} window={agent.contextWindow} />
-          <div className={styles.persona}>
-            <div className={styles.personaLabel}>
-              <Icon name="sparkles" size={13} fill="currentColor" stroke="none" />
-              Personalidade
-            </div>
-            {agent.personality ? (
-              <div className={styles.personaRow}>
-                <span className={styles.personaMd}>MD</span>
-                <span className={styles.personaName}>{agent.personality.name}</span>
-                <Button size="sm" onClick={() => openModal({ name: 'personality', id })}>Trocar</Button>
-                <IconButton label="Remover personalidade" tone="muted" size={30} onClick={() => void applyPersonality(id, null)}>
-                  <Icon name="close" size={14} strokeWidth={2.2} />
-                </IconButton>
-              </div>
-            ) : (
-              <button type="button" className={styles.personaAdd} onClick={() => openModal({ name: 'personality', id })}>
-                <Icon name="fileUp" size={16} />
-                Carregar personalidade (.md)
-              </button>
-            )}
-          </div>
+          <button type="button" className={styles.cfgBtn} onClick={() => openModal({ name: 'claudeSettings', id })}>
+            <Icon name="sliders" size={17} />
+            Configurações do Claude
+          </button>
           <div className={styles.asideActions}>
             <Button style={{ flex: 1 }} disabled={!busy} onClick={() => void pause(id)} icon={<Icon name="pause" size={15} />}>
               Pausar
@@ -123,6 +123,13 @@ export function ConversationPage({ id }: { id: string }) {
                     );
                   case 'tool':
                     return <ToolRow key={it.id} item={it} />;
+                  case 'notice':
+                    return (
+                      <div key={it.id} className={styles.notice} role="status">
+                        <Icon name="compress" size={14} />
+                        <span>{it.text}</span>
+                      </div>
+                    );
                   case 'error':
                     return (
                       <div key={it.id} className={`${styles.error} selectable`} role="alert">

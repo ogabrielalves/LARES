@@ -15,6 +15,8 @@ type AgentsState = {
   clearPermission: (id: string) => void;
   setPersonality: (id: string, p: Personality | null) => void;
   setVoice: (id: string, patch: Partial<Agent['voice']>) => void;
+  setConfig: (id: string, patch: Partial<Pick<AgentConfig, 'model' | 'effort'>>) => void;
+  setCompacting: (id: string, compacting: boolean) => void;
 };
 
 export const useAgentsStore = create<AgentsState>((set) => ({
@@ -42,7 +44,8 @@ export const useAgentsStore = create<AgentsState>((set) => ({
           contextWindow: 200_000,
           totalTokens: 0,
           costUsd: 0,
-          voice: { enabled: false, popup: true },
+          voice: { enabled: false },
+          compacting: false,
           alive: true,
           sessionId: null,
         },
@@ -97,6 +100,20 @@ export const useAgentsStore = create<AgentsState>((set) => ({
       const a = s.agents[id];
       if (!a) return s;
       return { agents: { ...s.agents, [id]: { ...a, voice: { ...a.voice, ...patch } } } };
+    }),
+
+  setConfig: (id, patch) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      return { agents: { ...s.agents, [id]: { ...a, config: { ...a.config, ...patch } } } };
+    }),
+
+  setCompacting: (id, compacting) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      return { agents: { ...s.agents, [id]: { ...a, compacting } } };
     }),
 }));
 

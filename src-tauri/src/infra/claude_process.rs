@@ -12,7 +12,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::mpsc;
 
-use crate::domain::agent::{AgentConfig, AgentStatus, PermissionMode};
+use crate::domain::agent::{valid_effort, valid_model, AgentConfig, AgentStatus, PermissionMode};
 use crate::domain::event::{AgentEnvelope, AgentEvent};
 use crate::error::{AppError, AppResult};
 use crate::infra::stream_parser;
@@ -33,6 +33,12 @@ pub enum Cmd {
         updated_input: Option<Value>,
         message: Option<String>,
     },
+    /// Troca o modelo no meio da conversa.
+    SetModel(String),
+    /// Troca o esforço no meio da conversa.
+    SetEffort(String),
+    /// Compacta a conversa (`/compact`).
+    Compact,
     /// Define (ou remove) a personalidade; vai junto com a próxima mensagem.
     SetPersonality(Option<String>),
     Shutdown,
@@ -73,8 +79,12 @@ fn claude_binary() -> PathBuf {
     PathBuf::from("claude")
 }
 
-pub fn build_args(mode: PermissionMode) -> Vec<&'static str> {
+pub fn build_args(mode: PermissionMode, model: &str, effort: &str) -> Vec<&'static str> {
     let mut args = vec![
+        "--model",
+        valid_model(model).unwrap_or("sonnet"),
+        "--effort",
+        valid_effort(effort).unwrap_or("high"),
         "-p",
         "--input-format",
         "stream-json",
@@ -95,7 +105,7 @@ pub fn build_args(mode: PermissionMode) -> Vec<&'static str> {
 
 fn spawn_child(cfg: &AgentConfig) -> AppResult<Child> {
     let mut cmd = Command::new(claude_binary());
-    cmd.args(build_args(cfg.permission_mode))
+    cmd.args(build_args(cfg.permission_mode, &cfg.model, &cfg.effort))
         .current_dir(&cfg.project_path)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -192,6 +202,32 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                         out.status(AgentStatus::Thinking);
                     }
                 }
+                Some(Cmd::SetModel(m)) => {
+                    if let Some(m) = valid_model(&m) {
+                        let req = json!({
+                            "type": "control_request",
+                            "request_id": uuid::Uuid::new_v4().to_string(),
+                            "request": { "subtype": "set_model", "model": m }
+                        });
+                        write_json(&mut stdin, &req).await;
+                    }
+                }
+                Some(Cmd::SetEffort(e)) => {
+                    if let Some(e) = valid_effort(&e) {
+                        let req = json!({
+                            "type": "control_request",
+                            "request_id": uuid::Uuid::new_v4().to_string(),
+                            "request": { "subtype": "apply_flag_settings", "settings": { "effortLevel": e } }
+                        });
+                        write_json(&mut stdin, &req).await;
+                    }
+                }
+                Some(Cmd::Compact) => {
+                    let msg = json!({"type":"user","message":{"role":"user","content":"/compact"}});
+                    if write_json(&mut stdin, &msg).await {
+                        out.status(AgentStatus::Thinking);
+                    }
+                }
                 Some(Cmd::SetPersonality(p)) => {
                     personality = p.filter(|t| !t.trim().is_empty());
                     persona_dirty = true;
@@ -267,10 +303,20 @@ mod tests {
 
     #[test]
     fn args_per_mode() {
-        assert!(build_args(PermissionMode::Plan).contains(&"plan"));
-        assert!(build_args(PermissionMode::Auto).contains(&"bypassPermissions"));
-        assert!(!build_args(PermissionMode::Ask).contains(&"--permission-mode"));
-        assert!(!build_args(PermissionMode::ReadOnly).contains(&"--permission-mode"));
+        assert!(build_args(PermissionMode::Plan, "sonnet", "high").contains(&"plan"));
+        assert!(build_args(PermissionMode::Auto, "sonnet", "high").contains(&"bypassPermissions"));
+        assert!(!build_args(PermissionMode::Ask, "sonnet", "high").contains(&"--permission-mode"));
+        assert!(!build_args(PermissionMode::ReadOnly, "sonnet", "high").contains(&"--permission-mode"));
+    }
+
+    #[test]
+    fn model_and_effort_are_validated() {
+        let a = build_args(PermissionMode::Ask, "opus", "max");
+        assert!(a.windows(2).any(|w| w == ["--model", "opus"]));
+        assert!(a.windows(2).any(|w| w == ["--effort", "max"]));
+        let b = build_args(PermissionMode::Ask, "x; rm -rf", "???");
+        assert!(b.windows(2).any(|w| w == ["--model", "sonnet"]));
+        assert!(b.windows(2).any(|w| w == ["--effort", "high"]));
     }
 
     #[test]

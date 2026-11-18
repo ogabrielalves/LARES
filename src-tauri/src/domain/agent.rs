@@ -21,6 +21,29 @@ pub struct AgentConfig {
     pub color: String,
     pub accessory: String,
     pub permission_mode: PermissionMode,
+    /// "opus", "sonnet" ou "haiku".
+    #[serde(default = "default_model")]
+    pub model: String,
+    /// "low", "medium", "high" ou "max".
+    #[serde(default = "default_effort")]
+    pub effort: String,
+}
+
+fn default_model() -> String {
+    "sonnet".into()
+}
+
+fn default_effort() -> String {
+    "high".into()
+}
+
+/// Só aceita valores conhecidos (nada do que vem da tela vai direto para a linha de comando).
+pub fn valid_model(m: &str) -> Option<&'static str> {
+    ["opus", "sonnet", "haiku"].into_iter().find(|x| *x == m)
+}
+
+pub fn valid_effort(e: &str) -> Option<&'static str> {
+    ["low", "medium", "high", "max"].into_iter().find(|x| *x == e)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

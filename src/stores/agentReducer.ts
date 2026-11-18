@@ -1,4 +1,5 @@
 import type { Agent, AgentEvent, ChatItem } from '@/types/agent';
+import { formatTokens } from '@/utils/usage';
 import { splitSpeech } from '@/utils/voiceStyle';
 
 let seq = 0;
@@ -57,12 +58,24 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
         },
       };
 
+    case 'compacted':
+      return {
+        ...agent,
+        compacting: false,
+        contextUsed: event.postTokens,
+        items: [
+          ...agent.items,
+          { kind: 'notice', id: nextId('n'), text: `Conversa compactada: de ${formatTokens(event.preTokens)} para ${formatTokens(event.postTokens)} tokens.` },
+        ],
+      };
+
     case 'turnDone':
-      return { ...agent, lastText: splitSpeech(event.text).display || agent.lastText };
+      return { ...agent, compacting: false, lastText: splitSpeech(event.text).display || agent.lastText };
 
     case 'error':
       return {
         ...agent,
+        compacting: false,
         items: [...agent.items, { kind: 'error', id: nextId('e'), text: event.message }],
       };
 
@@ -81,6 +94,6 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
       return agent;
 
     case 'exited':
-      return { ...agent, alive: false, tool: null, permission: null };
+      return { ...agent, compacting: false, alive: false, tool: null, permission: null };
   }
 }

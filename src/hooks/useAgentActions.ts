@@ -82,5 +82,26 @@ export function useAgentActions() {
     }
   }, []);
 
-  return { sendTo, create, remove, pause, pauseAll, respond, applyPersonality };
+  const configure = useCallback(async (id: string, patch: Pick<AgentConfig, 'model' | 'effort'>) => {
+    useAgentsStore.getState().setConfig(id, patch);
+    try {
+      await api.configureAgent(id, patch.model, patch.effort);
+    } catch {
+      /* o agente pode ter encerrado */
+    }
+  }, []);
+
+  const compact = useCallback(async (id: string) => {
+    const { agents, setCompacting, applyEvent } = useAgentsStore.getState();
+    if (!agents[id]?.alive || agents[id].compacting) return;
+    setCompacting(id, true);
+    try {
+      await api.compactAgent(id);
+    } catch (e) {
+      setCompacting(id, false);
+      applyEvent({ agentId: id, event: { type: 'error', message: api.errorMessage(e) } });
+    }
+  }, []);
+
+  return { sendTo, create, remove, pause, pauseAll, respond, applyPersonality, configure, compact };
 }

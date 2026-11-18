@@ -1,16 +1,13 @@
 // Fila de falas: os Claudes falam um de cada vez, na ordem em que terminam.
 import { errorMessage } from '@/services/agents';
 import { speak } from '@/services/voice';
-import { useAgentsStore } from '@/stores/agentsStore';
 import { useSpeechStore } from '@/stores/speechStore';
 import { useUiStore } from '@/stores/uiStore';
 import { MAX_SPEECH_CHARS, speechText } from '@/utils/speech';
 import { splitSpeech, withoutTags } from '@/utils/voiceStyle';
 
-/** Abre a janela "Conversa por voz" quando o Claude vai falar (se não houver outra janela aberta). */
+/** Ao ligar "Responder por voz", a janela "Conversa por voz" abre sozinha quando o Claude vai falar (se não houver outra janela aberta). */
 function openVoiceWindow(agentId: string) {
-  const agent = useAgentsStore.getState().agents[agentId];
-  if (!agent?.voice.popup) return;
   const ui = useUiStore.getState();
   const open = ui.modal;
   if (open === null || open.name === 'voice') ui.openModal({ name: 'voice', id: agentId });

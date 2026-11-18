@@ -3,6 +3,8 @@
 export type PermissionMode = 'plan' | 'ask' | 'auto' | 'readOnly';
 export type AgentColor = 'laranja' | 'azul' | 'verde' | 'roxo' | 'turquesa' | 'rosa';
 export type Accessory = 'nenhum' | 'lupa' | 'fone' | 'lapis' | 'boina';
+export type ModelId = 'opus' | 'sonnet' | 'haiku';
+export type Effort = 'low' | 'medium' | 'high' | 'max';
 export type AgentStatus =
   | 'idle'
   | 'thinking'
@@ -18,6 +20,8 @@ export type AgentConfig = {
   color: AgentColor;
   accessory: Accessory;
   permissionMode: PermissionMode;
+  model: ModelId;
+  effort: Effort;
 };
 
 export type Personality = { name: string; text: string };
@@ -44,6 +48,7 @@ export type AgentEvent =
   | { type: 'error'; message: string }
   | { type: 'exited'; code: number | null }
   | { type: 'context'; used: number }
+  | { type: 'compacted'; preTokens: number; postTokens: number }
   | { type: 'turnUsage'; tokens: number; contextWindow: number | null; costUsd: number | null }
   | { type: 'rateLimits'; fiveHour: QuotaWindow | null; sevenDay: QuotaWindow | null };
 
@@ -69,7 +74,8 @@ export type ChatItem =
       result?: string;
       isError?: boolean;
     }
-  | { kind: 'error'; id: string; text: string };
+  | { kind: 'error'; id: string; text: string }
+  | { kind: 'notice'; id: string; text: string };
 
 export type PendingPermission = {
   requestId: string;
@@ -97,7 +103,9 @@ export type Agent = {
   totalTokens: number;
   costUsd: number;
   /** Resposta por voz (Fish Audio): ligada/desligada e qual voz. */
-  voice: { enabled: boolean; popup: boolean };
+  voice: { enabled: boolean };
+  /** Compactando a conversa agora. */
+  compacting: boolean;
   alive: boolean;
   sessionId: string | null;
 };

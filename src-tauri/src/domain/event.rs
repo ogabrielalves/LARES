@@ -30,6 +30,8 @@ pub enum AgentEvent {
     Context { used: u64 },
     /// Tokens novos gastos no turno, janela do modelo e custo.
     TurnUsage { tokens: u64, context_window: Option<u64>, cost_usd: Option<f64> },
+    /// A conversa foi compactada.
+    Compacted { pre_tokens: u64, post_tokens: u64 },
     /// Cota da conta (valem para todos os Claudes).
     RateLimits { five_hour: Option<QuotaWindow>, seven_day: Option<QuotaWindow> },
 }

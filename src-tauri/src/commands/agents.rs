@@ -76,6 +76,23 @@ pub async fn set_personality(
     Ok(())
 }
 
+/// Troca modelo e esforço de um Claude que já está rodando.
+#[tauri::command]
+pub async fn configure_agent(
+    manager: State<'_, AgentManager>,
+    id: String,
+    model: String,
+    effort: String,
+) -> AppResult<()> {
+    manager.send(&id, Cmd::SetModel(model)).await?;
+    manager.send(&id, Cmd::SetEffort(effort)).await
+}
+
+#[tauri::command]
+pub async fn compact_agent(manager: State<'_, AgentManager>, id: String) -> AppResult<()> {
+    manager.send(&id, Cmd::Compact).await
+}
+
 #[tauri::command]
 pub async fn delete_agent(manager: State<'_, AgentManager>, id: String) -> AppResult<()> {
     manager.delete(&id).await

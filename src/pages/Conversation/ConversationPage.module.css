@@ -17,7 +17,7 @@
 .aside > .botBox { flex: 1 1 190px; min-height: 72px; max-height: 190px; display: flex; justify-content: center; }
 .botBox > div { height: 100% !important; display: flex !important; }
 .botBox svg { height: 100%; width: auto; }
-.who { text-align: center; }
+.who { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .whoName { font-family: var(--font-display); font-size: 22px; font-weight: 700; }
 .whoMode { font-size: 14px; color: var(--muted); }
 .facts { width: 100%; margin: 2px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
@@ -54,26 +54,14 @@
   .aside { display: none; }
 }
 
-.persona { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
-.personaLabel { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
-.personaRow { display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); animation: 0.3s ease-out both var(--k-rise); }
-.personaMd { font: 700 10px var(--font-mono); padding: 2px 5px; border-radius: 4px; background: #4c8eea; color: #fff; }
-.personaName { flex: 1; min-width: 0; font: 500 13px var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.personaAdd { height: 42px; border-radius: 10px; border: 1px dashed var(--muted); background: var(--card); color: var(--text); font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: background 0.15s, transform 0.1s; }
-.personaAdd:hover { background: var(--chip); }
-.personaAdd:active { transform: scale(0.98); }
 
 /* Janelas baixas: tira o que é secundário para o menu continuar inteiro, sem rolagem. */
 @media (max-height: 840px) {
   .aside { padding: 14px 18px; gap: 8px; }
-  .facts dt:nth-of-type(3), .facts dd:nth-of-type(3) { display: none; }
   .whoMode { font-size: 13px; }
-  .personaAdd { height: 36px; }
-  .personaRow { padding: 5px 5px 5px 8px; }
 }
 @media (max-height: 740px) {
   .whoMode { display: none; }
-  .persona { gap: 6px; }
 }
 
 @media (max-height: 700px) {
@@ -81,4 +69,15 @@
   .aside > .botBox { min-height: 36px; }
   .facts { display: none; }
   .whoName { font-size: 20px; }
+}
+
+.persBadge { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 7px; background: var(--a-pill-bg); color: var(--a-pill-fg); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.15s; }
+.persBadge:hover { transform: rotate(12deg) scale(1.1); }
+.cfgBtn { width: 100%; margin-top: auto; height: 42px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: 500 14px var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+.cfgBtn:hover { background: var(--chip); }
+.cfgBtn:active { transform: scale(0.98); }
+.asideActions { margin-top: 0; }
+.notice { align-self: center; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); background: var(--chip); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; animation: 0.3s ease-out both var(--k-rise); }
+@media (max-height: 840px) {
+  .cfgBtn { height: 36px; }
 }

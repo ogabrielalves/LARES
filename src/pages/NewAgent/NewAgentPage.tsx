@@ -51,7 +51,7 @@ export function NewAgentPage() {
     setBusy(true);
     setError('');
     try {
-      const id = await create({ name: name.trim(), projectPath: project, color, accessory, permissionMode: mode });
+      const id = await create({ name: name.trim(), projectPath: project, color, accessory, permissionMode: mode, model: 'sonnet', effort: 'high' });
       closeModal();
       openConversation(id);
     } catch (e) {

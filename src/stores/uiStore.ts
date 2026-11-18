@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 export type Theme = 'light' | 'dark';
 export type View = { name: 'board' } | { name: 'conversation'; id: string };
-export type Modal = null | { name: 'new' } | { name: 'delete'; id: string } | { name: 'personality'; id: string } | { name: 'voice'; id: string } | { name: 'settings' };
+export type Modal = null | { name: 'new' } | { name: 'delete'; id: string } | { name: 'personality'; id: string } | { name: 'voice'; id: string } | { name: 'settings' } | { name: 'claudeSettings'; id: string };
 
 const THEME_KEY = 'claudios-theme';
 

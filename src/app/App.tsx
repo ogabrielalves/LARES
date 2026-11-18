@@ -8,6 +8,7 @@ import { useUiStore } from '@/stores/uiStore';
 import { BoardPage } from '@/pages/Board/BoardPage';
 import { ConversationPage } from '@/pages/Conversation/ConversationPage';
 import { DeleteAgentDialog } from '@/pages/DeleteAgent/DeleteAgentDialog';
+import { ClaudeSettingsPage } from '@/pages/ClaudeSettings/ClaudeSettingsPage';
 import { SettingsPage } from '@/pages/Settings/SettingsPage';
 import { VoicePage } from '@/pages/Voice/VoicePage';
 import { PersonalityPage } from '@/pages/Personality/PersonalityPage';
@@ -53,6 +54,7 @@ export function App() {
     <>
       {view.name === 'board' ? <BoardPage /> : <ConversationPage id={view.id} />}
       {modal?.name === 'new' && <NewAgentPage />}
+      {modal?.name === 'claudeSettings' && <ClaudeSettingsPage id={modal.id} />}
       {modal?.name === 'settings' && <SettingsPage />}
       {modal?.name === 'voice' && <VoicePage id={modal.id} />}
       {modal?.name === 'personality' && <PersonalityPage id={modal.id} />}

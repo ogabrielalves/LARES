@@ -8,3 +8,8 @@
 @media (max-height: 840px) {
   .box { padding: 9px 10px; gap: 6px; }
 }
+
+.compact { margin-top: 2px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--chip); color: var(--text); font: 500 13px var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; transition: background 0.15s, opacity 0.15s; }
+.compact:hover:not(:disabled) { background: var(--chip-strong); }
+.compact:disabled { opacity: 0.55; cursor: default; }
+.spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--text); animation: 0.8s linear infinite var(--k-spin); }

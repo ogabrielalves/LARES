@@ -1,4 +1,4 @@
-import type { Accessory, AgentColor, AgentStatus, PermissionMode, ToolInput } from '@/types/agent';
+import type { Accessory, AgentColor, AgentStatus, Effort, ModelId, PermissionMode, ToolInput } from '@/types/agent';
 
 export const MODES: { id: PermissionMode; label: string; glyph: string; desc: string }[] = [
   { id: 'plan', label: 'Planejar', glyph: '◇', desc: 'Monta um plano e espera você aprovar.' },
@@ -98,3 +98,19 @@ export function folderName(path: string): string {
   const parts = path.split(/[\\/]+/).filter(Boolean);
   return parts[parts.length - 1] ?? path;
 }
+
+export const MODELS: { id: ModelId; name: string; desc: string }[] = [
+  { id: 'opus', name: 'Opus', desc: 'O mais capaz, para tarefas difíceis' },
+  { id: 'sonnet', name: 'Sonnet', desc: 'Equilíbrio entre qualidade e velocidade' },
+  { id: 'haiku', name: 'Haiku', desc: 'O mais rápido e leve' },
+];
+
+export const EFFORTS: { id: Effort; name: string; hint: string }[] = [
+  { id: 'low', name: 'Baixo', hint: 'Responde rápido, pensa pouco. Bom para coisas simples.' },
+  { id: 'medium', name: 'Médio', hint: 'Pensa um pouco antes de responder.' },
+  { id: 'high', name: 'Alto', hint: 'Pensa com calma. Bom para código e problemas maiores.' },
+  { id: 'max', name: 'Máximo', hint: 'Pensa o máximo possível. Mais lento e usa mais cota.' },
+];
+
+export const modelName = (m: ModelId) => MODELS.find((x) => x.id === m)?.name ?? m;
+export const effortName = (e: Effort) => (EFFORTS.find((x) => x.id === e)?.name ?? e).toLowerCase();

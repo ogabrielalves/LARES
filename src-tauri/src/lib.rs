@@ -26,6 +26,8 @@ pub fn run() {
             commands::agents::respond_permission,
             commands::agents::delete_agent,
             commands::agents::set_personality,
+            commands::agents::configure_agent,
+            commands::agents::compact_agent,
             commands::voice::whisper_ready,
             commands::voice::whisper_install,
             commands::voice::transcribe,
