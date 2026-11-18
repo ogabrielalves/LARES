@@ -1,0 +1,10 @@
+.box { width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); }
+.head { display: flex; align-items: baseline; gap: 8px; }
+.title { font-size: 14px; font-weight: 600; }
+.pct { margin-left: auto; font-size: 13px; font-weight: 600; }
+.foot { display: flex; font-size: 12px; color: var(--muted); }
+.left { margin-left: auto; }
+
+@media (max-height: 840px) {
+  .box { padding: 9px 10px; gap: 6px; }
+}

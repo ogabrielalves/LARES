@@ -1,0 +1,44 @@
+mod commands;
+mod config;
+mod domain;
+mod error;
+mod infra;
+mod services;
+
+use tauri::{Manager, RunEvent};
+
+use services::agent_manager::AgentManager;
+
+pub fn run() {
+    // Garante que nenhum `claude` fique órfão se o app fechar de qualquer jeito.
+    infra::job_object::init();
+    tracing_subscriber::fmt().with_max_level(tracing::Level::INFO).try_init().ok();
+
+    let app = tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .manage(AgentManager::new())
+        .invoke_handler(tauri::generate_handler![
+            commands::agents::get_settings,
+            commands::agents::create_agent,
+            commands::agents::send_message,
+            commands::agents::interrupt_agent,
+            commands::agents::interrupt_all,
+            commands::agents::respond_permission,
+            commands::agents::delete_agent,
+            commands::agents::set_personality,
+            commands::voice::whisper_ready,
+            commands::voice::whisper_install,
+            commands::voice::transcribe,
+            commands::voice::voice_key_ready,
+            commands::voice::voice_set_key,
+            commands::voice::speak,
+        ])
+        .build(tauri::generate_context!())
+        .expect("erro ao iniciar o app");
+
+    app.run(|handle, event| {
+        if let RunEvent::Exit = event {
+            handle.state::<AgentManager>().shutdown_all();
+        }
+    });
+}

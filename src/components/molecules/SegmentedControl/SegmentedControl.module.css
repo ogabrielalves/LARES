@@ -1,0 +1,21 @@
+.group {
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--chip);
+  border: 1px solid var(--border);
+}
+.seg {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.on { background: var(--seg-on-bg); color: var(--seg-on-fg); box-shadow: var(--seg-on-shadow); }

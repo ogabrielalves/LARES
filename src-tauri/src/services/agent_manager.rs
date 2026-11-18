@@ -1,0 +1,90 @@
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::Mutex;
+use std::time::Duration;
+
+use tauri::async_runtime::JoinHandle;
+use tauri::AppHandle;
+use tokio::sync::mpsc;
+
+use crate::config::MAX_AGENTS;
+use crate::domain::agent::AgentConfig;
+use crate::error::{AppError, AppResult};
+use crate::infra::claude_process::{self, Cmd};
+
+struct AgentHandle {
+    tx: mpsc::Sender<Cmd>,
+    join: JoinHandle<()>,
+}
+
+#[derive(Default)]
+pub struct AgentManager {
+    agents: Mutex<HashMap<String, AgentHandle>>,
+}
+
+impl AgentManager {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// O `id` vem da interface (que já registra o agente antes de chamar),
+    /// assim nenhum evento chega antes de a UI conhecer o Claude.
+    pub fn create(&self, app: AppHandle, id: String, cfg: AgentConfig) -> AppResult<()> {
+        if !Path::new(&cfg.project_path).is_dir() {
+            return Err(AppError::InvalidFolder(cfg.project_path));
+        }
+        let mut agents = self.agents.lock().unwrap();
+        if agents.len() >= MAX_AGENTS {
+            return Err(AppError::AgentLimitReached(MAX_AGENTS));
+        }
+        let (tx, rx) = mpsc::channel(64);
+        let join = tauri::async_runtime::spawn(claude_process::run(app, id.clone(), cfg, rx));
+        agents.insert(id, AgentHandle { tx, join });
+        Ok(())
+    }
+
+    fn sender(&self, id: &str) -> AppResult<mpsc::Sender<Cmd>> {
+        self.agents
+            .lock()
+            .unwrap()
+            .get(id)
+            .map(|h| h.tx.clone())
+            .ok_or(AppError::AgentNotFound)
+    }
+
+    pub async fn send(&self, id: &str, cmd: Cmd) -> AppResult<()> {
+        let tx = self.sender(id)?;
+        tx.send(cmd).await.map_err(|_| AppError::AgentGone)
+    }
+
+    pub async fn interrupt_all(&self) {
+        let senders: Vec<_> = self.agents.lock().unwrap().values().map(|h| h.tx.clone()).collect();
+        for tx in senders {
+            let _ = tx.send(Cmd::Interrupt).await;
+        }
+    }
+
+    pub async fn delete(&self, id: &str) -> AppResult<()> {
+        let handle = self.agents.lock().unwrap().remove(id).ok_or(AppError::AgentNotFound)?;
+        let _ = handle.tx.send(Cmd::Shutdown).await;
+        let _ = tokio::time::timeout(Duration::from_secs(4), handle.join).await;
+        Ok(())
+    }
+
+    /// Encerra todos os Claudes e limpa o estado em memória.
+    pub fn shutdown_all(&self) {
+        let handles: Vec<AgentHandle> =
+            self.agents.lock().unwrap().drain().map(|(_, h)| h).collect();
+        if handles.is_empty() {
+            return;
+        }
+        tauri::async_runtime::block_on(async {
+            for h in &handles {
+                let _ = h.tx.send(Cmd::Shutdown).await;
+            }
+            for h in handles {
+                let _ = tokio::time::timeout(Duration::from_secs(3), h.join).await;
+            }
+        });
+    }
+}

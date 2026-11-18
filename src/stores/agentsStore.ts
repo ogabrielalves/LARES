@@ -1,0 +1,108 @@
+import { create } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
+import type { Agent, AgentConfig, AgentEnvelope, Personality } from '@/types/agent';
+import { DEFAULT_VOICE_ID } from '@/utils/voices';
+import { nextId, reduceAgent } from './agentReducer';
+
+type AgentsState = {
+  agents: Record<string, Agent>;
+  order: string[];
+  maxAgents: number;
+  setMaxAgents: (n: number) => void;
+  addAgent: (id: string, config: AgentConfig) => void;
+  removeAgent: (id: string) => void;
+  applyEvent: (e: AgentEnvelope) => void;
+  pushUser: (ids: string[], text: string) => void;
+  clearPermission: (id: string) => void;
+  setPersonality: (id: string, p: Personality | null) => void;
+  setVoice: (id: string, patch: Partial<Agent['voice']>) => void;
+};
+
+export const useAgentsStore = create<AgentsState>((set) => ({
+  agents: {},
+  order: [],
+  maxAgents: 4,
+
+  setMaxAgents: (maxAgents) => set({ maxAgents }),
+
+  addAgent: (id, config) =>
+    set((s) => ({
+      agents: {
+        ...s.agents,
+        [id]: {
+          id,
+          config,
+          status: 'idle',
+          tool: null,
+          items: [],
+          permission: null,
+          task: '',
+          lastText: '',
+          personality: null,
+          contextUsed: 0,
+          contextWindow: 200_000,
+          totalTokens: 0,
+          costUsd: 0,
+          voice: { enabled: false, voiceId: DEFAULT_VOICE_ID, popup: true },
+          alive: true,
+          sessionId: null,
+        },
+      },
+      order: [...s.order, id],
+    })),
+
+  removeAgent: (id) =>
+    set((s) => {
+      const { [id]: _removed, ...rest } = s.agents;
+      return { agents: rest, order: s.order.filter((x) => x !== id) };
+    }),
+
+  applyEvent: ({ agentId, event }) =>
+    set((s) => {
+      const agent = s.agents[agentId];
+      if (!agent) return s;
+      return { agents: { ...s.agents, [agentId]: reduceAgent(agent, event) } };
+    }),
+
+  pushUser: (ids, text) =>
+    set((s) => {
+      const agents = { ...s.agents };
+      for (const id of ids) {
+        const a = agents[id];
+        if (!a) continue;
+        agents[id] = {
+          ...a,
+          task: text,
+          items: [...a.items, { kind: 'user', id: nextId('u'), text }],
+        };
+      }
+      return { agents };
+    }),
+
+  clearPermission: (id) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      return { agents: { ...s.agents, [id]: { ...a, permission: null } } };
+    }),
+
+  setPersonality: (id, personality) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      return { agents: { ...s.agents, [id]: { ...a, personality } } };
+    }),
+
+  setVoice: (id, patch) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      return { agents: { ...s.agents, [id]: { ...a, voice: { ...a.voice, ...patch } } } };
+    }),
+}));
+
+const selectAgentList = (s: AgentsState): Agent[] =>
+  s.order.map((id) => s.agents[id]).filter(Boolean);
+
+/** Lista de agentes na ordem de criação (useShallow evita re-render infinito). */
+export const useAgentList = () => useAgentsStore(useShallow(selectAgentList));

@@ -1,0 +1,115 @@
+import { useMemo } from 'react';
+import { Button } from '@/components/atoms/Button';
+import { Chip } from '@/components/atoms/Chip';
+import { Icon } from '@/components/atoms/Icon';
+import { AgentCard } from '@/components/organisms/AgentCard';
+import { Bot } from '@/components/organisms/Bot';
+import { QuotaStrip } from '@/components/organisms/QuotaStrip';
+import { Composer } from '@/components/organisms/Composer';
+import { ThemeSwitch } from '@/components/molecules/ThemeSwitch';
+import { WindowLayout } from '@/components/templates/WindowLayout';
+import { useAgentActions } from '@/hooks/useAgentActions';
+import { useAgentList, useAgentsStore } from '@/stores/agentsStore';
+import { useUiStore } from '@/stores/uiStore';
+import { isBusy } from '@/utils/labels';
+import styles from './BoardPage.module.css';
+
+export function BoardPage() {
+  const agents = useAgentList();
+  const maxAgents = useAgentsStore((s) => s.maxAgents);
+  const { target, setTarget, openModal, openConversation } = useUiStore();
+  const { sendTo, pauseAll } = useAgentActions();
+
+  const active = agents.filter((a) => a.alive).length;
+  const anyBusy = agents.some((a) => isBusy(a.status));
+  const atLimit = agents.length >= maxAgents;
+  const effectiveTarget = target === 'all' || agents.some((a) => a.id === target) ? target : 'all';
+
+  const targetIds = useMemo(
+    () => (effectiveTarget === 'all' ? agents.filter((a) => a.alive).map((a) => a.id) : [effectiveTarget]),
+    [agents, effectiveTarget],
+  );
+
+  const header = (
+    <>
+      <h1 className={styles.title} data-tauri-drag-region>Quadro de Claudes</h1>
+      <span className={styles.count} data-tauri-drag-region>
+        {active} {active === 1 ? 'ativo' : 'ativos'}
+      </span>
+    </>
+  );
+
+  const actions = (
+    <>
+      <ThemeSwitch />
+      <Button onClick={() => void pauseAll()} disabled={!anyBusy} icon={<Icon name="pause" size={15} />}>
+        Pausar todos
+      </Button>
+      <Button
+        variant="primary"
+        onClick={() => openModal({ name: 'new' })}
+        disabled={atLimit}
+        title={atLimit ? `Limite de ${maxAgents} Claudes atingido` : undefined}
+        icon={<Icon name="plus" size={16} strokeWidth={2.2} />}
+      >
+        Novo Claude
+      </Button>
+    </>
+  );
+
+  return (
+    <WindowLayout headerLeft={header} headerRight={actions} scroll={false}>
+      <QuotaStrip />
+      <main className={styles.main}>
+        {agents.length === 0 ? (
+          <div className={styles.empty}>
+            <Bot color="laranja" accessory="lupa" size={170} bob label="Nenhum Claude ainda" />
+            <h2 className={styles.emptyTitle}>Nenhum Claude por aqui</h2>
+            <p className={styles.emptyText}>Crie um Claude, escolha a pasta do projeto e comece a orquestrar.</p>
+            <Button variant="primary" size="lg" onClick={() => openModal({ name: 'new' })} icon={<Icon name="plus" size={16} strokeWidth={2.2} />}>
+              Novo Claude
+            </Button>
+          </div>
+        ) : (
+          <div className={styles.grid}>
+            {agents.map((a, i) => (
+              <AgentCard
+                key={a.id}
+                agent={a}
+                index={i}
+                onOpen={() => openConversation(a.id)}
+                onDelete={() => openModal({ name: 'delete', id: a.id })}
+                onPersonality={() => openModal({ name: 'personality', id: a.id })}
+              />
+            ))}
+          </div>
+        )}
+      </main>
+
+      {agents.length > 0 && (
+        <footer className={styles.footer}>
+          <Composer
+            id="board-msg"
+            label="Mensagem"
+            placeholder={effectiveTarget === 'all' ? 'Escreva para todos os Claudes…' : 'Escreva uma mensagem…'}
+            disabled={targetIds.length === 0}
+            onSend={(text) => sendTo(targetIds, text)}
+            above={
+              <div className={styles.targets}>
+                <span className={styles.targetsLabel}>Enviar para:</span>
+                <Chip selected={effectiveTarget === 'all'} onSelect={() => setTarget('all')}>
+                  Todos
+                </Chip>
+                {agents.map((a) => (
+                  <Chip key={a.id} selected={effectiveTarget === a.id} onSelect={() => setTarget(a.id)} disabled={!a.alive}>
+                    {a.config.name}
+                  </Chip>
+                ))}
+              </div>
+            }
+          />
+        </footer>
+      )}
+    </WindowLayout>
+  );
+}

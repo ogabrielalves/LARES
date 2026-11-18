@@ -1,0 +1,6 @@
+.strip { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 14px 20px 0; flex: none; animation: 0.4s ease-out both var(--k-fade); }
+.title { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.item { display: flex; align-items: center; gap: 10px; }
+.name { font-size: 13px; font-weight: 600; }
+.pct { font-size: 13px; font-weight: 600; min-width: 34px; }
+.reset { font-size: 12px; color: var(--muted); }

@@ -1,0 +1,12 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.agent { background: var(--a-pill-bg); color: var(--a-pill-fg); }
+.neutral { background: var(--chip); color: var(--text); border: 1px solid var(--border); }
+.danger { background: var(--danger-bg); color: #fff; }

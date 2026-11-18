@@ -1,0 +1,35 @@
+.bob { animation: 3.4s ease-in-out infinite var(--k-bob); }
+.eye { transform-box: fill-box; transform-origin: center; animation: 4.8s infinite var(--k-blink); }
+
+.head { transform-origin: 70px 77px; animation: 5.5s ease-in-out infinite var(--k-sway); }
+.armL { transform-origin: 34px 96px; animation: 4s ease-in-out infinite var(--k-armIdle); }
+.bulb { transform-box: fill-box; transform-origin: center; animation: 2.2s ease-in-out infinite var(--k-bulb); }
+.shadow { transform-box: fill-box; transform-origin: center; animation: 3.4s ease-in-out infinite var(--k-breathe); }
+.l1 { animation: 2.4s ease-in-out infinite var(--k-scan); }
+.l2 { animation: 2.4s 0.4s ease-in-out infinite var(--k-scan); }
+.l3 { animation: 2.4s 0.8s ease-in-out infinite var(--k-scan); }
+
+/* Pensando: olha de um lado para o outro e as luzes correm */
+[data-mood='thinking'] .head { animation: 1.8s ease-in-out infinite var(--k-look); }
+[data-mood='thinking'] .l1, [data-mood='thinking'] .l2, [data-mood='thinking'] .l3 { animation-duration: 0.9s; }
+[data-mood='thinking'] .l2 { animation-delay: 0.15s; }
+[data-mood='thinking'] .l3 { animation-delay: 0.3s; }
+
+/* Trabalhando: "digita" com o braço e as luzes ficam rápidas */
+[data-mood='working'] .armL { animation: 0.45s ease-in-out infinite var(--k-armTap); }
+[data-mood='working'] .head { animation-duration: 2.4s; }
+[data-mood='working'] .l1, [data-mood='working'] .l2, [data-mood='working'] .l3 { animation-duration: 0.6s; }
+[data-mood='working'] .l2 { animation-delay: 0.1s; }
+[data-mood='working'] .l3 { animation-delay: 0.2s; }
+
+/* Esperando você: inclina a cabeça, acena e a antena pisca forte */
+[data-mood='waiting'] .head { animation: 3s ease-in-out infinite var(--k-curious); }
+[data-mood='waiting'] .armL { animation: 0.9s ease-in-out infinite var(--k-armWave); }
+[data-mood='waiting'] .bulb { animation-duration: 0.8s; }
+
+/* Falando: a cabeça balança no ritmo da voz e as luzes dançam */
+[data-mood='speaking'] .head { animation: 0.55s ease-in-out infinite var(--k-talk); }
+[data-mood='speaking'] .l1, [data-mood='speaking'] .l2, [data-mood='speaking'] .l3 { animation-duration: 0.35s; }
+[data-mood='speaking'] .l2 { animation-delay: 0.08s; }
+[data-mood='speaking'] .l3 { animation-delay: 0.16s; }
+[data-mood='speaking'] .bulb { animation-duration: 0.6s; }

@@ -1,0 +1,86 @@
+import { useCallback } from 'react';
+import * as api from '@/services/agents';
+import { stopSpeech } from '@/services/speaker';
+import { useAgentsStore } from '@/stores/agentsStore';
+import { useUiStore } from '@/stores/uiStore';
+import type { AgentConfig, Personality, ToolInput } from '@/types/agent';
+import { VOICE_RULES } from '@/utils/voiceStyle';
+
+/** Ações que juntam backend + store. Os componentes usam só isto. */
+export function useAgentActions() {
+  const sendTo = useCallback(async (ids: string[], text: string) => {
+    const { agents, pushUser, applyEvent } = useAgentsStore.getState();
+    const targets = ids.filter((id) => agents[id]?.alive);
+    if (targets.length === 0) return;
+    pushUser(targets, text);
+    try {
+      // Cada Claude recebe as regras de voz só se a voz dele estiver ligada.
+      const withVoice = targets.filter((id) => agents[id].voice.enabled);
+      const plain = targets.filter((id) => !agents[id].voice.enabled);
+      if (plain.length) await api.sendMessage(plain, text);
+      if (withVoice.length) await api.sendMessage(withVoice, text + VOICE_RULES);
+    } catch (e) {
+      for (const id of targets) {
+        applyEvent({ agentId: id, event: { type: 'error', message: api.errorMessage(e) } });
+      }
+    }
+  }, []);
+
+  const create = useCallback(async (config: AgentConfig) => {
+    const id = crypto.randomUUID();
+    const { addAgent, removeAgent } = useAgentsStore.getState();
+    addAgent(id, config);
+    try {
+      await api.createAgent(id, config);
+    } catch (e) {
+      removeAgent(id);
+      throw e;
+    }
+    return id;
+  }, []);
+
+  const remove = useCallback(async (id: string) => {
+    stopSpeech(id);
+    useAgentsStore.getState().removeAgent(id);
+    const ui = useUiStore.getState();
+    if (ui.view.name === 'conversation' && ui.view.id === id) ui.openBoard();
+    if (ui.target === id) ui.setTarget('all');
+    try {
+      await api.deleteAgent(id);
+    } catch {
+      /* já foi removido do quadro; o backend encerra o processo de qualquer forma */
+    }
+  }, []);
+
+  const pause = useCallback((id: string) => {
+    stopSpeech(id);
+    return api.interruptAgent(id).catch(() => undefined);
+  }, []);
+  const pauseAll = useCallback(() => {
+    stopSpeech();
+    return api.interruptAll().catch(() => undefined);
+  }, []);
+
+  const respond = useCallback(
+    async (id: string, requestId: string, allow: boolean, opts?: { updatedInput?: ToolInput; message?: string }) => {
+      useAgentsStore.getState().clearPermission(id);
+      try {
+        await api.respondPermission({ id, requestId, allow, ...opts });
+      } catch {
+        /* o agente pode ter encerrado */
+      }
+    },
+    [],
+  );
+
+  const applyPersonality = useCallback(async (id: string, p: Personality | null) => {
+    useAgentsStore.getState().setPersonality(id, p);
+    try {
+      await api.setPersonality([id], p ? p.text : null);
+    } catch {
+      /* o agente pode ter encerrado */
+    }
+  }, []);
+
+  return { sendTo, create, remove, pause, pauseAll, respond, applyPersonality };
+}

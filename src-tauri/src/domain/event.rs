@@ -1,0 +1,52 @@
+use serde::Serialize;
+use serde_json::Value;
+
+use super::agent::AgentStatus;
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum Block {
+    Text { text: String },
+    ToolUse { id: String, name: String, input: Value },
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum AgentEvent {
+    Started { session_id: String },
+    Status { status: AgentStatus, tool: Option<String> },
+    Assistant { blocks: Vec<Block> },
+    ToolResult { tool_use_id: String, content: String, is_error: bool },
+    Permission {
+        request_id: String,
+        tool_name: String,
+        input: Value,
+        description: Option<String>,
+    },
+    TurnDone { ok: bool, text: String },
+    Error { message: String },
+    Exited { code: Option<i32> },
+    /// Contexto ocupado na última chamada à API.
+    Context { used: u64 },
+    /// Tokens novos gastos no turno, janela do modelo e custo.
+    TurnUsage { tokens: u64, context_window: Option<u64>, cost_usd: Option<f64> },
+    /// Cota da conta (valem para todos os Claudes).
+    RateLimits { five_hour: Option<QuotaWindow>, seven_day: Option<QuotaWindow> },
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuotaWindow {
+    /// Fração usada, de 0 a 1.
+    pub utilization: f64,
+    /// Momento em que zera (segundos desde 1970).
+    pub resets_at: i64,
+}
+
+/// Payload emitido para a interface no canal `agent://event`.
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentEnvelope {
+    pub agent_id: String,
+    pub event: AgentEvent,
+}

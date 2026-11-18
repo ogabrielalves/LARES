@@ -1,0 +1,15 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  flex: none;
+}
+.btn:hover:not(:disabled) { background: var(--chip); }
+.btn:disabled { opacity: 0.4; }
+.default { color: var(--text); }
+.muted { color: var(--muted); }
+.danger { color: var(--danger); }
+.bordered { border-color: var(--border); background: var(--card); }

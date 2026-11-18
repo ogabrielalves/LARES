@@ -1,0 +1,124 @@
+//! Resposta por voz com a API do Fish Audio (texto -> MP3).
+//! A chave fica em `%LOCALAPPDATA%\Claudios\config.json`; nunca vai para o código nem para a linha de comando.
+
+use std::io::Write;
+use std::path::PathBuf;
+use std::process::Stdio;
+use std::time::Duration;
+
+use serde_json::{json, Value};
+use tokio::io::AsyncWriteExt;
+use tokio::process::Command;
+use tokio::time::timeout;
+
+use crate::error::{AppError, AppResult};
+
+const TTS_URL: &str = "https://api.fish.audio/v1/tts";
+/// Modelo que interpreta tags de emoção entre colchetes, como [excited] e [sighing].
+const TTS_MODEL: &str = "s2-pro";
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+/// Limite de segurança (o front já resume o texto antes de pedir).
+const MAX_CHARS: usize = 1500;
+
+fn config_path() -> PathBuf {
+    let root = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+    root.join("Claudios").join("config.json")
+}
+
+fn read_config() -> Value {
+    std::fs::read_to_string(config_path())
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_else(|| json!({}))
+}
+
+fn api_key() -> Option<String> {
+    read_config()["fishApiKey"].as_str().map(str::trim).filter(|k| !k.is_empty()).map(str::to_string)
+}
+
+pub fn has_key() -> bool {
+    api_key().is_some()
+}
+
+/// Guarda (ou, se vazia, apaga) a chave.
+pub fn set_key(key: &str) -> AppResult<()> {
+    let key = key.trim();
+    if key.chars().any(|c| c.is_control() || c.is_whitespace() || c == '"' || c == '\\') {
+        return Err(AppError::Voice("A chave tem caracteres inválidos.".into()));
+    }
+    let mut cfg = read_config();
+    if key.is_empty() {
+        cfg.as_object_mut().map(|o| o.remove("fishApiKey"));
+    } else {
+        cfg["fishApiKey"] = Value::String(key.to_string());
+    }
+    let path = config_path();
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| AppError::Voice(e.to_string()))?;
+    }
+    std::fs::write(path, cfg.to_string()).map_err(|e| AppError::Voice(e.to_string()))
+}
+
+fn valid_voice(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+/// Gera o áudio MP3 de `text` com a voz `voice_id`.
+pub async fn synthesize(text: &str, voice_id: &str) -> AppResult<Vec<u8>> {
+    let key = api_key().ok_or_else(|| AppError::Voice("Configure a chave do Fish Audio para usar a voz.".into()))?;
+    if !valid_voice(voice_id) {
+        return Err(AppError::Voice("Voz inválida.".into()));
+    }
+    let text: String = text.trim().chars().take(MAX_CHARS).collect();
+    if text.is_empty() {
+        return Ok(vec![]);
+    }
+
+    // O corpo vai num arquivo temporário e a chave por stdin (config do curl): nada sensível na linha de comando.
+    let body = json!({ "text": text, "reference_id": voice_id, "format": "mp3", "latency": "normal" });
+    let body_file = std::env::temp_dir().join(format!("claudios-tts-{}.json", uuid::Uuid::new_v4()));
+    std::fs::File::create(&body_file)
+        .and_then(|mut f| f.write_all(body.to_string().as_bytes()))
+        .map_err(|e| AppError::Voice(e.to_string()))?;
+
+    let body_path = body_file.to_string_lossy().replace('\\', "/");
+    let config = format!(
+        "url = \"{TTS_URL}\"\nrequest = \"POST\"\nheader = \"Authorization: Bearer {key}\"\nheader = \"Content-Type: application/json\"\nheader = \"model: {TTS_MODEL}\"\ndata-binary = \"@{body_path}\"\nsilent\nfail\n"
+    );
+
+    let mut cmd = Command::new("curl.exe");
+    cmd.args(["-K", "-"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    let result = async {
+        let mut child = cmd.spawn().map_err(|e| AppError::Voice(format!("Não consegui chamar o Fish Audio: {e}")))?;
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(config.as_bytes()).await;
+        }
+        child.wait_with_output().await.map_err(|e| AppError::Voice(e.to_string()))
+    };
+    let out = timeout(REQUEST_TIMEOUT, result).await;
+    let _ = std::fs::remove_file(&body_file);
+    let out = out.map_err(|_| AppError::Voice("O Fish Audio demorou demais para responder.".into()))??;
+
+    if !out.status.success() {
+        return Err(AppError::Voice(match out.status.code() {
+            Some(22) => "O Fish Audio recusou o pedido (chave inválida, voz inexistente ou sem crédito).".to_string(),
+            Some(6) | Some(7) | Some(28) => "Sem conexão com o Fish Audio.".to_string(),
+            _ => "Não consegui gerar a voz.".to_string(),
+        }));
+    }
+    Ok(out.stdout)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::valid_voice;
+
+    #[test]
+    fn voice_id_validation() {
+        assert!(valid_voice("82d13948027e4be69892dd3d0104e681"));
+        assert!(!valid_voice(""));
+        assert!(!valid_voice("x\" y"));
+    }
+}

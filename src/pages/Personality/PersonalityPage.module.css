@@ -1,0 +1,32 @@
+.top { display: flex; align-items: center; gap: 14px; padding: 18px 20px 18px 24px; border-bottom: 1px solid var(--border); }
+.titles { min-width: 0; flex: 1; }
+.title { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.sub { margin-top: 2px; font-size: 13px; color: var(--muted); }
+.body { padding: 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+.drop {
+  position: relative; min-height: 220px; border-radius: 16px; border: 2px dashed var(--border); background: var(--field);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+  text-align: center; padding: 20px; transition: border-color 0.15s, background 0.15s, transform 0.15s;
+}
+.drop:hover, .dropOver { border-color: #3a73d9; }
+.dropOver { background: var(--chip); transform: scale(1.01); }
+.dropIcon { width: 56px; height: 56px; border-radius: 14px; background: var(--chip); display: inline-flex; align-items: center; justify-content: center; transition: transform 0.2s; }
+.drop:hover .dropIcon { transform: translateY(-3px); }
+.dropTitle { font-size: 16px; font-weight: 600; }
+.dropSub { font-size: 13px; color: var(--muted); }
+.underline { text-decoration: underline; text-underline-offset: 3px; color: var(--text); }
+.hiddenInput { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.loaded { display: flex; flex-direction: column; gap: 18px; animation: 0.3s ease-out both var(--k-rise); }
+.fileRow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--field); }
+.md { width: 40px; height: 40px; border-radius: 10px; background: var(--chip); display: inline-flex; align-items: center; justify-content: center; font: 700 11px var(--font-mono); flex: none; }
+.fileText { flex: 1; min-width: 0; }
+.fileName { font: 600 14px var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fileInfo { font-size: 12px; color: var(--muted); }
+.swap { position: relative; height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; cursor: pointer; transition: background 0.12s; }
+.swap:hover { background: var(--chip); }
+.previewLabel { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.preview { margin: 0; max-height: 220px; overflow: auto; padding: 14px 16px; border-radius: 12px; background: var(--chip); border: 1px solid var(--border); font: 13px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.error { color: var(--danger); font-size: 13px; }
+.footer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 16px 20px 16px 24px; border-top: 1px solid var(--border); }
+.note { font-size: 13px; color: var(--muted); }
+.actions { margin-left: auto; display: flex; gap: 10px; }

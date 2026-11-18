@@ -1,0 +1,139 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--text);
+  background: var(--win);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+/* Texto e código dentro do chat podem ser selecionados/copiados */
+.selectable,
+.selectable * {
+  user-select: text;
+}
+
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* Barras de rolagem finas, estilo macOS */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 10px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+@keyframes blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+@keyframes dots {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+@keyframes pop {
+  0% { transform: scale(0.96); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes rise {
+  0% { transform: translateY(10px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes fade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes ring {
+  0% { box-shadow: 0 0 0 0 var(--a-dot); opacity: 1; }
+  70%, 100% { box-shadow: 0 0 0 8px transparent; opacity: 1; }
+}
+@keyframes shine {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.12); }
+}
+
+.pop-in { animation: pop 0.3s ease-out both; }
+.rise-in { animation: rise 0.3s ease-out both; }
+button, a { transition: background-color 0.15s, color 0.15s, border-color 0.15s, opacity 0.15s, transform 0.1s; }
+
+/* Boneco */
+@keyframes sway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes look { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes curious { 0%, 100% { transform: rotate(0); } 25%, 70% { transform: rotate(9deg); } 45% { transform: rotate(5deg); } }
+@keyframes armIdle { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(5deg); } }
+@keyframes armTap { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-16deg); } }
+@keyframes armWave { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(-38deg); } }
+@keyframes scan { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+@keyframes bulb { 0%, 100% { transform: scale(1); opacity: 0.8; } 50% { transform: scale(1.35); opacity: 1; } }
+@keyframes breathe { 0%, 100% { transform: scaleX(1); opacity: 0.25; } 50% { transform: scaleX(0.82); opacity: 0.14; } }
+
+/* Nomes das animações para uso dentro de CSS Modules (que renomeiam nomes de @keyframes locais). */
+:root {
+  --k-bob: bob; --k-blink: blink; --k-dots: dots; --k-pop: pop; --k-rise: rise; --k-fade: fade; --k-ring: ring;
+  --k-sway: sway; --k-look: look; --k-curious: curious; --k-armIdle: armIdle; --k-armTap: armTap; --k-armWave: armWave;
+  --k-scan: scan; --k-bulb: bulb; --k-breathe: breathe;
+}
+
+@keyframes wave { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+@keyframes micring { 0% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.55); } 100% { box-shadow: 0 0 0 12px rgba(229, 72, 77, 0); } }
+:root { --k-wave: wave; --k-micring: micring; }
+
+@keyframes talk { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-2px) rotate(1.5deg); } }
+:root { --k-talk: talk; }
+
+@keyframes voicering { 0% { transform: scale(0.55); opacity: 0.55; } 100% { transform: scale(1.25); opacity: 0; } }
+:root { --k-voicering: voicering; }

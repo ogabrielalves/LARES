@@ -1,0 +1,2 @@
+.dots { display: flex; gap: 5px; margin-top: 4px; }
+.dots span { width: 7px; height: 7px; border-radius: 50%; animation: 1.2s infinite var(--k-dots); }

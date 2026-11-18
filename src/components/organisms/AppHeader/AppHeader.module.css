@@ -1,0 +1,14 @@
+.header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bar);
+}
+.left { display: flex; align-items: center; gap: 12px; margin-left: 8px; min-width: 0; pointer-events: none; }
+.left > * { pointer-events: auto; }
+.spacer { flex: 1; align-self: stretch; min-width: 16px; }
+.right { display: flex; align-items: center; gap: 10px; }

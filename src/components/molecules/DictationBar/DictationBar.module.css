@@ -1,0 +1,8 @@
+.bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; font-size: 13px; color: var(--muted); animation: 0.25s ease-out both var(--k-rise); }
+.actions { display: inline-flex; gap: 8px; margin-left: auto; }
+.rec { width: 10px; height: 10px; border-radius: 50%; background: #e5484d; animation: 1.2s ease-in-out infinite var(--k-dots); }
+.time { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.wave { display: inline-flex; align-items: center; gap: 3px; height: 30px; }
+.wave span { width: 4px; border-radius: 2px; background: #e5484d; transform-origin: center; animation: 1s ease-in-out infinite var(--k-wave); }
+.hint { font-size: 12px; }
+.error { color: var(--danger); }

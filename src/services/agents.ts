@@ -1,0 +1,65 @@
+// ÚNICO lugar que fala com o backend (Tauri). Componentes usam estas funções.
+import { invoke } from '@tauri-apps/api/core';
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { open } from '@tauri-apps/plugin-dialog';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import type { AgentConfig, AgentEnvelope, AppSettings, ToolInput } from '@/types/agent';
+
+export const EVENT_CHANNEL = 'agent://event';
+
+export const getSettings = () => invoke<AppSettings>('get_settings');
+
+export const createAgent = (id: string, config: AgentConfig) =>
+  invoke<void>('create_agent', { id, config });
+
+export const sendMessage = (ids: string[], text: string) =>
+  invoke<void>('send_message', { ids, text });
+
+export const interruptAgent = (id: string) => invoke<void>('interrupt_agent', { id });
+
+export const interruptAll = () => invoke<void>('interrupt_all');
+
+export const respondPermission = (args: {
+  id: string;
+  requestId: string;
+  allow: boolean;
+  updatedInput?: ToolInput;
+  message?: string;
+}) =>
+  invoke<void>('respond_permission', {
+    id: args.id,
+    requestId: args.requestId,
+    allow: args.allow,
+    updatedInput: args.updatedInput ?? null,
+    message: args.message ?? null,
+  });
+
+export const deleteAgent = (id: string) => invoke<void>('delete_agent', { id });
+
+export const setPersonality = (ids: string[], text: string | null) =>
+  invoke<void>('set_personality', { ids, text });
+
+export const onAgentEvent = (handler: (e: AgentEnvelope) => void): Promise<UnlistenFn> =>
+  listen<AgentEnvelope>(EVENT_CHANNEL, (e) => handler(e.payload));
+
+export const pickFolder = async (): Promise<string | null> => {
+  // Ponto de entrada para testes automatizados (o seletor nativo não dá para clicar por script).
+  const forced = (window as unknown as { __TEST_FOLDER__?: string }).__TEST_FOLDER__;
+  if (forced) return forced;
+  const picked = await open({ directory: true, multiple: false, title: 'Escolher pasta do projeto' });
+  return typeof picked === 'string' ? picked : null;
+};
+
+// ---- Janela (barra de título customizada) ----
+export const windowControls = {
+  close: () => getCurrentWindow().close(),
+  minimize: () => getCurrentWindow().minimize(),
+  toggleMaximize: () => getCurrentWindow().toggleMaximize(),
+};
+
+/** Mensagem legível de um erro vindo do backend. */
+export const errorMessage = (e: unknown): string => {
+  if (typeof e === 'string') return e;
+  if (e && typeof e === 'object' && 'message' in e) return String((e as { message: unknown }).message);
+  return 'Algo deu errado.';
+};

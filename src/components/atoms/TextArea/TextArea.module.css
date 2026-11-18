@@ -1,0 +1,12 @@
+.area {
+  flex: 1;
+  resize: none;
+  border: none;
+  outline: none;
+  font: 16px/1.5 var(--font-ui);
+  color: var(--text);
+  background: transparent;
+  min-width: 0;
+}
+.area::placeholder { color: var(--muted); }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

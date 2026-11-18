@@ -1,0 +1,8 @@
+node_modules
+dist
+src-tauri/target
+src-tauri/gen
+
+# Documentação de trabalho (fica só na minha máquina)
+ARCHITECTURE/
+TODO/

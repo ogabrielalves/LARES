@@ -1,0 +1,84 @@
+.title { font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; white-space: nowrap; }
+.split { flex: 1; min-height: 0; display: flex; }
+.aside {
+  flex: none;
+  width: 320px;
+  padding: 18px 20px;
+  border-right: 1px solid var(--border);
+  background: var(--a-stage);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  overflow-y: auto;
+}
+/* Tudo ocupa só o que precisa; o boneco encolhe para o menu caber na altura da janela. */
+.aside > * { flex: none; }
+.aside > .botBox { flex: 1 1 190px; min-height: 72px; max-height: 190px; display: flex; justify-content: center; }
+.botBox > div { height: 100% !important; display: flex !important; }
+.botBox svg { height: 100%; width: auto; }
+.who { text-align: center; }
+.whoName { font-family: var(--font-display); font-size: 22px; font-weight: 700; }
+.whoMode { font-size: 14px; color: var(--muted); }
+.facts { width: 100%; margin: 2px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; min-width: 0; }
+.mono { font: 13px var(--font-mono); }
+.path { overflow-wrap: anywhere; }
+.asideActions { width: 100%; display: flex; gap: 8px; margin-top: auto; }
+
+.chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.messages { padding: 26px 32px; display: flex; flex-direction: column; gap: 16px; max-width: 880px; }
+.hint { color: var(--muted); font-size: 14px; }
+.user {
+  align-self: flex-end;
+  max-width: 75%;
+  background: var(--prim-bg);
+  color: var(--prim-fg);
+  padding: 12px 16px;
+  border-radius: 16px 16px 4px 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  animation: 0.3s ease-out both var(--k-rise);
+}
+.assistant { animation: 0.35s ease-out both var(--k-rise); display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.assistant > :first-child { margin-top: 2px; }
+.error { animation: 0.3s ease-out both var(--k-rise); display: flex; gap: 8px; align-items: flex-start; align-self: flex-start; color: var(--danger); font-size: 14px; line-height: 1.45; border: 1px solid var(--danger); border-radius: 10px; padding: 10px 12px; overflow-wrap: anywhere; }
+.permission { animation: 0.3s ease-out both var(--k-pop); border: 1px solid var(--border); background: var(--card); border-radius: 12px; padding: 14px 16px; }
+.composer { flex: none; padding: 0 32px 24px; width: 100%; box-sizing: border-box; }
+
+@media (max-width: 900px) {
+  .aside { display: none; }
+}
+
+.persona { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.personaLabel { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.personaRow { display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); animation: 0.3s ease-out both var(--k-rise); }
+.personaMd { font: 700 10px var(--font-mono); padding: 2px 5px; border-radius: 4px; background: #4c8eea; color: #fff; }
+.personaName { flex: 1; min-width: 0; font: 500 13px var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.personaAdd { height: 42px; border-radius: 10px; border: 1px dashed var(--muted); background: var(--card); color: var(--text); font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+.personaAdd:hover { background: var(--chip); }
+.personaAdd:active { transform: scale(0.98); }
+
+/* Janelas baixas: tira o que é secundário para o menu continuar inteiro, sem rolagem. */
+@media (max-height: 840px) {
+  .aside { padding: 14px 18px; gap: 8px; }
+  .facts dt:nth-of-type(3), .facts dd:nth-of-type(3) { display: none; }
+  .whoMode { font-size: 13px; }
+  .personaAdd { height: 36px; }
+  .personaRow { padding: 5px 5px 5px 8px; }
+}
+@media (max-height: 740px) {
+  .whoMode { display: none; }
+  .persona { gap: 6px; }
+}
+
+@media (max-height: 700px) {
+  .aside { padding: 10px 16px; gap: 6px; }
+  .aside > .botBox { min-height: 36px; }
+  .facts { display: none; }
+  .whoName { font-size: 20px; }
+}

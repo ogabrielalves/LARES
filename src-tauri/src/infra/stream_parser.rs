@@ -1,0 +1,235 @@
+//! Converte uma linha do `--output-format stream-json` do Claude Code em eventos tipados.
+
+use serde_json::Value;
+
+use crate::domain::agent::AgentStatus;
+use crate::domain::event::{AgentEvent, Block, QuotaWindow};
+
+const MAX_RESULT_CHARS: usize = 4000;
+
+pub fn parse_line(line: &str) -> Vec<AgentEvent> {
+    let Ok(v) = serde_json::from_str::<Value>(line) else {
+        return vec![];
+    };
+    match v["type"].as_str() {
+        Some("system") => parse_system(&v),
+        Some("assistant") => parse_assistant(&v),
+        Some("user") => parse_user(&v),
+        Some("result") => parse_result(&v),
+        Some("control_request") => parse_control_request(&v),
+        Some("rate_limit_event") => parse_rate_limits(&v),
+        _ => vec![],
+    }
+}
+
+fn parse_system(v: &Value) -> Vec<AgentEvent> {
+    if v["subtype"] == "init" {
+        if let Some(id) = v["session_id"].as_str() {
+            return vec![AgentEvent::Started { session_id: id.to_string() }];
+        }
+    }
+    vec![]
+}
+
+fn parse_assistant(v: &Value) -> Vec<AgentEvent> {
+    let Some(content) = v["message"]["content"].as_array() else {
+        return vec![];
+    };
+    let mut blocks = Vec::new();
+    let mut last_tool = None;
+    for b in content {
+        match b["type"].as_str() {
+            Some("text") => {
+                let text = b["text"].as_str().unwrap_or("").trim();
+                if !text.is_empty() {
+                    blocks.push(Block::Text { text: text.to_string() });
+                }
+            }
+            Some("tool_use") => {
+                let name = b["name"].as_str().unwrap_or("").to_string();
+                last_tool = Some(name.clone());
+                blocks.push(Block::ToolUse {
+                    id: b["id"].as_str().unwrap_or("").to_string(),
+                    name,
+                    input: b["input"].clone(),
+                });
+            }
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    let u = &v["message"]["usage"];
+    if u.is_object() {
+        let used = ["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"]
+            .iter()
+            .map(|k| u[*k].as_u64().unwrap_or(0))
+            .sum::<u64>();
+        if used > 0 {
+            out.push(AgentEvent::Context { used });
+        }
+    }
+    if !blocks.is_empty() {
+        out.push(AgentEvent::Assistant { blocks });
+    }
+    if let Some(tool) = last_tool {
+        out.push(AgentEvent::Status { status: AgentStatus::RunningTool, tool: Some(tool) });
+    }
+    out
+}
+
+fn parse_user(v: &Value) -> Vec<AgentEvent> {
+    let Some(content) = v["message"]["content"].as_array() else {
+        return vec![];
+    };
+    let mut out = Vec::new();
+    for b in content {
+        if b["type"] != "tool_result" {
+            continue;
+        }
+        let text = match &b["content"] {
+            Value::String(s) => s.clone(),
+            Value::Array(items) => items
+                .iter()
+                .filter_map(|i| i["text"].as_str())
+                .collect::<Vec<_>>()
+                .join("\n"),
+            _ => String::new(),
+        };
+        out.push(AgentEvent::ToolResult {
+            tool_use_id: b["tool_use_id"].as_str().unwrap_or("").to_string(),
+            content: truncate(&text, MAX_RESULT_CHARS),
+            is_error: b["is_error"].as_bool().unwrap_or(false),
+        });
+    }
+    if !out.is_empty() {
+        out.push(AgentEvent::Status { status: AgentStatus::Thinking, tool: None });
+    }
+    out
+}
+
+fn parse_result(v: &Value) -> Vec<AgentEvent> {
+    let subtype = v["subtype"].as_str().unwrap_or("");
+    let is_error = v["is_error"].as_bool().unwrap_or(false);
+    // Interrompido pelo usuário ("Pausar"): o agente continua vivo.
+    if subtype == "error_during_execution" {
+        return vec![AgentEvent::Status { status: AgentStatus::Paused, tool: None }];
+    }
+    if is_error || subtype != "success" {
+        let msg = v["result"].as_str().unwrap_or("Erro durante a execução").to_string();
+        return vec![
+            AgentEvent::Error { message: msg },
+            AgentEvent::Status { status: AgentStatus::Error, tool: None },
+        ];
+    }
+    let u = &v["usage"];
+    let tokens = ["input_tokens", "output_tokens", "cache_creation_input_tokens"]
+        .iter()
+        .map(|k| u[*k].as_u64().unwrap_or(0))
+        .sum::<u64>();
+    let context_window = v["modelUsage"]
+        .as_object()
+        .and_then(|m| m.values().filter_map(|x| x["contextWindow"].as_u64()).max());
+    vec![
+        AgentEvent::TurnUsage { tokens, context_window, cost_usd: v["total_cost_usd"].as_f64() },
+        AgentEvent::TurnDone { ok: true, text: v["result"].as_str().unwrap_or("").to_string() },
+        AgentEvent::Status { status: AgentStatus::Done, tool: None },
+    ]
+}
+
+fn quota(w: &Value) -> Option<QuotaWindow> {
+    Some(QuotaWindow { utilization: w["utilization"].as_f64()?, resets_at: w["resetsAt"].as_i64()? })
+}
+
+fn parse_rate_limits(v: &Value) -> Vec<AgentEvent> {
+    let w = &v["rate_limit_info"]["unifiedWindows"];
+    let (five_hour, seven_day) = (quota(&w["five_hour"]), quota(&w["seven_day"]));
+    if five_hour.is_none() && seven_day.is_none() {
+        return vec![];
+    }
+    vec![AgentEvent::RateLimits { five_hour, seven_day }]
+}
+
+fn parse_control_request(v: &Value) -> Vec<AgentEvent> {
+    let req = &v["request"];
+    if req["subtype"] != "can_use_tool" {
+        return vec![];
+    }
+    vec![AgentEvent::Permission {
+        request_id: v["request_id"].as_str().unwrap_or("").to_string(),
+        tool_name: req["tool_name"].as_str().unwrap_or("").to_string(),
+        input: req["input"].clone(),
+        description: req["description"].as_str().map(str::to_string),
+    }]
+}
+
+fn truncate(s: &str, max: usize) -> String {
+    if s.chars().count() <= max {
+        return s.to_string();
+    }
+    let cut: String = s.chars().take(max).collect();
+    format!("{cut}…")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_init() {
+        let ev = parse_line(r#"{"type":"system","subtype":"init","session_id":"abc"}"#);
+        assert!(matches!(&ev[0], AgentEvent::Started { session_id } if session_id == "abc"));
+    }
+
+    #[test]
+    fn parses_assistant_text_and_tool() {
+        let ev = parse_line(
+            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"oi"},{"type":"tool_use","id":"t1","name":"Write","input":{"file_path":"a.txt"}}]}}"#,
+        );
+        assert_eq!(ev.len(), 2);
+        assert!(matches!(&ev[1], AgentEvent::Status { status: AgentStatus::RunningTool, tool: Some(t) } if t == "Write"));
+    }
+
+    #[test]
+    fn parses_tool_result_string_and_array() {
+        let ev = parse_line(
+            r#"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"ok"}]}}"#,
+        );
+        assert!(matches!(&ev[0], AgentEvent::ToolResult { content, .. } if content == "ok"));
+        let ev = parse_line(
+            r#"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":[{"type":"text","text":"x"}]}]}}"#,
+        );
+        assert!(matches!(&ev[0], AgentEvent::ToolResult { content, .. } if content == "x"));
+    }
+
+    #[test]
+    fn parses_result_variants() {
+        let ev = parse_line(r#"{"type":"result","subtype":"success","is_error":false,"result":"feito"}"#);
+        assert!(matches!(ev.last(), Some(AgentEvent::Status { status: AgentStatus::Done, .. })));
+        let ev = parse_line(r#"{"type":"result","subtype":"error_during_execution","is_error":true}"#);
+        assert!(matches!(&ev[0], AgentEvent::Status { status: AgentStatus::Paused, .. }));
+    }
+
+    #[test]
+    fn parses_permission_request() {
+        let ev = parse_line(
+            r#"{"type":"control_request","request_id":"r1","request":{"subtype":"can_use_tool","tool_name":"Write","input":{"file_path":"a"},"description":"a"}}"#,
+        );
+        assert!(matches!(&ev[0], AgentEvent::Permission { tool_name, .. } if tool_name == "Write"));
+    }
+
+    #[test]
+    fn ignores_garbage() {
+        assert!(parse_line("não é json").is_empty());
+        assert!(parse_line(r#"{"type":"rate_limit_event"}"#).is_empty());
+    }
+
+    #[test]
+    fn parses_usage_and_quota() {
+        let ev = parse_line(r#"{"type":"assistant","message":{"content":[],"usage":{"input_tokens":2,"cache_creation_input_tokens":10,"cache_read_input_tokens":30}}}"#);
+        assert!(matches!(&ev[0], AgentEvent::Context { used: 42 }));
+        let ev = parse_line(r#"{"type":"result","subtype":"success","usage":{"input_tokens":2,"output_tokens":4,"cache_creation_input_tokens":10,"cache_read_input_tokens":99},"total_cost_usd":0.04,"modelUsage":{"m":{"contextWindow":1000000}}}"#);
+        assert!(matches!(&ev[0], AgentEvent::TurnUsage { tokens: 16, context_window: Some(1000000), .. }));
+        let ev = parse_line(r#"{"type":"rate_limit_event","rate_limit_info":{"unifiedWindows":{"five_hour":{"utilization":0.1,"resetsAt":5},"seven_day":{"utilization":0.15,"resetsAt":9}}}}"#);
+        assert!(matches!(&ev[0], AgentEvent::RateLimits { five_hour: Some(_), seven_day: Some(_) }));
+    }
+}

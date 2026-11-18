@@ -1,0 +1,25 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--radius-btn);
+  border: 1px solid transparent;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: opacity 0.12s, background 0.12s, transform 0.05s;
+}
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn:disabled { opacity: 0.4; }
+
+.sm { height: 34px; padding: 0 12px; font-size: 13px; }
+.md { height: 38px; padding: 0 14px; font-size: 13px; }
+.lg { height: 44px; padding: 0 18px; font-size: 14px; border-radius: 11px; }
+
+.primary { background: var(--prim-bg); color: var(--prim-fg); font-weight: 600; }
+.secondary { background: var(--card); color: var(--text); border-color: var(--border); }
+.secondary:hover:not(:disabled) { background: var(--chip); }
+.danger { background: var(--danger-bg); color: #fff; font-weight: 600; }
+.accent { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+.ghost { background: transparent; color: var(--muted); }
+.ghost:hover:not(:disabled) { background: var(--chip); color: var(--text); }

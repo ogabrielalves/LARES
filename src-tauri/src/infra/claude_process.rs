@@ -1,0 +1,285 @@
+//! Um "actor" por Claude: dono do processo `claude`, recebe comandos por canal e emite eventos.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::process::Stdio;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use serde_json::{json, Value};
+use tauri::{AppHandle, Emitter};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::process::{Child, ChildStdin, Command};
+use tokio::sync::mpsc;
+
+use crate::domain::agent::{AgentConfig, AgentStatus, PermissionMode};
+use crate::domain::event::{AgentEnvelope, AgentEvent};
+use crate::error::{AppError, AppResult};
+use crate::infra::stream_parser;
+
+pub const EVENT_CHANNEL: &str = "agent://event";
+
+/// Ferramentas que o modo "Só leitura" deixa passar.
+const READ_ONLY_TOOLS: &[&str] =
+    &["Read", "Glob", "Grep", "WebFetch", "WebSearch", "LSP", "ToolSearch", "ListAgents"];
+
+#[derive(Debug)]
+pub enum Cmd {
+    Send(String),
+    Interrupt,
+    Respond {
+        request_id: String,
+        allow: bool,
+        updated_input: Option<Value>,
+        message: Option<String>,
+    },
+    /// Define (ou remove) a personalidade; vai junto com a próxima mensagem.
+    SetPersonality(Option<String>),
+    Shutdown,
+}
+
+/// Monta o texto enviado ao Claude, anexando a personalidade quando ela mudou.
+pub fn compose_message(text: &str, personality: &Option<String>, delivered: bool, dirty: bool) -> String {
+    if !dirty {
+        return text.to_string();
+    }
+    match personality {
+        Some(p) => format!(
+            "[PERSONALIDADE — a partir de agora, assuma este papel e jeito de trabalhar; isto substitui qualquer personalidade anterior]
+{p}
+[FIM DA PERSONALIDADE]
+
+{text}"
+        ),
+        None if delivered => format!(
+            "[A personalidade anterior foi removida; volte ao comportamento padrão.]
+
+{text}"
+        ),
+        None => text.to_string(),
+    }
+}
+
+fn claude_binary() -> PathBuf {
+    if let Some(home) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) {
+        let p = PathBuf::from(home).join(".local").join("bin");
+        for name in ["claude.exe", "claude"] {
+            let c = p.join(name);
+            if c.is_file() {
+                return c;
+            }
+        }
+    }
+    PathBuf::from("claude")
+}
+
+pub fn build_args(mode: PermissionMode) -> Vec<&'static str> {
+    let mut args = vec![
+        "-p",
+        "--input-format",
+        "stream-json",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--permission-prompt-tool",
+        "stdio",
+    ];
+    match mode {
+        PermissionMode::Plan => args.extend(["--permission-mode", "plan"]),
+        PermissionMode::Auto => args.extend(["--permission-mode", "bypassPermissions"]),
+        // Ask e ReadOnly usam o modo padrão; o ReadOnly nega alterações no actor.
+        PermissionMode::Ask | PermissionMode::ReadOnly => {}
+    }
+    args
+}
+
+fn spawn_child(cfg: &AgentConfig) -> AppResult<Child> {
+    let mut cmd = Command::new(claude_binary());
+    cmd.args(build_args(cfg.permission_mode))
+        .current_dir(&cfg.project_path)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    cmd.spawn().map_err(|e| AppError::SpawnFailed(e.to_string()))
+}
+
+struct Out {
+    app: AppHandle,
+    id: String,
+}
+
+impl Out {
+    fn emit(&self, event: AgentEvent) {
+        let _ = self.app.emit(EVENT_CHANNEL, AgentEnvelope { agent_id: self.id.clone(), event });
+    }
+    fn status(&self, status: AgentStatus) {
+        self.emit(AgentEvent::Status { status, tool: None });
+    }
+}
+
+async fn write_json(stdin: &mut ChildStdin, v: &Value) -> bool {
+    let mut line = v.to_string();
+    line.push('\n');
+    stdin.write_all(line.as_bytes()).await.is_ok() && stdin.flush().await.is_ok()
+}
+
+fn permission_response(request_id: &str, body: Value) -> Value {
+    json!({
+        "type": "control_response",
+        "response": { "subtype": "success", "request_id": request_id, "response": body }
+    })
+}
+
+pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Receiver<Cmd>) {
+    let out = Out { app, id };
+    let mut child = match spawn_child(&cfg) {
+        Ok(c) => c,
+        Err(e) => {
+            out.emit(AgentEvent::Error { message: e.to_string() });
+            out.status(AgentStatus::Error);
+            out.emit(AgentEvent::Exited { code: None });
+            return;
+        }
+    };
+    let (Some(mut stdin), Some(stdout), Some(stderr)) =
+        (child.stdin.take(), child.stdout.take(), child.stderr.take())
+    else {
+        out.emit(AgentEvent::Error { message: "Sem acesso aos pipes do processo".into() });
+        return;
+    };
+
+    // stderr: guarda as últimas linhas para explicar uma saída inesperada.
+    let last_err = Arc::new(Mutex::new(String::new()));
+    {
+        let last_err = last_err.clone();
+        tauri::async_runtime::spawn(async move {
+            let mut lines = BufReader::new(stderr).lines();
+            while let Ok(Some(l)) = lines.next_line().await {
+                tracing::debug!("stderr: {l}");
+                let mut g = last_err.lock().unwrap();
+                if g.len() > 2000 {
+                    g.clear();
+                }
+                g.push_str(&l);
+                g.push('\n');
+            }
+        });
+    }
+
+    let mut lines = BufReader::new(stdout).lines();
+    let mut pending: HashMap<String, Value> = HashMap::new();
+    let mut shutdown_requested = false;
+    let mut personality: Option<String> = None;
+    let mut persona_dirty = false;
+    let mut persona_delivered = false;
+    out.status(AgentStatus::Idle);
+
+    loop {
+        tokio::select! {
+            cmd = rx.recv() => match cmd {
+                None | Some(Cmd::Shutdown) => { shutdown_requested = true; break; }
+                Some(Cmd::Send(text)) => {
+                    let content = compose_message(&text, &personality, persona_delivered, persona_dirty);
+                    let msg = json!({"type":"user","message":{"role":"user","content":content}});
+                    if write_json(&mut stdin, &msg).await {
+                        if persona_dirty {
+                            persona_delivered = personality.is_some();
+                            persona_dirty = false;
+                        }
+                        out.status(AgentStatus::Thinking);
+                    }
+                }
+                Some(Cmd::SetPersonality(p)) => {
+                    personality = p.filter(|t| !t.trim().is_empty());
+                    persona_dirty = true;
+                }
+                Some(Cmd::Interrupt) => {
+                    let req = json!({
+                        "type": "control_request",
+                        "request_id": uuid::Uuid::new_v4().to_string(),
+                        "request": { "subtype": "interrupt" }
+                    });
+                    write_json(&mut stdin, &req).await;
+                }
+                Some(Cmd::Respond { request_id, allow, updated_input, message }) => {
+                    let original = pending.remove(&request_id).unwrap_or(Value::Null);
+                    let body = if allow {
+                        json!({ "behavior": "allow", "updatedInput": updated_input.unwrap_or(original) })
+                    } else {
+                        json!({ "behavior": "deny", "message": message.unwrap_or_else(|| "Negado pelo usuário".into()) })
+                    };
+                    write_json(&mut stdin, &permission_response(&request_id, body)).await;
+                    out.status(AgentStatus::Thinking);
+                }
+            },
+            line = lines.next_line() => match line {
+                Ok(Some(l)) => {
+                    for ev in stream_parser::parse_line(&l) {
+                        if let AgentEvent::Permission { request_id, tool_name, input, .. } = &ev {
+                            // Modo "Só leitura": nega qualquer ferramenta que altere algo.
+                            if cfg.permission_mode == PermissionMode::ReadOnly {
+                                let body = if READ_ONLY_TOOLS.contains(&tool_name.as_str()) {
+                                    json!({ "behavior": "allow", "updatedInput": input })
+                                } else {
+                                    json!({ "behavior": "deny", "message": "Este Claude está no modo Só leitura e não pode alterar nada." })
+                                };
+                                write_json(&mut stdin, &permission_response(request_id, body)).await;
+                                continue;
+                            }
+                            pending.insert(request_id.clone(), input.clone());
+                        }
+                        let waiting = matches!(ev, AgentEvent::Permission { .. });
+                        out.emit(ev);
+                        if waiting {
+                            out.status(AgentStatus::WaitingUser);
+                        }
+                    }
+                }
+                Ok(None) | Err(_) => break,
+            }
+        }
+    }
+
+    // Encerramento: fecha o stdin, espera um pouco e, se preciso, mata o processo.
+    drop(stdin);
+    let code = match tokio::time::timeout(Duration::from_millis(1500), child.wait()).await {
+        Ok(Ok(status)) => status.code(),
+        _ => {
+            let _ = child.kill().await;
+            None
+        }
+    };
+    if !shutdown_requested {
+        let err = last_err.lock().unwrap().trim().to_string();
+        let msg = if err.is_empty() { "O Claude parou de responder.".to_string() } else { err };
+        out.emit(AgentEvent::Error { message: msg });
+        out.status(AgentStatus::Error);
+    }
+    out.emit(AgentEvent::Exited { code });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn args_per_mode() {
+        assert!(build_args(PermissionMode::Plan).contains(&"plan"));
+        assert!(build_args(PermissionMode::Auto).contains(&"bypassPermissions"));
+        assert!(!build_args(PermissionMode::Ask).contains(&"--permission-mode"));
+        assert!(!build_args(PermissionMode::ReadOnly).contains(&"--permission-mode"));
+    }
+
+    #[test]
+    fn personality_is_prefixed_once() {
+        let p = Some("Dev Java".to_string());
+        let first = compose_message("oi", &p, false, true);
+        assert!(first.contains("Dev Java") && first.ends_with("oi"));
+        assert_eq!(compose_message("oi", &p, true, false), "oi");
+        assert_eq!(compose_message("oi", &None, false, true), "oi");
+        assert!(compose_message("oi", &None, true, true).contains("removida"));
+    }
+}

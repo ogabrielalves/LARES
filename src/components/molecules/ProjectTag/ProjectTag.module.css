@@ -1,0 +1,13 @@
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  font: 500 12px var(--font-mono);
+  color: var(--text);
+  background: var(--chip);
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

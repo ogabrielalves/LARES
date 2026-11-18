@@ -1,0 +1,83 @@
+/* Tokens do design — tema claro (padrão) e escuro. Nenhuma cor solta nos componentes. */
+
+:root,
+:root[data-theme='light'] {
+  --bg: #ecebe4;
+  --win: #fbfaf7;
+  --bar: #f3f1eb;
+  --card: #ffffff;
+  --border: #e3e0d7;
+  --text: #17171a;
+  --muted: #5e5c56;
+  --chip: #f3f1eb;
+  --chip-strong: #ece9e1;
+  --field: #ffffff;
+  --prim-bg: #17171a;
+  --prim-fg: #fbfaf7;
+  --danger: #b42335;
+  --danger-bg: #b42335;
+  --overlay: rgba(23, 23, 26, 0.4);
+  --accent: #f07a45;
+  --accent-fg: #17171a;
+  --link: #3a73d9;
+  --seg-on-bg: #ffffff;
+  --seg-on-fg: #17171a;
+  --seg-on-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  --shadow-dialog: 0 40px 100px -30px rgba(0, 0, 0, 0.5);
+  --code-bg: #0e0f12;
+  --code-fg: #d9e6f7;
+  --scroll-thumb: rgba(23, 23, 26, 0.22);
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #09090b;
+  --win: #141417;
+  --bar: #1a1a1e;
+  --card: #1c1c21;
+  --border: #2d2d34;
+  --text: #f3f2ef;
+  --muted: #a6a4ac;
+  --chip: #25252b;
+  --chip-strong: #2a2a31;
+  --field: #1c1c21;
+  --prim-bg: #f3f2ef;
+  --prim-fg: #17171a;
+  --danger: #ff8a98;
+  --danger-bg: #c42b44;
+  --overlay: rgba(0, 0, 0, 0.62);
+  --accent: #f07a45;
+  --accent-fg: #17171a;
+  --link: #7fb2ff;
+  --seg-on-bg: #33333b;
+  --seg-on-fg: #f3f2ef;
+  --seg-on-shadow: none;
+  --shadow-dialog: 0 40px 100px -30px rgba(0, 0, 0, 0.7);
+  --code-bg: #0e0f12;
+  --code-fg: #d9e6f7;
+  --scroll-thumb: rgba(255, 255, 255, 0.22);
+  color-scheme: dark;
+}
+
+/* Cor de cada Claude: o elemento recebe data-hue="laranja" e lê --a-* */
+[data-hue='laranja'] { --a-dot: #f07a45; --a-stage: #fdf1ea; --a-pill-bg: #fce1d3; --a-pill-fg: #8a3a17; }
+[data-hue='azul']    { --a-dot: #4c8eea; --a-stage: #eef4fd; --a-pill-bg: #dce9fb; --a-pill-fg: #1f4e8c; }
+[data-hue='verde']   { --a-dot: #4db65e; --a-stage: #eff8ec; --a-pill-bg: #dcf1d6; --a-pill-fg: #24612e; }
+[data-hue='roxo']    { --a-dot: #9465df; --a-stage: #f4effc; --a-pill-bg: #e8ddfa; --a-pill-fg: #53308f; }
+[data-hue='turquesa']{ --a-dot: #2bb3a2; --a-stage: #eaf8f6; --a-pill-bg: #d2f0eb; --a-pill-fg: #0f5c52; }
+[data-hue='rosa']    { --a-dot: #e8669a; --a-stage: #fdeff4; --a-pill-bg: #fadce8; --a-pill-fg: #8a2150; }
+
+:root[data-theme='dark'] [data-hue='laranja'] { --a-stage: #271b15; --a-pill-bg: #3d2518; --a-pill-fg: #ffb990; }
+:root[data-theme='dark'] [data-hue='azul']    { --a-stage: #151e2c; --a-pill-bg: #1b2d49; --a-pill-fg: #a3ccff; }
+:root[data-theme='dark'] [data-hue='verde']   { --a-stage: #16231a; --a-pill-bg: #1d3a23; --a-pill-fg: #a8e9a2; }
+:root[data-theme='dark'] [data-hue='roxo']    { --a-stage: #1f1829; --a-pill-bg: #33244e; --a-pill-fg: #d7bcff; }
+:root[data-theme='dark'] [data-hue='turquesa']{ --a-stage: #132422; --a-pill-bg: #1a3a35; --a-pill-fg: #8fe8da; }
+:root[data-theme='dark'] [data-hue='rosa']    { --a-stage: #2a1820; --a-pill-bg: #4a2233; --a-pill-fg: #ffb7d2; }
+
+:root {
+  --font-ui: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', var(--font-ui);
+  --font-mono: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+  --radius-card: 14px;
+  --radius-btn: 10px;
+}

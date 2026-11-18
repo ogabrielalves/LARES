@@ -1,0 +1,3 @@
+.wave { display: flex; align-items: center; justify-content: center; gap: 4px; height: 48px; }
+.wave span { width: 5px; border-radius: 3px; transform-origin: center; animation: 1s ease-in-out infinite var(--k-wave); transition: background 0.3s; }
+.paused span { animation-play-state: paused; transform: scaleY(0.25); }

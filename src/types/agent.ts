@@ -1,0 +1,103 @@
+// Contrato com o backend (espelha src-tauri/src/domain). Se mudar lá, mude aqui.
+
+export type PermissionMode = 'plan' | 'ask' | 'auto' | 'readOnly';
+export type AgentColor = 'laranja' | 'azul' | 'verde' | 'roxo' | 'turquesa' | 'rosa';
+export type Accessory = 'nenhum' | 'lupa' | 'fone' | 'lapis' | 'boina';
+export type AgentStatus =
+  | 'idle'
+  | 'thinking'
+  | 'runningTool'
+  | 'waitingUser'
+  | 'done'
+  | 'paused'
+  | 'error';
+
+export type AgentConfig = {
+  name: string;
+  projectPath: string;
+  color: AgentColor;
+  accessory: Accessory;
+  permissionMode: PermissionMode;
+};
+
+export type Personality = { name: string; text: string };
+
+export type ToolInput = Record<string, unknown>;
+
+export type Block =
+  | { kind: 'text'; text: string }
+  | { kind: 'toolUse'; id: string; name: string; input: ToolInput };
+
+export type AgentEvent =
+  | { type: 'started'; sessionId: string }
+  | { type: 'status'; status: AgentStatus; tool: string | null }
+  | { type: 'assistant'; blocks: Block[] }
+  | { type: 'toolResult'; toolUseId: string; content: string; isError: boolean }
+  | {
+      type: 'permission';
+      requestId: string;
+      toolName: string;
+      input: ToolInput;
+      description: string | null;
+    }
+  | { type: 'turnDone'; ok: boolean; text: string }
+  | { type: 'error'; message: string }
+  | { type: 'exited'; code: number | null }
+  | { type: 'context'; used: number }
+  | { type: 'turnUsage'; tokens: number; contextWindow: number | null; costUsd: number | null }
+  | { type: 'rateLimits'; fiveHour: QuotaWindow | null; sevenDay: QuotaWindow | null };
+
+export type QuotaWindow = { utilization: number; resetsAt: number };
+
+export type AgentEnvelope = { agentId: string; event: AgentEvent };
+
+export type AppSettings = { maxAgents: number };
+
+export type AppError = { kind: string; message: string };
+
+// ---- Estado da interface ----
+
+export type ChatItem =
+  | { kind: 'user'; id: string; text: string }
+  | { kind: 'assistant'; id: string; text: string }
+  | {
+      kind: 'tool';
+      id: string;
+      toolUseId: string;
+      name: string;
+      input: ToolInput;
+      result?: string;
+      isError?: boolean;
+    }
+  | { kind: 'error'; id: string; text: string };
+
+export type PendingPermission = {
+  requestId: string;
+  toolName: string;
+  input: ToolInput;
+  description: string | null;
+};
+
+export type Agent = {
+  id: string;
+  config: AgentConfig;
+  status: AgentStatus;
+  tool: string | null;
+  items: ChatItem[];
+  permission: PendingPermission | null;
+  /** Última tarefa enviada pelo usuário. */
+  task: string;
+  /** Última resposta do Claude (para o card). */
+  lastText: string;
+  /** Arquivo .md que diz ao Claude quem ele é. */
+  personality: Personality | null;
+  /** Contexto ocupado na última chamada, janela do modelo, tokens novos acumulados e custo. */
+  contextUsed: number;
+  contextWindow: number;
+  totalTokens: number;
+  costUsd: number;
+  /** Resposta por voz (Fish Audio): ligada/desligada e qual voz. */
+  voice: { enabled: boolean; voiceId: string; popup: boolean };
+  alive: boolean;
+  sessionId: string | null;
+};

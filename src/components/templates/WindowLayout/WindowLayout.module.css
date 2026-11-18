@@ -1,0 +1,3 @@
+.window { height: 100%; display: flex; flex-direction: column; background: var(--win); color: var(--text); animation: 0.25s ease-out both var(--k-fade); }
+.content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.scroll { overflow-y: auto; }

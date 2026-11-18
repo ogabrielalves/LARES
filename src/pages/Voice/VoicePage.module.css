@@ -1,0 +1,35 @@
+.top { display: flex; align-items: center; gap: 10px; padding: 16px 16px 16px 24px; }
+.live { width: 8px; height: 8px; border-radius: 50%; background: #e5484d; animation: 1.6s ease-in-out infinite var(--k-dots); }
+.title { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+.project { font: 500 12px var(--font-mono); color: var(--muted); }
+
+.stage { display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 12px 32px 28px; background: var(--a-stage); transition: background 0.4s; }
+.orb { position: relative; width: 260px; height: 260px; display: flex; align-items: center; justify-content: center; }
+.ring { position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--a-dot); opacity: 0; }
+.ringOn { animation: 2.4s ease-out infinite var(--k-voicering); }
+.glow { position: absolute; inset: 40px; border-radius: 50%; background: var(--a-dot); opacity: 0.14; transition: background 0.4s; }
+.bot { position: relative; }
+
+.text { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 76px; }
+.who { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.caption { max-width: 420px; font-size: 18px; line-height: 1.45; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+.controls { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 20px 24px 8px; border-top: 1px solid var(--border); }
+.round { border-radius: 50%; }
+.mic {
+  width: 76px; height: 76px; border-radius: 50%; border: none; cursor: pointer;
+  background: var(--prim-bg); color: var(--prim-fg);
+  box-shadow: 0 10px 24px -8px var(--prim-bg);
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+}
+.mic:hover:not(:disabled) { transform: scale(1.05); }
+.mic:active:not(:disabled) { transform: scale(0.96); }
+.mic:disabled { opacity: 0.5; cursor: default; }
+.micOn { background: #3a73d9; color: #fff; box-shadow: 0 10px 24px -8px #3a73d9; }
+.end { width: 52px; height: 52px; border-radius: 50%; border: none; background: #d93a3f; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.1s, filter 0.15s; }
+.end:hover { filter: brightness(1.1); }
+.end:active { transform: scale(0.94); }
+
+.foot { padding: 4px 24px 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.hint { text-align: center; font-size: 13px; color: var(--muted); }
