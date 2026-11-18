@@ -84,6 +84,13 @@ A voz é opcional e funciona em duas partes.
 
 **O Claude falando com você.** Abra a conversa de um Claude, ligue **Responder por voz** no painel Voz e cole a chave do [Fish Audio](https://fish.audio). A chave fica salva só no seu computador, em `%LOCALAPPDATA%\Claudios\config.json`. Cada fala gasta um pouco de crédito do Fish Audio, por isso o app lê só um resumo curto.
 
+**Onde fica a chave e quem consegue usá-la.** A chave nunca vai para o código nem para o Git. Ela é gravada num arquivo da sua conta do Windows (`%LOCALAPPDATA%\Claudios\config.json`, que normalmente é `C:\Users\<você>\AppData\Local\Claudios\config.json`). Isso significa:
+
+- Quem abrir o Claudios na **sua conta do Windows** usa a sua chave (e gasta o seu crédito).
+- Quem usar o computador com **outra conta do Windows** não vê a sua chave e precisa colar a própria no painel Voz.
+- Quem baixar o projeto do GitHub ou instalar o app em outro computador também precisa colar a própria chave. Ela não vem junto.
+- Para apagar a chave, use **Trocar chave** com o campo vazio ou delete o `config.json`.
+
 Se o seu Windows estiver numa Área de Trabalho Remota (RDP), lembre de ativar a gravação de áudio local nas opções da conexão, senão o microfone não aparece.
 
 ## Ajustes rápidos
