@@ -36,6 +36,6 @@ pub fn voice_set_key(key: String) -> AppResult<()> {
 
 /// Devolve o MP3 como bytes puros (ArrayBuffer no front).
 #[tauri::command]
-pub async fn speak(text: String, voice_id: String) -> AppResult<tauri::ipc::Response> {
-    Ok(tauri::ipc::Response::new(fish::synthesize(&text, &voice_id).await?))
+pub async fn speak(text: String, voice_id: String, key: Option<String>) -> AppResult<tauri::ipc::Response> {
+    Ok(tauri::ipc::Response::new(fish::synthesize(&text, &voice_id, key.as_deref()).await?))
 }

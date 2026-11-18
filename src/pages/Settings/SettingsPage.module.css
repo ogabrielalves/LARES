@@ -1,0 +1,40 @@
+.shell { display: flex; flex-direction: column; max-height: calc(100vh - 48px); }
+.top { display: flex; align-items: center; gap: 12px; padding: 18px 20px 18px 28px; border-bottom: 1px solid var(--border); flex: none; }
+.title { font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+.body { flex: 1; min-height: 0; overflow: auto; padding: 22px 28px; display: flex; flex-direction: column; gap: 26px; }
+.section { display: flex; flex-direction: column; gap: 16px; }
+.api { gap: 12px; padding-top: 22px; border-top: 1px solid var(--border); }
+.h2 { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+.sub { font-size: 14px; color: var(--muted); line-height: 1.5; }
+.link { color: var(--text); text-underline-offset: 3px; }
+
+.group { display: flex; flex-direction: column; gap: 10px; }
+.groupTitle { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.groupDot { width: 8px; height: 8px; border-radius: 50%; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 760px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.card { display: flex; flex-direction: column; border-radius: 14px; border: 1px solid var(--border); background: var(--field); overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s, background 0.15s, transform 0.15s; }
+.card:hover { transform: translateY(-2px); }
+.cardOn { background: var(--sel); border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+.pick { flex: 1; padding: 14px 12px 10px; border: none; background: transparent; color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; }
+.avatar { width: 48px; height: 48px; border-radius: 50%; color: #fff; display: inline-flex; align-items: center; justify-content: center; font: 700 16px var(--font-ui); box-shadow: inset 0 -6px 10px rgba(0, 0, 0, 0.18), inset 0 6px 8px rgba(255, 255, 255, 0.3); transition: transform 0.2s; }
+.card:hover .avatar { transform: scale(1.06); }
+.name { font-size: 14px; font-weight: 600; text-align: center; line-height: 1.25; }
+.badge { font-size: 11px; font-weight: 600; color: var(--prim-fg); background: var(--prim-bg); padding: 2px 8px; border-radius: 999px; animation: 0.25s ease-out both var(--k-pop); }
+.test { height: 40px; margin: 0 10px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: 500 13px var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; }
+.test:hover { background: var(--chip); }
+.testOn, .testOn:hover { background: var(--prim-bg); color: var(--prim-fg); }
+.bars { display: inline-flex; align-items: center; gap: 2px; height: 14px; }
+.bars span { width: 3px; height: 14px; border-radius: 2px; background: currentColor; transform-origin: center; animation: 0.8s ease-in-out infinite var(--k-wave); }
+
+.keyLabel { font-size: 13px; font-weight: 600; }
+.keyRow { display: flex; gap: 10px; flex-wrap: wrap; }
+.keyBox { flex: 1 1 320px; display: flex; align-items: center; height: 46px; border-radius: 11px; border: 1px solid var(--border); background: var(--field); padding: 0 4px 0 12px; transition: border-color 0.2s; }
+.input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; color: var(--text); padding: 0 10px; font: 14px var(--font-mono); }
+.status { min-height: 20px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+.statusDot { width: 8px; height: 8px; border-radius: 50%; }
+.error { font-size: 13px; color: var(--danger); }
+.spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--text); animation: 0.8s linear infinite var(--k-spin); }
+
+.footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 20px; border-top: 1px solid var(--border); flex: none; }

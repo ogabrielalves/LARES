@@ -2,11 +2,13 @@ import { useEffect } from 'react';
 import { getSettings, onAgentEvent } from '@/services/agents';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { enqueueSpeech } from '@/services/speaker';
+import { useSettingsStore } from '@/stores/settingsStore';
 import { useQuotaStore } from '@/stores/quotaStore';
 import { useUiStore } from '@/stores/uiStore';
 import { BoardPage } from '@/pages/Board/BoardPage';
 import { ConversationPage } from '@/pages/Conversation/ConversationPage';
 import { DeleteAgentDialog } from '@/pages/DeleteAgent/DeleteAgentDialog';
+import { SettingsPage } from '@/pages/Settings/SettingsPage';
 import { VoicePage } from '@/pages/Voice/VoicePage';
 import { PersonalityPage } from '@/pages/Personality/PersonalityPage';
 import { NewAgentPage } from '@/pages/NewAgent/NewAgentPage';
@@ -31,7 +33,7 @@ export function App() {
         useAgentsStore.getState().applyEvent(e);
         if (e.event.type === 'turnDone' && e.event.text) {
           const a = useAgentsStore.getState().agents[e.agentId];
-          if (a?.voice.enabled) enqueueSpeech(e.agentId, e.event.text, a.voice.voiceId);
+          if (a?.voice.enabled) enqueueSpeech(e.agentId, e.event.text, useSettingsStore.getState().voiceId);
         }
       }
     }).then((fn) => {
@@ -51,6 +53,7 @@ export function App() {
     <>
       {view.name === 'board' ? <BoardPage /> : <ConversationPage id={view.id} />}
       {modal?.name === 'new' && <NewAgentPage />}
+      {modal?.name === 'settings' && <SettingsPage />}
       {modal?.name === 'voice' && <VoicePage id={modal.id} />}
       {modal?.name === 'personality' && <PersonalityPage id={modal.id} />}
       {modal?.name === 'delete' && <DeleteAgentDialog id={modal.id} />}

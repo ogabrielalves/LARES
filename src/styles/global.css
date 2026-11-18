@@ -137,3 +137,6 @@ button, a { transition: background-color 0.15s, color 0.15s, border-color 0.15s,
 
 @keyframes voicering { 0% { transform: scale(0.55); opacity: 0.55; } 100% { transform: scale(1.25); opacity: 0; } }
 :root { --k-voicering: voicering; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+:root { --k-spin: spin; }

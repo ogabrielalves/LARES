@@ -86,3 +86,42 @@ export function stopSpeech(agentId?: string) {
   }
   if (!agentId) epoch++;
 }
+
+// ---- Prévia de voz (tela de Configurações) ----
+let preview: { audio: HTMLAudioElement; url: string; done: () => void } | null = null;
+
+export function stopPreview() {
+  if (!preview) return;
+  preview.audio.pause();
+  preview.done();
+}
+
+/** Toca uma amostra com a voz escolhida. Devolve uma mensagem de erro, ou `null` se deu certo. */
+export async function playPreview(text: string, voiceId: string, key?: string): Promise<string | null> {
+  stopPreview();
+  let bytes: ArrayBuffer;
+  try {
+    bytes = await speak(text, voiceId, key);
+  } catch (e) {
+    return errorMessage(e);
+  }
+  if (bytes.byteLength === 0) return null;
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+  const audio = new Audio(url);
+  let failed = false;
+  await new Promise<void>((resolve) => {
+    preview = { audio, url, done: resolve };
+    audio.onended = () => resolve();
+    audio.onerror = () => {
+      failed = true;
+      resolve();
+    };
+    audio.play().catch(() => {
+      failed = true;
+      resolve();
+    });
+  });
+  URL.revokeObjectURL(url);
+  preview = null;
+  return failed ? 'Não consegui tocar o áudio.' : null;
+}

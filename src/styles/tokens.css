@@ -15,6 +15,8 @@
   --prim-bg: #17171a;
   --prim-fg: #fbfaf7;
   --danger: #b42335;
+  --ok: #237a3b;
+  --sel: #ffffff;
   --danger-bg: #b42335;
   --overlay: rgba(23, 23, 26, 0.4);
   --accent: #f07a45;
@@ -44,6 +46,8 @@
   --prim-bg: #f3f2ef;
   --prim-fg: #17171a;
   --danger: #ff8a98;
+  --ok: #7bd88f;
+  --sel: #232329;
   --danger-bg: #c42b44;
   --overlay: rgba(0, 0, 0, 0.62);
   --accent: #f07a45;

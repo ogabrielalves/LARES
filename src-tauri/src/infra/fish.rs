@@ -40,12 +40,17 @@ pub fn has_key() -> bool {
     api_key().is_some()
 }
 
-/// Guarda (ou, se vazia, apaga) a chave.
-pub fn set_key(key: &str) -> AppResult<()> {
-    let key = key.trim();
+fn check_key(key: &str) -> AppResult<()> {
     if key.chars().any(|c| c.is_control() || c.is_whitespace() || c == '"' || c == '\\') {
         return Err(AppError::Voice("A chave tem caracteres inválidos.".into()));
     }
+    Ok(())
+}
+
+/// Guarda (ou, se vazia, apaga) a chave.
+pub fn set_key(key: &str) -> AppResult<()> {
+    let key = key.trim();
+    check_key(key)?;
     let mut cfg = read_config();
     if key.is_empty() {
         cfg.as_object_mut().map(|o| o.remove("fishApiKey"));
@@ -64,8 +69,16 @@ fn valid_voice(id: &str) -> bool {
 }
 
 /// Gera o áudio MP3 de `text` com a voz `voice_id`.
-pub async fn synthesize(text: &str, voice_id: &str) -> AppResult<Vec<u8>> {
-    let key = api_key().ok_or_else(|| AppError::Voice("Configure a chave do Fish Audio para usar a voz.".into()))?;
+/// Se `key_override` vier preenchida, usa essa chave (para testar antes de salvar).
+pub async fn synthesize(text: &str, voice_id: &str, key_override: Option<&str>) -> AppResult<Vec<u8>> {
+    let typed = key_override.map(str::trim).filter(|k| !k.is_empty());
+    if let Some(k) = typed {
+        check_key(k)?;
+    }
+    let key = typed
+        .map(str::to_string)
+        .or_else(api_key)
+        .ok_or_else(|| AppError::Voice("Cole a chave do Fish Audio em Configurações para usar a voz.".into()))?;
     if !valid_voice(voice_id) {
         return Err(AppError::Voice("Voz inválida.".into()));
     }

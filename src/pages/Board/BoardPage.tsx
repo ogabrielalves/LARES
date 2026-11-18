@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { Chip } from '@/components/atoms/Chip';
+import { IconButton } from '@/components/atoms/IconButton';
 import { Icon } from '@/components/atoms/Icon';
 import { AgentCard } from '@/components/organisms/AgentCard';
 import { Bot } from '@/components/organisms/Bot';
@@ -45,6 +46,9 @@ export function BoardPage() {
       <Button onClick={() => void pauseAll()} disabled={!anyBusy} icon={<Icon name="pause" size={15} />}>
         Pausar todos
       </Button>
+      <IconButton label="Configurações" size={38} bordered onClick={() => openModal({ name: 'settings' })} style={{ borderRadius: 10 }}>
+        <Icon name="gear" size={18} />
+      </IconButton>
       <Button
         variant="primary"
         onClick={() => openModal({ name: 'new' })}

@@ -18,4 +18,6 @@ export const voiceKeyReady = () => invoke<boolean>('voice_key_ready');
 export const setVoiceKey = (key: string) => invoke<void>('voice_set_key', { key });
 
 /** Gera o áudio (MP3) da fala. */
-export const speak = (text: string, voiceId: string) => invoke<ArrayBuffer>('speak', { text, voiceId });
+/** `key` (opcional) testa uma chave que ainda não foi salva. */
+export const speak = (text: string, voiceId: string, key?: string) =>
+  invoke<ArrayBuffer>('speak', { text, voiceId, key: key?.trim() ? key.trim() : null });

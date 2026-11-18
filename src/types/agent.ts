@@ -97,7 +97,7 @@ export type Agent = {
   totalTokens: number;
   costUsd: number;
   /** Resposta por voz (Fish Audio): ligada/desligada e qual voz. */
-  voice: { enabled: boolean; voiceId: string; popup: boolean };
+  voice: { enabled: boolean; popup: boolean };
   alive: boolean;
   sessionId: string | null;
 };
