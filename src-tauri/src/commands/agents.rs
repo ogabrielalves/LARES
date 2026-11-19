@@ -89,6 +89,11 @@ pub async fn configure_agent(
 }
 
 #[tauri::command]
+pub async fn clear_agent(manager: State<'_, AgentManager>, id: String) -> AppResult<()> {
+    manager.send(&id, Cmd::Clear).await
+}
+
+#[tauri::command]
 pub async fn compact_agent(manager: State<'_, AgentManager>, id: String) -> AppResult<()> {
     manager.send(&id, Cmd::Compact).await
 }

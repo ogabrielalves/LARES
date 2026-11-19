@@ -29,6 +29,7 @@ pub fn run() {
             commands::agents::set_personality,
             commands::agents::configure_agent,
             commands::agents::compact_agent,
+            commands::agents::clear_agent,
             commands::voice::whisper_ready,
             commands::voice::whisper_install,
             commands::voice::transcribe,

@@ -13,6 +13,7 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
     };
     match v["type"].as_str() {
         Some("system") => parse_system(&v),
+        Some("conversation_reset") => vec![AgentEvent::Cleared],
         Some("assistant") => parse_assistant(&v),
         Some("user") => parse_user(&v),
         Some("result") => parse_result(&v),
@@ -253,6 +254,12 @@ mod tests {
         assert!(sub.is_empty());
         let th = parse_line(r#"{"type":"stream_event","parent_tool_use_id":null,"event":{"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"hm"}}}"#);
         assert!(th.is_empty());
+    }
+
+    #[test]
+    fn parses_clear() {
+        let ev = parse_line(r#"{"type":"conversation_reset","trigger":"clear","new_conversation_id":"x"}"#);
+        assert!(matches!(&ev[0], AgentEvent::Cleared));
     }
 
     #[test]

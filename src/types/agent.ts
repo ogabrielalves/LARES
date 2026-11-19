@@ -49,6 +49,7 @@ export type AgentEvent =
   | { type: 'exited'; code: number | null }
   | { type: 'textDelta'; text: string }
   | { type: 'context'; used: number }
+  | { type: 'cleared' }
   | { type: 'compacted'; preTokens: number; postTokens: number }
   | { type: 'turnUsage'; tokens: number; contextWindow: number | null; costUsd: number | null }
   | { type: 'rateLimits'; fiveHour: QuotaWindow | null; sevenDay: QuotaWindow | null };

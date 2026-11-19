@@ -105,5 +105,15 @@ export function useAgentActions() {
     }
   }, []);
 
-  return { sendTo, create, remove, pause, pauseAll, respond, applyPersonality, configure, compact };
+  const clear = useCallback(async (id: string) => {
+    const { agents, applyEvent } = useAgentsStore.getState();
+    if (!agents[id]?.alive) return;
+    try {
+      await api.clearAgent(id);
+    } catch (e) {
+      applyEvent({ agentId: id, event: { type: 'error', message: api.errorMessage(e) } });
+    }
+  }, []);
+
+  return { sendTo, create, remove, pause, pauseAll, respond, applyPersonality, configure, compact, clear };
 }

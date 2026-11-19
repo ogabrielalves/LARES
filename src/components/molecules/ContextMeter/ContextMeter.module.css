@@ -9,7 +9,10 @@
   .box { padding: 9px 10px; gap: 6px; }
 }
 
+.actions { display: flex; gap: 8px; margin-top: 2px; }
+.actions .compact { flex: 1; min-width: 0; margin-top: 0; }
 .compact { margin-top: 2px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--chip); color: var(--text); font: 500 13px var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; transition: background 0.15s, opacity 0.15s; }
 .compact:hover:not(:disabled) { background: var(--chip-strong); }
 .compact:disabled { opacity: 0.55; cursor: default; }
+.danger, .danger:hover:not(:disabled) { background: var(--danger); border-color: var(--danger); color: #fff; }
 .spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--text); animation: 0.8s linear infinite var(--k-spin); }

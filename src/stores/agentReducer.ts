@@ -70,6 +70,9 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
         ],
       };
 
+    case 'cleared':
+      return { ...agent, items: [], streaming: '', lastText: '', contextUsed: 0, tool: null, permission: null };
+
     case 'turnDone':
       return { ...agent, compacting: false, streaming: '', lastText: withoutTags(splitSpeech(event.text).display) || agent.lastText };
 

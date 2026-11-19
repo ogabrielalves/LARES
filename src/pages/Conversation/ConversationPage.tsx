@@ -26,7 +26,7 @@ import styles from './ConversationPage.module.css';
 export function ConversationPage({ id }: { id: string }) {
   const agent = useAgentsStore((s) => s.agents[id]);
   const { openBoard, openModal } = useUiStore();
-  const { sendTo, pause, compact } = useAgentActions();
+  const { sendTo, pause, compact, clear } = useAgentActions();
   const speaking = useSpeechStore((s) => s.speakingId === id);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -87,6 +87,8 @@ export function ConversationPage({ id }: { id: string }) {
             onCompact={() => void compact(id)}
             compacting={agent.compacting}
             canCompact={agent.alive && !busy && agent.contextUsed > 0}
+            onClear={() => void clear(id)}
+            canClear={agent.alive && !busy && !agent.compacting && (agent.items.length > 0 || agent.contextUsed > 0)}
           />
           <VoicePanel agentId={id} />
           <button type="button" className={styles.cfgBtn} onClick={() => openModal({ name: 'claudeSettings', id })}>

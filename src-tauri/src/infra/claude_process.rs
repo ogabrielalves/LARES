@@ -39,6 +39,8 @@ pub enum Cmd {
     SetEffort(String),
     /// Compacta a conversa (`/compact`).
     Compact,
+    /// Zera a conversa (`/clear`).
+    Clear,
     /// Define (ou remove) a personalidade; vai junto com a próxima mensagem.
     SetPersonality(Option<String>),
     Shutdown,
@@ -227,6 +229,14 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                     let msg = json!({"type":"user","message":{"role":"user","content":"/compact"}});
                     if write_json(&mut stdin, &msg).await {
                         out.status(AgentStatus::Thinking);
+                    }
+                }
+                Some(Cmd::Clear) => {
+                    let msg = json!({"type":"user","message":{"role":"user","content":"/clear"}});
+                    if write_json(&mut stdin, &msg).await {
+                        // A conversa nova não lembra da personalidade: vai junto com a próxima mensagem.
+                        persona_dirty = personality.is_some();
+                        persona_delivered = false;
                     }
                 }
                 Some(Cmd::SetPersonality(p)) => {

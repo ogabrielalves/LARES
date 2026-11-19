@@ -34,6 +34,8 @@ pub enum AgentEvent {
     TextDelta { text: String },
     /// A conversa foi compactada.
     Compacted { pre_tokens: u64, post_tokens: u64 },
+    /// A conversa foi zerada (`/clear`).
+    Cleared,
     /// Cota da conta (valem para todos os Claudes).
     RateLimits { five_hour: Option<QuotaWindow>, seven_day: Option<QuotaWindow> },
 }
