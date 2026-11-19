@@ -10,3 +10,7 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+.wrap { position: relative; }
+.copy { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; opacity: 0; background: var(--code-bg); }
+.wrap:hover .copy, .copy:focus-visible { opacity: 1; }
