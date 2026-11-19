@@ -2,10 +2,6 @@ import { useEffect, useState, type ChangeEvent } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
-import { RadioDot } from '@/components/atoms/RadioDot';
-import { EffortPicker } from '@/components/molecules/EffortPicker';
-import { ModelPicker } from '@/components/molecules/ModelPicker';
-import { VoiceList } from '@/components/molecules/VoiceList';
 import { Bot } from '@/components/organisms/Bot';
 import { ModalLayout } from '@/components/templates/ModalLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
@@ -14,11 +10,17 @@ import { useAgentsStore } from '@/stores/agentsStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { Effort, ModelId, Personality } from '@/types/agent';
+import { modelName } from '@/utils/labels';
 import { voiceName, type Voice } from '@/utils/voices';
+import { ModelTab } from './parts/ModelTab';
+import { PersonalityTab } from './parts/PersonalityTab';
+import { VoiceTab } from './parts/VoiceTab';
 import styles from './ClaudeSettingsPage.module.css';
 
 const MAX_CHARS = 20000;
 const isMarkdown = (f: File) => /\.(md|markdown)$/i.test(f.name) || f.type === 'text/markdown';
+
+type Tab = 'modelo' | 'voz' | 'pers';
 
 /** Modelo, esforço, voz e personalidade de um Claude. Só vale ao clicar em Salvar. */
 export function ClaudeSettingsPage({ id }: { id: string }) {
@@ -28,11 +30,13 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
   const closeModal = useUiStore((s) => s.closeModal);
   const { configure, applyPersonality } = useAgentActions();
 
+  const [tab, setTab] = useState<Tab>('modelo');
   const [model, setModel] = useState<ModelId>(agent?.config.model ?? 'sonnet');
   const [effort, setEffort] = useState<Effort>(agent?.config.effort ?? 'high');
   const [voice, setVoiceId] = useState<string | null>(agent?.voice.voiceId ?? null);
   const [pers, setPers] = useState<Personality | null>(agent?.personality ?? null);
-  const [error, setError] = useState('');
+  const [voiceError, setVoiceError] = useState('');
+  const [persError, setPersError] = useState('');
   const [playing, setPlaying] = useState<string | null>(null);
 
   useEffect(() => () => stopPreview(), []);
@@ -45,10 +49,10 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
     e.target.value = '';
     if (!f) return;
     if (!isMarkdown(f)) {
-      setError('Só arquivos .md são aceitos.');
+      setPersError('Só arquivos .md são aceitos.');
       return;
     }
-    setError('');
+    setPersError('');
     setPers({ name: f.name, text: (await f.text()).slice(0, MAX_CHARS) });
   };
 
@@ -57,11 +61,11 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
       stopPreview();
       return;
     }
-    setError('');
+    setVoiceError('');
     setPlaying(v.id);
     const err = await playPreview(`[excited] Olá! Eu sou o ${config.name}, com a voz ${v.name}.`, v.id);
     setPlaying((cur) => (cur === v.id ? null : cur));
-    if (err) setError(err);
+    if (err) setVoiceError(err);
   };
 
   const save = () => {
@@ -71,10 +75,14 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
     closeModal();
   };
 
-  const usingDefault = voice === null;
+  const tabs: { id: Tab; label: string; note: string }[] = [
+    { id: 'modelo', label: 'Modelo', note: modelName(model) },
+    { id: 'voz', label: 'Voz', note: voice === null ? 'Padrão' : voiceName(voice) },
+    { id: 'pers', label: 'Personalidade', note: pers ? 'Ativa' : 'Nenhuma' },
+  ];
 
   return (
-    <ModalLayout titleId="cc-titulo" maxWidth={640} onClose={closeModal}>
+    <ModalLayout titleId="cc-titulo" maxWidth={680} onClose={closeModal}>
       <div className={styles.shell} data-hue={config.color}>
         <div className={styles.top}>
           <Bot color={config.color} accessory={config.accessory} size={44} label={config.name} />
@@ -84,61 +92,37 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
           </IconButton>
         </div>
 
-        <div className={styles.body}>
-          <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>Modelo</legend>
-            <ModelPicker value={model} onChange={setModel} />
-          </fieldset>
+        <div className={styles.tabs} role="tablist" aria-label="Seções">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`cc-tab-${t.id}`}
+              aria-selected={t.id === tab}
+              aria-controls="cc-panel"
+              className={`${styles.tab} ${t.id === tab ? styles.tabOn : ''}`}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+              <span className={styles.tabNote}>{t.note}</span>
+            </button>
+          ))}
+        </div>
 
-          <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>Esforço</legend>
-            <EffortPicker value={effort} onChange={setEffort} />
-          </fieldset>
-
-          <fieldset className={`${styles.fieldset} ${styles.voiceSet}`}>
-            <legend className={`${styles.legend} ${styles.voiceLegend}`}>
-              Voz <span className={styles.legendNote}>· cada Claude pode ter a sua</span>
-            </legend>
-            <div className={`${styles.defaultRow} ${usingDefault ? styles.defaultOn : ''}`}>
-              <button type="button" role="radio" aria-checked={usingDefault} className={styles.defaultPick} onClick={() => setVoiceId(null)}>
-                <span className={styles.defaultIcon} aria-hidden="true"><Icon name="volume" size={15} /></span>
-                <span className={styles.defaultText}>
-                  <span className={styles.defaultTitle}>Padrão</span>
-                  <span className={styles.defaultHint}>Usa a voz das Configurações gerais ({voiceName(defaultVoice)})</span>
-                </span>
-                <RadioDot checked={usingDefault} />
-              </button>
-            </div>
-            <VoiceList compact value={voice} playing={playing} onPick={setVoiceId} onTest={(v) => void testVoice(v)} />
-          </fieldset>
-
-          <div className={styles.pers}>
-            <div className={styles.legend}>
-              <Icon name="sparkles" size={14} fill="currentColor" stroke="none" style={{ marginRight: 6 }} />
-              Personalidade
-            </div>
-            {pers ? (
-              <div className={styles.persRow}>
-                <span className={styles.md}>MD</span>
-                <span className={styles.persName}>{pers.name}</span>
-                <label className={styles.swap}>
-                  Trocar
-                  <input type="file" accept=".md,.markdown,text/markdown" onChange={(e) => void onFile(e)} aria-label="Trocar arquivo de personalidade" className={styles.hiddenInput} />
-                </label>
-                <IconButton label="Remover personalidade" tone="danger" size={34} onClick={() => setPers(null)}>
-                  <Icon name="trash" size={16} />
-                </IconButton>
-              </div>
-            ) : (
-              <label className={styles.drop}>
-                <Icon name="fileUp" size={24} strokeWidth={1.8} />
-                <span className={styles.dropTitle}>Subir arquivo de personalidade</span>
-                <span className={styles.dropSub}>Só arquivos .md</span>
-                <input type="file" accept=".md,.markdown,text/markdown" onChange={(e) => void onFile(e)} aria-label="Subir arquivo de personalidade" className={styles.hiddenInput} />
-              </label>
-            )}
-            {error && <p className={styles.error} role="alert">{error}</p>}
-          </div>
+        <div className={styles.body} id="cc-panel" role="tabpanel" aria-labelledby={`cc-tab-${tab}`} key={tab}>
+          {tab === 'modelo' && <ModelTab model={model} effort={effort} onModel={setModel} onEffort={setEffort} />}
+          {tab === 'voz' && (
+            <VoiceTab
+              voice={voice}
+              defaultVoiceName={voiceName(defaultVoice)}
+              playing={playing}
+              error={voiceError}
+              onPick={setVoiceId}
+              onTest={(v) => void testVoice(v)}
+            />
+          )}
+          {tab === 'pers' && <PersonalityTab personality={pers} error={persError} onFile={(e) => void onFile(e)} onRemove={() => setPers(null)} />}
         </div>
 
         <div className={styles.footer}>

@@ -7,15 +7,10 @@
 .desc { font-size: 12px; line-height: 1.35; color: var(--muted); }
 
 @media (max-height: 800px) {
-  .model { min-height: 44px; padding: 8px 11px; }
-  .desc { display: none; }
+  .model { min-height: 60px; padding: 9px 11px; }
 }
 @media (max-height: 640px) {
   .model { min-height: 52px; padding: 7px 10px; }
   .desc { display: none; }
 }
 
-@media (max-height: 760px) {
-  .model { min-height: 44px; padding: 8px 11px; }
-  .desc { display: none; }
-}
