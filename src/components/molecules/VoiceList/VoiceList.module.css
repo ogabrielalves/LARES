@@ -31,15 +31,30 @@
 .compact .bars span { width: 2.5px; height: 12px; }
 
 @media (max-width: 760px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+
+
 @media (max-height: 800px) {
-  .compact .pick { height: 34px; }
-  .compact .test { height: 30px; width: 32px; }
-  .compact .avatar { width: 24px; height: 24px; font-size: 10px; }
+  .row { padding: 4px 8px 4px 6px; }
+  .pick { height: 42px; }
+  .avatar { width: 30px; height: 30px; font-size: 11px; }
+  .test { height: 32px; }
+}
+@media (max-height: 680px) {
+  .row { padding: 3px 8px 3px 6px; }
+  .pick { height: 36px; }
+  .avatar { width: 26px; height: 26px; font-size: 10px; }
+  .test { height: 28px; }
 }
 
-@media (max-height: 700px) {
+/* Versão compacta, da faixa mais alta para a mais baixa (a última vence) */
+@media (max-height: 900px) {
   .compact .row { padding: 3px 6px 3px 4px; }
-  .compact .pick { height: 30px; gap: 8px; }
+  .compact .pick { height: 36px; gap: 8px; }
+  .compact .avatar { width: 26px; height: 26px; font-size: 10px; }
+  .compact .test { height: 30px; width: 32px; }
+}
+@media (max-height: 800px) {
+  .compact .pick { height: 30px; }
   .compact .avatar { width: 22px; height: 22px; font-size: 9px; }
   .compact .test { height: 26px; width: 30px; }
 }
