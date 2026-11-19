@@ -7,3 +7,7 @@
   .effort { height: 34px; }
   .hint { margin-top: 6px; }
 }
+
+@media (max-height: 800px) {
+  .hint { display: none; }
+}

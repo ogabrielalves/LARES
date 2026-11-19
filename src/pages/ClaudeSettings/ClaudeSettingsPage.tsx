@@ -1,19 +1,20 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
 import { Button } from '@/components/atoms/Button';
-import { Chip } from '@/components/atoms/Chip';
 import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
+import { RadioDot } from '@/components/atoms/RadioDot';
 import { EffortPicker } from '@/components/molecules/EffortPicker';
 import { ModelPicker } from '@/components/molecules/ModelPicker';
+import { VoiceList } from '@/components/molecules/VoiceList';
 import { Bot } from '@/components/organisms/Bot';
 import { ModalLayout } from '@/components/templates/ModalLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { playPreview, stopPreview } from '@/services/speaker';
 import { useAgentsStore } from '@/stores/agentsStore';
-import { voiceFor } from '@/stores/settingsStore';
+import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { Effort, ModelId, Personality } from '@/types/agent';
-import { VOICES, voiceName } from '@/utils/voices';
+import { voiceName, type Voice } from '@/utils/voices';
 import styles from './ClaudeSettingsPage.module.css';
 
 const MAX_CHARS = 20000;
@@ -23,6 +24,7 @@ const isMarkdown = (f: File) => /\.(md|markdown)$/i.test(f.name) || f.type === '
 export function ClaudeSettingsPage({ id }: { id: string }) {
   const agent = useAgentsStore((s) => s.agents[id]);
   const setVoice = useAgentsStore((s) => s.setVoice);
+  const defaultVoice = useSettingsStore((s) => s.voiceId);
   const closeModal = useUiStore((s) => s.closeModal);
   const { configure, applyPersonality } = useAgentActions();
 
@@ -31,7 +33,7 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
   const [voice, setVoiceId] = useState<string | null>(agent?.voice.voiceId ?? null);
   const [pers, setPers] = useState<Personality | null>(agent?.personality ?? null);
   const [error, setError] = useState('');
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState<string | null>(null);
 
   useEffect(() => () => stopPreview(), []);
 
@@ -50,15 +52,15 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
     setPers({ name: f.name, text: (await f.text()).slice(0, MAX_CHARS) });
   };
 
-  const hear = async () => {
-    if (playing) {
+  const testVoice = async (v: Voice) => {
+    if (playing === v.id) {
       stopPreview();
       return;
     }
-    const v = voiceFor(voice);
-    setPlaying(true);
-    const err = await playPreview(`[excited] Olá! Eu sou o ${config.name}, com a voz ${voiceName(v)}.`, v);
-    setPlaying(false);
+    setError('');
+    setPlaying(v.id);
+    const err = await playPreview(`[excited] Olá! Eu sou o ${config.name}, com a voz ${v.name}.`, v.id);
+    setPlaying((cur) => (cur === v.id ? null : cur));
     if (err) setError(err);
   };
 
@@ -68,6 +70,8 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
     if (pers?.text !== agent.personality?.text || pers?.name !== agent.personality?.name) void applyPersonality(id, pers);
     closeModal();
   };
+
+  const usingDefault = voice === null;
 
   return (
     <ModalLayout titleId="cc-titulo" maxWidth={640} onClose={closeModal}>
@@ -91,17 +95,21 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
             <EffortPicker value={effort} onChange={setEffort} />
           </fieldset>
 
-          <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>Voz</legend>
-            <div className={styles.voices} role="radiogroup" aria-label="Voz deste Claude">
-              <Chip selected={voice === null} onSelect={() => setVoiceId(null)}>Padrão</Chip>
-              {VOICES.map((v) => (
-                <Chip key={v.id} selected={voice === v.id} onSelect={() => setVoiceId(v.id)}>{v.name}</Chip>
-              ))}
-              <Button size="sm" onClick={() => void hear()} icon={<Icon name="play" size={13} fill="currentColor" stroke="none" />}>
-                {playing ? 'Parar' : 'Ouvir'}
-              </Button>
+          <fieldset className={`${styles.fieldset} ${styles.voiceSet}`}>
+            <legend className={`${styles.legend} ${styles.voiceLegend}`}>
+              Voz <span className={styles.legendNote}>· cada Claude pode ter a sua</span>
+            </legend>
+            <div className={`${styles.defaultRow} ${usingDefault ? styles.defaultOn : ''}`}>
+              <button type="button" role="radio" aria-checked={usingDefault} className={styles.defaultPick} onClick={() => setVoiceId(null)}>
+                <span className={styles.defaultIcon} aria-hidden="true"><Icon name="volume" size={15} /></span>
+                <span className={styles.defaultText}>
+                  <span className={styles.defaultTitle}>Padrão</span>
+                  <span className={styles.defaultHint}>Usa a voz das Configurações gerais ({voiceName(defaultVoice)})</span>
+                </span>
+                <RadioDot checked={usingDefault} />
+              </button>
             </div>
+            <VoiceList compact value={voice} playing={playing} onPick={setVoiceId} onTest={(v) => void testVoice(v)} />
           </fieldset>
 
           <div className={styles.pers}>

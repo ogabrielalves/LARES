@@ -32,8 +32,7 @@
 .messages { padding: 26px 32px; display: flex; flex-direction: column; gap: 16px; max-width: 880px; }
 .hint { color: var(--muted); font-size: 14px; }
 .user {
-  align-self: flex-end;
-  max-width: 75%;
+  max-width: 100%;
   background: var(--prim-bg);
   color: var(--prim-fg);
   padding: 12px 16px;
@@ -85,3 +84,8 @@
 .liveText { min-width: 0; }
 .liveText > div { display: inline; }
 .caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: text-bottom; background: var(--a-dot); animation: 1s steps(1) infinite var(--k-caret); }
+
+.userWrap { align-self: flex-end; max-width: 75%; display: flex; align-items: flex-start; gap: 4px; animation: 0.3s ease-out both var(--k-rise); }
+.userWrap > .user { animation: none; }
+.copy { opacity: 0; margin-top: 2px; }
+.userWrap:hover .copy, .assistant:hover .copy, .copy:focus-visible { opacity: 1; }

@@ -1,0 +1,2 @@
+.dot { flex: none; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--border); display: inline-flex; align-items: center; justify-content: center; transition: background 0.15s, border-color 0.15s; }
+.on { background: var(--text); border-color: var(--text); color: var(--prim-fg); }

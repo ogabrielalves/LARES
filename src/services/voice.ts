@@ -21,3 +21,6 @@ export const setVoiceKey = (key: string) => invoke<void>('voice_set_key', { key 
 /** `key` (opcional) testa uma chave que ainda não foi salva. */
 export const speak = (text: string, voiceId: string, key?: string) =>
   invoke<ArrayBuffer>('speak', { text, voiceId, key: key?.trim() ? key.trim() : null });
+
+/** Abre o site do Fish Audio no navegador. */
+export const openFishSite = () => invoke<void>('open_fish_site');

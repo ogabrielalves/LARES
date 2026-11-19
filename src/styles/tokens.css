@@ -18,6 +18,11 @@
   --ok: #237a3b;
   --sel: #ffffff;
   --switch-off: #c9c6bd;
+  --sel-row: #f5f3ee;
+  --field-alt: #ffffff;
+  --ok-bg: #dcf1d6;
+  --warn-bg: #fbeed3;
+  --warn-fg: #7a5300;
   --danger-bg: #b42335;
   --overlay: rgba(23, 23, 26, 0.4);
   --accent: #f07a45;
@@ -50,6 +55,11 @@
   --ok: #7bd88f;
   --sel: #232329;
   --switch-off: #3a3a42;
+  --sel-row: #24242b;
+  --field-alt: #18181c;
+  --ok-bg: #1d3a23;
+  --warn-bg: #3a2e14;
+  --warn-fg: #f2c66b;
   --danger-bg: #c42b44;
   --overlay: rgba(0, 0, 0, 0.62);
   --accent: #f07a45;

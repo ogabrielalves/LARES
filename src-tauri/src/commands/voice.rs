@@ -39,3 +39,16 @@ pub fn voice_set_key(key: String) -> AppResult<()> {
 pub async fn speak(text: String, voice_id: String, key: Option<String>) -> AppResult<tauri::ipc::Response> {
     Ok(tauri::ipc::Response::new(fish::synthesize(&text, &voice_id, key.as_deref()).await?))
 }
+
+/// Abre o site do Fish Audio no navegador padrão (o endereço é fixo; nada vem da tela).
+#[tauri::command]
+pub fn open_fish_site() -> AppResult<()> {
+    let mut cmd = std::process::Command::new("rundll32");
+    cmd.args(["url.dll,FileProtocolHandler", "https://fish.audio"]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    cmd.spawn().map(|_| ()).map_err(|e| AppError::Voice(e.to_string()))
+}

@@ -13,3 +13,8 @@
   .model { min-height: 52px; padding: 7px 10px; }
   .desc { display: none; }
 }
+
+@media (max-height: 760px) {
+  .model { min-height: 44px; padding: 8px 11px; }
+  .desc { display: none; }
+}

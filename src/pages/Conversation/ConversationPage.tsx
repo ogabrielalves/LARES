@@ -3,6 +3,7 @@ import { Button } from '@/components/atoms/Button';
 import { Icon } from '@/components/atoms/Icon';
 import { StatusDot } from '@/components/atoms/StatusDot';
 import { ThinkingDots } from '@/components/atoms/ThinkingDots';
+import { CopyButton } from '@/components/molecules/CopyButton';
 import { ContextMeter } from '@/components/molecules/ContextMeter';
 import { Markdown } from '@/components/molecules/Markdown';
 import { ProjectTag } from '@/components/molecules/ProjectTag';
@@ -112,8 +113,9 @@ export function ConversationPage({ id }: { id: string }) {
                 switch (it.kind) {
                   case 'user':
                     return (
-                      <div key={it.id} className={`${styles.user} selectable`}>
-                        {it.text}
+                      <div key={it.id} className={styles.userWrap}>
+                        <CopyButton text={it.text} className={styles.copy} />
+                        <div className={`${styles.user} selectable`}>{it.text}</div>
                       </div>
                     );
                   case 'assistant':
@@ -121,6 +123,7 @@ export function ConversationPage({ id }: { id: string }) {
                       <div key={it.id} className={styles.assistant}>
                         <StatusDot size={30} color="var(--a-dot)" />
                         <Markdown text={it.text} />
+                        <CopyButton text={it.text} className={styles.copy} />
                       </div>
                     );
                   case 'tool':

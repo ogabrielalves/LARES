@@ -35,6 +35,7 @@ pub fn run() {
             commands::voice::voice_key_ready,
             commands::voice::voice_set_key,
             commands::voice::speak,
+            commands::voice::open_fish_site,
         ])
         .build(tauri::generate_context!())
         .expect("erro ao iniciar o app");
