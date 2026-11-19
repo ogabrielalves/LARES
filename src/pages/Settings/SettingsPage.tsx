@@ -6,7 +6,9 @@ import { ModalLayout } from '@/components/templates/ModalLayout';
 import { errorMessage } from '@/services/agents';
 import { playPreview, stopPreview } from '@/services/speaker';
 import { setVoiceKey, speak, voiceKeyReady } from '@/services/voice';
-import { useSettingsStore } from '@/stores/settingsStore';
+import { useSettingsStore, type SpeechMode } from '@/stores/settingsStore';
+import { SegmentedControl } from '@/components/molecules/SegmentedControl';
+import { Switch } from '@/components/atoms/Switch';
 import { useUiStore } from '@/stores/uiStore';
 import { VOICES, type Voice } from '@/utils/voices';
 import styles from './SettingsPage.module.css';
@@ -23,9 +25,15 @@ const initials = (name: string) => name.split(' ').map((w) => w[0]).join('').sli
 export function SettingsPage() {
   const closeModal = useUiStore((s) => s.closeModal);
   const savedVoice = useSettingsStore((s) => s.voiceId);
+  const savedMode = useSettingsStore((s) => s.speechMode);
+  const savedNotify = useSettingsStore((s) => s.notifications);
+  const setSavedMode = useSettingsStore((s) => s.setSpeechMode);
+  const setSavedNotify = useSettingsStore((s) => s.setNotifications);
   const setSavedVoice = useSettingsStore((s) => s.setVoiceId);
 
   const [voice, setVoice] = useState(savedVoice);
+  const [mode, setMode] = useState<SpeechMode>(savedMode);
+  const [notify, setNotify] = useState(savedNotify);
   const [playing, setPlaying] = useState<string | null>(null);
   const [voiceError, setVoiceError] = useState('');
   const [key, setKey] = useState('');
@@ -70,6 +78,8 @@ export function SettingsPage() {
     try {
       if (key.trim()) await setVoiceKey(key);
       setSavedVoice(voice);
+      setSavedMode(mode);
+      setSavedNotify(notify);
       closeModal();
     } catch (e) {
       setStatus({ kind: 'err', text: errorMessage(e) });
@@ -147,6 +157,24 @@ export function SettingsPage() {
               </div>
             ))}
             {voiceError && <p className={styles.error} role="alert">{voiceError}</p>}
+            <div className={styles.prefs}>
+              <div className={styles.pref}>
+                <span className={styles.prefLabel}>Quando o Claude fala</span>
+                <SegmentedControl
+                  label="Modo de fala"
+                  value={mode}
+                  onChange={setMode}
+                  options={[
+                    { value: 'summary', label: 'Resumo no fim' },
+                    { value: 'live', label: 'Em tempo real' },
+                  ]}
+                />
+              </div>
+              <div className={styles.pref}>
+                <span className={styles.prefLabel}>Notificações do sistema</span>
+                <Switch checked={notify} onChange={setNotify} label="Notificações do sistema" />
+              </div>
+            </div>
           </section>
 
           <section aria-labelledby="sec-api" className={`${styles.section} ${styles.api}`}>
@@ -178,7 +206,7 @@ export function SettingsPage() {
                   <Icon name={show ? 'eyeOff' : 'eye'} size={18} />
                 </IconButton>
               </div>
-              <Button size="lg" style={{ height: 46 }} onClick={() => void testKey()}>
+              <Button size="lg" className={styles.testKey} onClick={() => void testKey()}>
                 {status.kind === 'testing' && <span className={styles.spin} aria-hidden="true" />}
                 Testar conexão
               </Button>

@@ -17,6 +17,7 @@ import { useAgentActions } from '@/hooks/useAgentActions';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useSpeechStore } from '@/stores/speechStore';
 import { useUiStore } from '@/stores/uiStore';
+import { liveDisplay } from '@/utils/voiceStyle';
 import { effortName, folderName, isBusy, modeLabel, modelName } from '@/utils/labels';
 import { ToolRow } from './parts/ToolRow';
 import styles from './ConversationPage.module.css';
@@ -30,11 +31,12 @@ export function ConversationPage({ id }: { id: string }) {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
-  }, [agent?.items.length, agent?.permission, agent?.status]);
+  }, [agent?.items.length, agent?.permission, agent?.status, agent?.streaming.length]);
 
   if (!agent) return null;
   const { config, status } = agent;
   const busy = isBusy(status);
+  const live = liveDisplay(agent.streaming);
 
   const left = (
     <>
@@ -144,7 +146,16 @@ export function ConversationPage({ id }: { id: string }) {
                   <PermissionPrompt agentId={id} permission={agent.permission} />
                 </div>
               )}
-              {(status === 'thinking' || status === 'runningTool') && <ThinkingDots />}
+              {live && (
+                <div className={styles.assistant}>
+                  <StatusDot size={30} color="var(--a-dot)" />
+                  <div className={styles.liveText}>
+                    <Markdown text={live} />
+                    <span className={styles.caret} aria-hidden="true" />
+                  </div>
+                </div>
+              )}
+              {(status === 'thinking' || status === 'runningTool') && !live && <ThinkingDots />}
               <div ref={endRef} />
             </div>
           </div>

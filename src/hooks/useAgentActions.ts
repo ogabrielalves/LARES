@@ -2,9 +2,10 @@ import { useCallback } from 'react';
 import * as api from '@/services/agents';
 import { stopSpeech } from '@/services/speaker';
 import { useAgentsStore } from '@/stores/agentsStore';
+import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { AgentConfig, Personality, ToolInput } from '@/types/agent';
-import { VOICE_RULES } from '@/utils/voiceStyle';
+import { VOICE_RULES, VOICE_RULES_LIVE } from '@/utils/voiceStyle';
 
 /** Ações que juntam backend + store. Os componentes usam só isto. */
 export function useAgentActions() {
@@ -18,7 +19,8 @@ export function useAgentActions() {
       const withVoice = targets.filter((id) => agents[id].voice.enabled);
       const plain = targets.filter((id) => !agents[id].voice.enabled);
       if (plain.length) await api.sendMessage(plain, text);
-      if (withVoice.length) await api.sendMessage(withVoice, text + VOICE_RULES);
+      const rules = useSettingsStore.getState().speechMode === 'live' ? VOICE_RULES_LIVE : VOICE_RULES;
+      if (withVoice.length) await api.sendMessage(withVoice, text + rules);
     } catch (e) {
       for (const id of targets) {
         applyEvent({ agentId: id, event: { type: 'error', message: api.errorMessage(e) } });

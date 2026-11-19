@@ -18,6 +18,7 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
         Some("result") => parse_result(&v),
         Some("control_request") => parse_control_request(&v),
         Some("rate_limit_event") => parse_rate_limits(&v),
+        Some("stream_event") => parse_stream_event(&v),
         _ => vec![],
     }
 }
@@ -33,6 +34,20 @@ fn parse_system(v: &Value) -> Vec<AgentEvent> {
     if v["subtype"] == "init" {
         if let Some(id) = v["session_id"].as_str() {
             return vec![AgentEvent::Started { session_id: id.to_string() }];
+        }
+    }
+    vec![]
+}
+
+/// Só interessa o texto novo da conversa principal (subagentes e raciocínio ficam de fora).
+fn parse_stream_event(v: &Value) -> Vec<AgentEvent> {
+    if v["parent_tool_use_id"].is_string() {
+        return vec![];
+    }
+    let e = &v["event"];
+    if e["type"] == "content_block_delta" && e["delta"]["type"] == "text_delta" {
+        if let Some(t) = e["delta"]["text"].as_str().filter(|t| !t.is_empty()) {
+            return vec![AgentEvent::TextDelta { text: t.to_string() }];
         }
     }
     vec![]
@@ -228,6 +243,16 @@ mod tests {
     fn ignores_garbage() {
         assert!(parse_line("não é json").is_empty());
         assert!(parse_line(r#"{"type":"rate_limit_event"}"#).is_empty());
+    }
+
+    #[test]
+    fn parses_text_delta() {
+        let ev = parse_line(r#"{"type":"stream_event","parent_tool_use_id":null,"event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Olá"}}}"#);
+        assert!(matches!(&ev[0], AgentEvent::TextDelta { text } if text == "Olá"));
+        let sub = parse_line(r#"{"type":"stream_event","parent_tool_use_id":"t1","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"x"}}}"#);
+        assert!(sub.is_empty());
+        let th = parse_line(r#"{"type":"stream_event","parent_tool_use_id":null,"event":{"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"hm"}}}"#);
+        assert!(th.is_empty());
     }
 
     #[test]

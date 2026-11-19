@@ -3,6 +3,7 @@ import { errorMessage } from '@/services/agents';
 import { speak } from '@/services/voice';
 import { useSpeechStore } from '@/stores/speechStore';
 import { useUiStore } from '@/stores/uiStore';
+import { resetLive } from '@/services/liveSpeech';
 import { MAX_SPEECH_CHARS, speechText } from '@/utils/speech';
 import { splitSpeech, withoutTags } from '@/utils/voiceStyle';
 
@@ -13,7 +14,24 @@ function openVoiceWindow(agentId: string) {
   if (open === null || open.name === 'voice') ui.openModal({ name: 'voice', id: agentId });
 }
 
-type Item = { agentId: string; text: string; voiceId: string };
+/** O plano gratuito do Fish Audio aceita poucos pedidos ao mesmo tempo; as frases esperam a vez. */
+const MAX_PARALLEL = 3;
+let inFlight = 0;
+const waiting: (() => void)[] = [];
+
+async function limited<T>(job: () => Promise<T>): Promise<T> {
+  if (inFlight >= MAX_PARALLEL) await new Promise<void>((resolve) => waiting.push(resolve));
+  inFlight++;
+  try {
+    return await job();
+  } finally {
+    inFlight--;
+    waiting.shift()?.();
+  }
+}
+
+/** `bytes` já começa a ser gerado quando a frase entra na fila, então a próxima está pronta quando a atual acaba. */
+type Item = { agentId: string; text: string; voiceId: string; bytes: Promise<ArrayBuffer | string> };
 
 const queue: Item[] = [];
 let current: { agentId: string; audio: HTMLAudioElement; url: string; done: () => void } | null = null;
@@ -24,11 +42,9 @@ let epoch = 0;
 async function play(item: Item, myEpoch: number) {
   const store = useSpeechStore.getState();
   store.setError(item.agentId, '');
-  let bytes: ArrayBuffer;
-  try {
-    bytes = await speak(item.text, item.voiceId);
-  } catch (e) {
-    store.setError(item.agentId, errorMessage(e));
+  const bytes = await item.bytes;
+  if (typeof bytes === 'string') {
+    store.setError(item.agentId, bytes);
     return;
   }
   if (myEpoch !== epoch || bytes.byteLength === 0) return;
@@ -68,7 +84,8 @@ export function enqueueSpeech(agentId: string, markdown: string, voiceId: string
   const { speech } = splitSpeech(markdown);
   const text = speech ? speech.slice(0, MAX_SPEECH_CHARS) : speechText(markdown);
   if (!text) return;
-  queue.push({ agentId, text, voiceId });
+  const bytes = limited(() => speak(text, voiceId)).catch((e: unknown) => errorMessage(e));
+  queue.push({ agentId, text, voiceId, bytes });
   void drain();
 }
 
@@ -81,6 +98,7 @@ export function stopSpeech(agentId?: string) {
     current.audio.pause();
     current.done();
   }
+  resetLive(agentId);
   if (!agentId) epoch++;
 }
 

@@ -10,6 +10,7 @@ import { Bot } from '@/components/organisms/Bot';
 import { PermissionPrompt } from '@/components/organisms/PermissionPrompt';
 import { useSpeechStore } from '@/stores/speechStore';
 import type { Agent } from '@/types/agent';
+import { liveDisplay } from '@/utils/voiceStyle';
 import { folderName, isShellTool, plainText, summarizeTool, toolName } from '@/utils/labels';
 import styles from './AgentCard.module.css';
 
@@ -45,14 +46,15 @@ export function AgentCard({ agent, index, onOpen, onDelete, onPersonality }: Age
   const { config, status } = agent;
   const speaking = useSpeechStore((s) => s.speakingId === agent.id);
   const tool = lastTool(agent);
+  const live = liveDisplay(agent.streaming);
   const shellCmd = status === 'runningTool' && tool && isShellTool(tool.name) ? summarizeTool(tool.name, tool.input) : '';
 
   let label = 'Pronto';
   let text = 'Envie uma mensagem para começar.';
   switch (status) {
     case 'thinking':
-      label = 'Tarefa atual';
-      text = agent.task || 'Pensando…';
+      label = live ? 'Respondendo' : 'Tarefa atual';
+      text = live ? plainText(live).slice(-280) : agent.task || 'Pensando…';
       break;
     case 'runningTool':
       label = 'Executando';
@@ -105,7 +107,7 @@ export function AgentCard({ agent, index, onOpen, onDelete, onPersonality }: Age
         <div className={styles.info}>
           <div className={styles.label}>{label}</div>
           {text && <p className={`${styles.text} selectable`}>{text}</p>}
-          {status === 'thinking' && <ThinkingDots />}
+          {status === 'thinking' && !live && <ThinkingDots />}
           {shellCmd && <CodeBlock code={shellCmd} maxHeight={90} />}
           {status === 'waitingUser' && agent.permission && <PermissionPrompt agentId={agent.id} permission={agent.permission} compact />}
           <Button variant="ghost" size="sm" onClick={onOpen} className={styles.open}>

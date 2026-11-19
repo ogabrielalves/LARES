@@ -14,8 +14,12 @@ use tokio::time::timeout;
 use crate::error::{AppError, AppResult};
 
 const TTS_URL: &str = "https://api.fish.audio/v1/tts";
-/// Modelo que interpreta tags de emoção entre colchetes, como [excited] e [sighing].
-const TTS_MODEL: &str = "s2-pro";
+/// Modelo da API do Fish Audio, enviado no cabeçalho `model`.
+/// Valores válidos (documentação oficial): `s1`, `s2-pro`, `s2.1-pro`, `s2.1-pro-free` e `drama-3`.
+/// Cuidado: um nome desconhecido NÃO dá erro, cai no `s2.1-pro` (pago). Por isso confira a grafia.
+/// `s2.1-pro-free` é o modelo gratuito para desenvolvimento e testes (mesma qualidade, sem garantia de latência).
+/// Entende tags de emoção entre colchetes, como [excited] e [sighing].
+const TTS_MODEL: &str = "s2.1-pro-free";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
 /// Limite de segurança (o front já resume o texto antes de pedir).
 const MAX_CHARS: usize = 1500;

@@ -5,18 +5,7 @@
 .fieldset { border: none; margin: 0; padding: 0; }
 .legend { display: flex; align-items: center; font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 10px; }
 
-.models { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-@media (max-width: 560px) { .models { grid-template-columns: 1fr; } }
-.model { min-height: 72px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--field); color: var(--text); text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, background 0.15s, transform 0.15s; }
-.model:hover { transform: translateY(-2px); }
-.modelOn { background: var(--sel); border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
-.modelName { font-size: 15px; font-weight: 600; }
-.modelDesc { font-size: 12px; line-height: 1.35; color: var(--muted); }
-
-.efforts { display: flex; padding: 4px; border-radius: 12px; background: var(--chip); border: 1px solid var(--border); }
-.effort { flex: 1; height: 38px; border-radius: 9px; border: none; background: transparent; color: var(--muted); font: 500 14px var(--font-ui); cursor: pointer; transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
-.effortOn { background: var(--seg-on-bg); color: var(--seg-on-fg); box-shadow: var(--seg-on-shadow); }
-.hint { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.voices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 .pers { display: flex; flex-direction: column; }
 .persRow { display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--field); animation: 0.3s ease-out both var(--k-rise); }
@@ -32,3 +21,17 @@
 .error { margin-top: 8px; font-size: 13px; color: var(--danger); }
 
 .footer { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--border); flex: none; }
+
+/* Sem rolagem: o conteúdo se aperta conforme a altura da janela. */
+@media (max-height: 800px) {
+  .top { padding: 10px 14px 10px 20px; }
+  .body { padding: 14px 20px; gap: 14px; overflow: hidden; }
+  .legend { margin-bottom: 6px; }
+  .drop { min-height: 72px; }
+  .footer { padding: 10px 18px; }
+}
+@media (max-height: 640px) {
+  .body { padding: 10px 18px; gap: 10px; }
+  .drop { min-height: 56px; }
+  .dropSub { display: none; }
+}

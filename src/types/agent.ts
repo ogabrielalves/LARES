@@ -47,6 +47,7 @@ export type AgentEvent =
   | { type: 'turnDone'; ok: boolean; text: string }
   | { type: 'error'; message: string }
   | { type: 'exited'; code: number | null }
+  | { type: 'textDelta'; text: string }
   | { type: 'context'; used: number }
   | { type: 'compacted'; preTokens: number; postTokens: number }
   | { type: 'turnUsage'; tokens: number; contextWindow: number | null; costUsd: number | null }
@@ -103,7 +104,9 @@ export type Agent = {
   totalTokens: number;
   costUsd: number;
   /** Resposta por voz (Fish Audio): ligada/desligada e qual voz. */
-  voice: { enabled: boolean };
+  voice: { enabled: boolean; voiceId: string | null };
+  /** Texto que o Claude está escrevendo agora (antes de a mensagem ficar pronta). */
+  streaming: string;
   /** Compactando a conversa agora. */
   compacting: boolean;
   alive: boolean;

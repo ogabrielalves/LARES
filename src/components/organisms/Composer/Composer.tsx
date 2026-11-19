@@ -3,8 +3,11 @@ import { Button } from '@/components/atoms/Button';
 import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { TextArea } from '@/components/atoms/TextArea';
+import { AttachmentList } from '@/components/molecules/AttachmentList';
 import { DictationBar } from '@/components/molecules/DictationBar';
 import { useDictation } from '@/hooks/useDictation';
+import { pickFiles } from '@/services/agents';
+import { withAttachments } from '@/utils/attachments';
 import styles from './Composer.module.css';
 
 type ComposerProps = {
@@ -20,26 +23,34 @@ type ComposerProps = {
 
 export function Composer({ id, label, placeholder, onSend, disabled = false, above, accent }: ComposerProps) {
   const [text, setText] = useState('');
+  const [files, setFiles] = useState<string[]>([]);
   const ref = useRef<HTMLTextAreaElement>(null);
   const textRef = useRef(text);
   textRef.current = text;
-  // Ao parar de falar, o que foi dito (junto com o que já estava digitado) é enviado.
-  const dictation = useDictation((t) => {
-    const value = `${textRef.current.trim()} ${t}`.trim();
+  const filesRef = useRef(files);
+  filesRef.current = files;
+
+  const send = (value: string) => {
+    const message = withAttachments(value, filesRef.current);
     setText('');
-    void onSend(value);
+    setFiles([]);
+    void onSend(message);
     ref.current?.focus();
-  });
+  };
+
+  // Ao parar de falar, o que foi dito (junto com o que já estava digitado) é enviado.
+  const dictation = useDictation((t) => send(`${textRef.current.trim()} ${t}`.trim()));
   const recording = dictation.status === 'recording';
   const micBusy = dictation.status === 'installing' || dictation.status === 'transcribing';
-  const canSend = !disabled && text.trim().length > 0;
+  const canSend = !disabled && (text.trim().length > 0 || files.length > 0);
+
+  const attach = async () => {
+    const picked = await pickFiles();
+    if (picked.length) setFiles((cur) => [...cur, ...picked.filter((p) => !cur.includes(p))]);
+  };
 
   const submit = () => {
-    if (!canSend) return;
-    const value = text.trim();
-    setText('');
-    void onSend(value);
-    ref.current?.focus();
+    if (canSend) send(text);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -66,6 +77,7 @@ export function Composer({ id, label, placeholder, onSend, disabled = false, abo
         onInstall={() => void dictation.install()}
         onCancel={dictation.cancel}
       />
+      <AttachmentList files={files} onRemove={(p) => setFiles((cur) => cur.filter((f) => f !== p))} />
       <div className={styles.row}>
         <TextArea
           ref={ref}
@@ -88,6 +100,9 @@ export function Composer({ id, label, placeholder, onSend, disabled = false, abo
           className={recording ? styles.micOn : undefined}
         >
           <Icon name="mic" size={20} />
+        </IconButton>
+        <IconButton label="Anexar arquivo" size={44} bordered disabled={disabled} onClick={() => void attach()}>
+          <Icon name="paperclip" size={20} />
         </IconButton>
         <Button
           type="submit"

@@ -1,0 +1,3 @@
+.bell { position: relative; display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; }
+.ding { display: inline-flex; transform-origin: 50% 10%; animation: 2.4s ease-in-out infinite var(--k-ding); }
+.dot { position: absolute; top: -2px; right: -2px; width: 7px; height: 7px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px var(--a-pill-bg); }

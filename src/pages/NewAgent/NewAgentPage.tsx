@@ -4,16 +4,18 @@ import { Chip } from '@/components/atoms/Chip';
 import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { Bot } from '@/components/organisms/Bot';
+import { EffortPicker } from '@/components/molecules/EffortPicker';
+import { ModelPicker } from '@/components/molecules/ModelPicker';
 import { ModalLayout } from '@/components/templates/ModalLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { errorMessage, pickFolder } from '@/services/agents';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useUiStore } from '@/stores/uiStore';
-import type { Accessory, AgentColor, PermissionMode } from '@/types/agent';
-import { ACCESSORIES, COLORS, MODES, folderName, modeLabel } from '@/utils/labels';
+import type { Accessory, AgentColor, Effort, ModelId, PermissionMode } from '@/types/agent';
+import { ACCESSORIES, COLORS, MODES, effortName, folderName, modeLabel, modelName } from '@/utils/labels';
 import styles from './NewAgentPage.module.css';
 
-const STEPS = ['Nome e modo', 'Projeto', 'Cor e acessório'];
+const STEPS = ['Nome e modo', 'Projeto', 'Visual e modelo'];
 
 /** Primeiro "Claude N" livre. */
 function nextName(names: string[]): string {
@@ -35,6 +37,8 @@ export function NewAgentPage() {
   const [project, setProject] = useState<string | null>(null);
   const [color, setColor] = useState<AgentColor>(() => COLORS.find((c) => !existing.some((e) => e.color === c.id))?.id ?? 'turquesa');
   const [accessory, setAccessory] = useState<Accessory>('nenhum');
+  const [model, setModel] = useState<ModelId>('sonnet');
+  const [effort, setEffort] = useState<Effort>('high');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -51,7 +55,7 @@ export function NewAgentPage() {
     setBusy(true);
     setError('');
     try {
-      const id = await create({ name: name.trim(), projectPath: project, color, accessory, permissionMode: mode, model: 'sonnet', effort: 'high' });
+      const id = await create({ name: name.trim(), projectPath: project, color, accessory, permissionMode: mode, model, effort });
       closeModal();
       openConversation(id);
     } catch (e) {
@@ -90,6 +94,7 @@ export function NewAgentPage() {
           <div className={styles.previewName}>{name || 'Sem nome'}</div>
           <div className={styles.tags}>
             <span className={styles.tag}>{modeLabel(mode)}</span>
+            <span className={styles.tag}>{modelName(model)} · {effortName(effort)}</span>
             <span className={`${styles.tag} ${styles.tagMono}`}>
               <Icon name="folder" size={13} />
               {project ? folderName(project) : 'sem projeto'}
@@ -165,6 +170,14 @@ export function NewAgentPage() {
                     </Chip>
                   ))}
                 </div>
+              </fieldset>
+              <fieldset className={styles.fieldset}>
+                <legend className={styles.label}>Modelo</legend>
+                <ModelPicker value={model} onChange={setModel} />
+              </fieldset>
+              <fieldset className={styles.fieldset}>
+                <legend className={styles.label}>Esforço</legend>
+                <EffortPicker value={effort} onChange={setEffort} />
               </fieldset>
               {error && <p className={styles.error} role="alert">{error}</p>}
             </div>

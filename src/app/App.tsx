@@ -1,8 +1,11 @@
 import { useEffect } from 'react';
 import { getSettings, onAgentEvent } from '@/services/agents';
 import { useAgentsStore } from '@/stores/agentsStore';
+import { endTurnLive, feedLive, flushLive } from '@/services/liveSpeech';
+import { notify } from '@/services/notify';
 import { enqueueSpeech } from '@/services/speaker';
-import { useSettingsStore } from '@/stores/settingsStore';
+import { useSettingsStore, voiceFor } from '@/stores/settingsStore';
+import { plainText } from '@/utils/labels';
 import { useQuotaStore } from '@/stores/quotaStore';
 import { useUiStore } from '@/stores/uiStore';
 import { BoardPage } from '@/pages/Board/BoardPage';
@@ -29,13 +32,41 @@ export function App() {
     let unlisten: (() => void) | undefined;
     let cancelled = false;
     void onAgentEvent((e) => {
-      if (e.event.type === 'rateLimits') useQuotaStore.getState().set(e.event.fiveHour, e.event.sevenDay);
-      else {
-        useAgentsStore.getState().applyEvent(e);
-        if (e.event.type === 'turnDone' && e.event.text) {
-          const a = useAgentsStore.getState().agents[e.agentId];
-          if (a?.voice.enabled) enqueueSpeech(e.agentId, e.event.text, useSettingsStore.getState().voiceId);
+      const ev = e.event;
+      if (ev.type === 'rateLimits') {
+        useQuotaStore.getState().set(ev.fiveHour, ev.sevenDay);
+        return;
+      }
+      useAgentsStore.getState().applyEvent(e);
+      const a = useAgentsStore.getState().agents[e.agentId];
+      if (!a) return;
+      const voice = voiceFor(a.voice.voiceId);
+      const live = a.voice.enabled && useSettingsStore.getState().speechMode === 'live';
+      switch (ev.type) {
+        case 'textDelta': {
+          const chunk = live ? feedLive(e.agentId, a.streaming) : null;
+          if (chunk) enqueueSpeech(e.agentId, chunk, voice);
+          break;
         }
+        case 'assistant': {
+          if (live && ev.blocks.some((b) => b.kind === 'text')) {
+            const rest = flushLive(e.agentId);
+            if (rest) enqueueSpeech(e.agentId, rest, voice);
+          }
+          break;
+        }
+        case 'turnDone': {
+          const spokeLive = live ? endTurnLive(e.agentId) : false;
+          if (a.voice.enabled && ev.text && !spokeLive) enqueueSpeech(e.agentId, ev.text, voice);
+          void notify(`${a.config.name} terminou`, plainText(a.lastText) || 'Tarefa concluída.');
+          break;
+        }
+        case 'permission':
+          void notify(`${a.config.name} precisa de você`, ev.description ?? ev.toolName);
+          break;
+        case 'error':
+          void notify(`${a.config.name} teve um erro`, ev.message);
+          break;
       }
     }).then((fn) => {
       if (cancelled) fn();

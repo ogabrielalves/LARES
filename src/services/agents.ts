@@ -55,6 +55,15 @@ export const pickFolder = async (): Promise<string | null> => {
   return typeof picked === 'string' ? picked : null;
 };
 
+/** Escolhe arquivos para anexar (caminhos completos). */
+export const pickFiles = async (): Promise<string[]> => {
+  // Ponto de entrada para testes automatizados (o seletor nativo não dá para clicar por script).
+  const forced = (window as unknown as { __TEST_FILES__?: string[] }).__TEST_FILES__;
+  if (forced) return forced;
+  const picked = await open({ directory: false, multiple: true, title: 'Anexar arquivos' });
+  return Array.isArray(picked) ? picked : typeof picked === 'string' ? [picked] : [];
+};
+
 // ---- Janela (barra de título customizada) ----
 export const windowControls = {
   close: () => getCurrentWindow().close(),

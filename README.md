@@ -13,7 +13,11 @@ Ele é leve (feito com Tauri, Rust e React), tem cara de app de Mac e roda no Wi
 - **Uso e contexto.** Barras mostram o uso da sua cota (janela de 5 horas e semanal) e quanto do contexto cada Claude já gastou.
 - **Falar em vez de digitar.** O microfone grava, entende quando você para de falar, transcreve no seu próprio computador e envia a mensagem.
 - **Resposta por voz.** Se você ligar, o Claude responde em voz alta, com emoção, usando o Fish Audio. Uma janela de conversa por voz abre quando o áudio vai sair.
-- **Tema claro e escuro**, animações e um boneco que reage ao que o Claude está fazendo.
+- **Texto em tempo real.** A resposta aparece enquanto o Claude escreve, e o card do Quadro mostra "Respondendo".
+- **Anexar arquivos**, pelo clipe ao lado do microfone.
+- **Notificações do sistema** quando um Claude termina, precisa de você ou dá erro (só com a janela fora de foco).
+- **Configurações por Claude:** modelo (Opus, Sonnet ou Haiku), esforço, voz própria e botão para compactar o contexto.
+- **Tema claro e escuro**, animações e um boneco que reage ao que o Claude está fazendo. Quando ele precisa de você, aparece um sininho na etiqueta de status.
 
 Quando você fecha o app, todos os Claudes são encerrados e nada fica salvo. É de propósito.
 
@@ -82,7 +86,7 @@ A voz é opcional e funciona em duas partes.
 
 **Falar com o Claude (microfone).** Nada para configurar. Na primeira vez que você clicar no microfone, o app pergunta se pode baixar o modelo de voz (cerca de 200 MB, uma vez só). Depois disso tudo roda no seu computador, sem custo e sem mandar o áudio para a internet. Ele fica em `%LOCALAPPDATA%\Claudios\whisper`.
 
-**O Claude falando com você.** Clique na engrenagem ⚙️ no topo do Quadro para abrir as Configurações. Lá você escolhe a voz (dá para testar cada uma antes), cola a chave do [Fish Audio](https://fish.audio) e usa o botão "Testar conexão". A chave fica salva só no seu computador, em `%LOCALAPPDATA%\Claudios\config.json`. Depois, na conversa de cada Claude, ligue **Responder por voz** no painel Voz. Cada fala gasta um pouco de crédito do Fish Audio, por isso o app lê só um resumo curto.
+**O Claude falando com você.** Clique na engrenagem ⚙️ no topo do Quadro para abrir as Configurações. Lá você escolhe a voz (dá para testar cada uma antes), cola a chave do [Fish Audio](https://fish.audio) e usa o botão "Testar conexão". A chave fica salva só no seu computador, em `%LOCALAPPDATA%\Claudios\config.json`. Depois, na conversa de cada Claude, ligue **Responder por voz** no painel Voz. O app usa o modelo gratuito `s2.1-pro-free` do Fish Audio. Em Configurações você também escolhe se o Claude fala um resumo no fim ou frase por frase enquanto escreve.
 
 Se o seu Windows estiver numa Área de Trabalho Remota (RDP), lembre de ativar a gravação de áudio local nas opções da conexão, senão o microfone não aparece.
 
@@ -110,7 +114,7 @@ Cada Claude é uma conversa própria com o `claude` rodando em segundo plano, e 
 ## Limitações conhecidas
 
 - Só Windows por enquanto.
-- A resposta do Claude aparece por bloco, não letra por letra.
-- Anexar arquivos e notificações do sistema ainda não existem.
+- A cota de uso (5 horas e semanal) só atualiza quando algum Claude responde.
+- O microfone foi testado com áudio simulado; vale ajustar a sensibilidade do silêncio se ele cortar suas frases.
 
 Feito com carinho e bastante café ☕

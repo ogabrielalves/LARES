@@ -1,0 +1,5 @@
+.list { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.item { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; padding: 4px 4px 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--chip); font: 500 12px var(--font-mono); animation: 0.25s ease-out both var(--k-pop); }
+.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.remove { width: 20px; height: 20px; border-radius: 50%; border: none; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.remove:hover { background: var(--chip-strong); color: var(--text); }

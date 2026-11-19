@@ -1,0 +1,9 @@
+.efforts { display: flex; padding: 4px; border-radius: 12px; background: var(--chip); border: 1px solid var(--border); }
+.effort { flex: 1; height: 38px; border-radius: 9px; border: none; background: transparent; color: var(--muted); font: 500 14px var(--font-ui); cursor: pointer; transition: background 0.2s, color 0.2s, box-shadow 0.2s; }
+.on { background: var(--seg-on-bg); color: var(--seg-on-fg); box-shadow: var(--seg-on-shadow); }
+.hint { margin-top: 8px; font-size: 13px; color: var(--muted); }
+
+@media (max-height: 800px) {
+  .effort { height: 34px; }
+  .hint { margin-top: 6px; }
+}

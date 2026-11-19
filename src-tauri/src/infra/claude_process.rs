@@ -91,6 +91,7 @@ pub fn build_args(mode: PermissionMode, model: &str, effort: &str) -> Vec<&'stat
         "--output-format",
         "stream-json",
         "--verbose",
+        "--include-partial-messages",
         "--permission-prompt-tool",
         "stdio",
     ];

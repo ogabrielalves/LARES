@@ -28,6 +28,7 @@
 .bars { display: inline-flex; align-items: center; gap: 2px; height: 14px; }
 .bars span { width: 3px; height: 14px; border-radius: 2px; background: currentColor; transform-origin: center; animation: 0.8s ease-in-out infinite var(--k-wave); }
 
+.keyRow .testKey { height: 46px; }
 .keyLabel { font-size: 13px; font-weight: 600; }
 .keyRow { display: flex; gap: 10px; flex-wrap: wrap; }
 .keyBox { flex: 1 1 320px; display: flex; align-items: center; height: 46px; border-radius: 11px; border: 1px solid var(--border); background: var(--field); padding: 0 4px 0 12px; transition: border-color 0.2s; }
@@ -38,3 +39,49 @@
 .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--text); animation: 0.8s linear infinite var(--k-spin); }
 
 .footer { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 20px; border-top: 1px solid var(--border); flex: none; }
+
+/* Sem rolagem: o conteúdo se aperta conforme a altura da janela. */
+@media (max-height: 860px) {
+  .top { padding: 12px 18px 12px 24px; }
+  .title { font-size: 22px; }
+  .body { padding: 14px 24px; gap: 16px; overflow: hidden; }
+  .section { gap: 10px; }
+  .api { padding-top: 14px; gap: 8px; }
+  .h2 { font-size: 16px; margin-bottom: 2px; }
+  .sub { font-size: 13px; }
+  .group { gap: 6px; }
+  .grid { gap: 8px; }
+  .pick { padding: 10px 10px 6px; gap: 5px; }
+  .avatar { width: 38px; height: 38px; font-size: 14px; }
+  .test { height: 32px; margin: 0 8px 8px; }
+  .keyBox, .keyRow .testKey { height: 40px; }
+  .footer { padding: 10px 20px; }
+}
+@media (max-height: 720px) {
+  .top { padding: 8px 14px 8px 20px; }
+  .title { font-size: 20px; }
+  .body { padding: 10px 20px; gap: 10px; }
+  .sub { display: none; }
+  .card { flex-direction: row; align-items: center; }
+  .pick { flex-direction: row; justify-content: flex-start; padding: 6px 8px; gap: 8px; min-width: 0; }
+  .avatar { width: 30px; height: 30px; font-size: 12px; flex: none; }
+  .name { text-align: left; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { display: none; }
+  .test { height: 30px; margin: 0 6px 0 0; padding: 0 8px; font-size: 12px; }
+  .footer { padding: 8px 16px; }
+}
+
+.prefs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; }
+.pref { display: flex; align-items: center; gap: 12px; }
+.prefLabel { font-size: 13px; font-weight: 600; }
+@media (max-height: 860px) { .prefs { gap: 6px 24px; } }
+
+@media (max-height: 800px) {
+  .body { padding: 10px 24px; gap: 12px; }
+  .pick { padding: 8px 10px 4px; gap: 4px; }
+  .avatar { width: 34px; height: 34px; font-size: 13px; }
+  .test { height: 30px; margin: 0 8px 6px; }
+  .api { padding-top: 10px; }
+  .section { gap: 8px; }
+  .footer { padding: 8px 20px; }
+}

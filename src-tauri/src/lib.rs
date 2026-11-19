@@ -16,6 +16,7 @@ pub fn run() {
 
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .manage(AgentManager::new())
         .invoke_handler(tauri::generate_handler![
             commands::agents::get_settings,

@@ -81,3 +81,7 @@
 @media (max-height: 840px) {
   .cfgBtn { height: 36px; }
 }
+
+.liveText { min-width: 0; }
+.liveText > div { display: inline; }
+.caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: text-bottom; background: var(--a-dot); animation: 1s steps(1) infinite var(--k-caret); }
