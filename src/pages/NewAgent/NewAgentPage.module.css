@@ -43,6 +43,11 @@
 .pickedPath { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .dropzone { min-height: 150px; border-radius: 14px; border: 2px dashed var(--border); background: var(--field); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text); }
 .dropzone:hover { background: var(--chip); }
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.options .dropzone { padding: 16px; text-align: center; }
+.noFolder { border-style: solid; border-width: 1px; }
+.folderOff { color: var(--muted); }
+.pickedTitle { font-size: 14px; font-weight: 600; }
 .dropTitle { font-size: 15px; font-weight: 600; }
 
 .colors { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 2px; }

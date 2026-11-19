@@ -29,7 +29,13 @@ impl AgentManager {
 
     /// O `id` vem da interface (que já registra o agente antes de chamar),
     /// assim nenhum evento chega antes de a UI conhecer o Claude.
-    pub fn create(&self, app: AppHandle, id: String, cfg: AgentConfig) -> AppResult<()> {
+    pub fn create(&self, app: AppHandle, id: String, mut cfg: AgentConfig) -> AppResult<()> {
+        // "Sem pasta": o Claude trabalha na pasta do usuário (perguntas, ajustes no PC).
+        if cfg.project_path.trim().is_empty() {
+            if let Some(home) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) {
+                cfg.project_path = home.to_string_lossy().into_owned();
+            }
+        }
         if !Path::new(&cfg.project_path).is_dir() {
             return Err(AppError::InvalidFolder(cfg.project_path));
         }

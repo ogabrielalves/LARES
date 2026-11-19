@@ -94,7 +94,11 @@ export const plainText = (s: string) =>
 
 export const isShellTool = (name: string) => name === 'Bash' || name === 'PowerShell';
 
+/** Texto que aparece no lugar do nome da pasta de um Claude criado "sem pasta". */
+export const NO_FOLDER = 'Sem pasta';
+
 export function folderName(path: string): string {
+  if (!path) return NO_FOLDER;
   const parts = path.split(/[\\/]+/).filter(Boolean);
   return parts[parts.length - 1] ?? path;
 }

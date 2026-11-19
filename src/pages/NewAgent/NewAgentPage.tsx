@@ -35,6 +35,7 @@ export function NewAgentPage() {
   const [name, setName] = useState(() => nextName(existing.map((e) => e.name)));
   const [mode, setMode] = useState<PermissionMode>('ask');
   const [project, setProject] = useState<string | null>(null);
+  const [noFolder, setNoFolder] = useState(false);
   const [color, setColor] = useState<AgentColor>(() => COLORS.find((c) => !existing.some((e) => e.color === c.id))?.id ?? 'turquesa');
   const [accessory, setAccessory] = useState<Accessory>('nenhum');
   const [model, setModel] = useState<ModelId>('sonnet');
@@ -43,19 +44,22 @@ export function NewAgentPage() {
   const [busy, setBusy] = useState(false);
 
   const nameOk = name.trim().length > 0;
-  const nextDisabled = (step === 1 && !nameOk) || (step === 2 && !project);
+  const nextDisabled = (step === 1 && !nameOk) || (step === 2 && !project && !noFolder);
 
   const choose = async () => {
     const picked = await pickFolder();
-    if (picked) setProject(picked);
+    if (picked) {
+      setProject(picked);
+      setNoFolder(false);
+    }
   };
 
   const submit = async () => {
-    if (!project || busy) return;
+    if ((!project && !noFolder) || busy) return;
     setBusy(true);
     setError('');
     try {
-      const id = await create({ name: name.trim(), projectPath: project, color, accessory, permissionMode: mode, model, effort });
+      const id = await create({ name: name.trim(), projectPath: project ?? '', color, accessory, permissionMode: mode, model, effort });
       closeModal();
       openConversation(id);
     } catch (e) {
@@ -96,8 +100,8 @@ export function NewAgentPage() {
             <span className={styles.tag}>{modeLabel(mode)}</span>
             <span className={styles.tag}>{modelName(model)} · {effortName(effort)}</span>
             <span className={`${styles.tag} ${styles.tagMono}`}>
-              <Icon name="folder" size={13} />
-              {project ? folderName(project) : 'sem projeto'}
+              <Icon name={noFolder ? 'folderOff' : 'folder'} size={13} />
+              {noFolder ? 'sem pasta' : project ? folderName(project) : 'sem projeto'}
             </span>
           </div>
         </div>
@@ -130,7 +134,7 @@ export function NewAgentPage() {
             <div className={styles.pane}>
               <div>
                 <h2 className={styles.h2}>Em qual projeto ele vai trabalhar?</h2>
-                <p className={styles.sub}>Escolha a pasta do projeto no seu computador.</p>
+                <p className={styles.sub}>Escolha a pasta do projeto no seu computador, ou crie ele sem pasta.</p>
               </div>
               {project ? (
                 <div className={styles.picked}>
@@ -141,12 +145,28 @@ export function NewAgentPage() {
                   </div>
                   <Button onClick={() => void choose()}>Trocar</Button>
                 </div>
+              ) : noFolder ? (
+                <div className={styles.picked}>
+                  <span className={`${styles.folderIcon} ${styles.folderOff}`}><Icon name="folderOff" size={22} strokeWidth={1.8} /></span>
+                  <div className={styles.pickedText}>
+                    <div className={styles.pickedTitle}>Sem pasta</div>
+                    <div className={styles.pickedPath}>Trabalha na sua pasta de usuário. Bom para perguntas ou arrumar algo no PC.</div>
+                  </div>
+                  <Button onClick={() => void choose()}>Escolher pasta</Button>
+                </div>
               ) : (
-                <button type="button" className={styles.dropzone} onClick={() => void choose()}>
-                  <Icon name="folderPlus" size={34} strokeWidth={1.6} />
-                  <span className={styles.dropTitle}>Escolher pasta…</span>
-                  <span className={styles.sub}>Abre o seletor de pastas</span>
-                </button>
+                <div className={styles.options}>
+                  <button type="button" className={styles.dropzone} onClick={() => void choose()}>
+                    <Icon name="folderPlus" size={32} strokeWidth={1.6} />
+                    <span className={styles.dropTitle}>Escolher pasta…</span>
+                    <span className={styles.sub}>Ele trabalha nos arquivos do projeto</span>
+                  </button>
+                  <button type="button" className={`${styles.dropzone} ${styles.noFolder}`} onClick={() => setNoFolder(true)}>
+                    <Icon name="folderOff" size={32} strokeWidth={1.6} />
+                    <span className={styles.dropTitle}>Sem pasta</span>
+                    <span className={styles.sub}>Perguntas e ajustes no PC, na sua pasta de usuário</span>
+                  </button>
+                </div>
               )}
             </div>
           )}

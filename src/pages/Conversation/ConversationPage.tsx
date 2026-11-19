@@ -109,7 +109,7 @@ export function ConversationPage({ id }: { id: string }) {
           <div className={styles.scroll}>
             <div className={styles.messages}>
               {agent.items.length === 0 && (
-                <p className={styles.hint}>Converse com {config.name}. Ele trabalha na pasta {folderName(config.projectPath)}.</p>
+                <p className={styles.hint}>Converse com {config.name}. {config.projectPath ? `Ele trabalha na pasta ${folderName(config.projectPath)}.` : 'Ele trabalha na sua pasta de usuário.'}</p>
               )}
               {agent.items.map((it) => {
                 switch (it.kind) {
