@@ -3,7 +3,7 @@ import { getSettings, onAgentEvent } from '@/services/agents';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { endTurnLive, feedLive, flushLive } from '@/services/liveSpeech';
 import { notify } from '@/services/notify';
-import { enqueueSpeech } from '@/services/speaker';
+import { endSpeechTurn, enqueueSpeech } from '@/services/speaker';
 import { useSettingsStore, voiceFor } from '@/stores/settingsStore';
 import { plainText } from '@/utils/labels';
 import { useQuotaStore } from '@/stores/quotaStore';
@@ -58,6 +58,7 @@ export function App() {
         case 'turnDone': {
           const spokeLive = live ? endTurnLive(e.agentId) : false;
           if (a.voice.enabled && ev.text && !spokeLive) enqueueSpeech(e.agentId, ev.text, voice);
+          endSpeechTurn(e.agentId);
           void notify(`${a.config.name} terminou`, plainText(a.lastText) || 'Tarefa concluída.');
           break;
         }

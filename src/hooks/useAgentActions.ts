@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import * as api from '@/services/agents';
-import { stopSpeech } from '@/services/speaker';
+import { forgetSpeech, stopSpeech } from '@/services/speaker';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
@@ -43,6 +43,7 @@ export function useAgentActions() {
 
   const remove = useCallback(async (id: string) => {
     stopSpeech(id);
+    forgetSpeech(id);
     useAgentsStore.getState().removeAgent(id);
     const ui = useUiStore.getState();
     if (ui.view.name === 'conversation' && ui.view.id === id) ui.openBoard();

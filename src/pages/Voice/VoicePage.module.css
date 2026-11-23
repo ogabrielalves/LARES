@@ -14,6 +14,13 @@
 .who { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .caption { max-width: 420px; font-size: 18px; line-height: 1.45; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 
+.replay {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; padding: 8px 16px;
+  border: 1px solid var(--border); border-radius: 999px; background: transparent;
+  color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.replay:hover { color: var(--text); border-color: var(--a-dot); }
+
 .controls { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 20px 24px 8px; border-top: 1px solid var(--border); }
 .round { border-radius: 50%; }
 .mic {

@@ -8,8 +8,9 @@ import { Bot } from '@/components/organisms/Bot';
 import { ModalLayout } from '@/components/templates/ModalLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { useDictation } from '@/hooks/useDictation';
-import { stopSpeech } from '@/services/speaker';
+import { replaySpeech, stopSpeech } from '@/services/speaker';
 import { useAgentsStore } from '@/stores/agentsStore';
+import { voiceFor } from '@/stores/settingsStore';
 import { useSpeechStore } from '@/stores/speechStore';
 import { useUiStore } from '@/stores/uiStore';
 import { folderName, plainText } from '@/utils/labels';
@@ -23,6 +24,7 @@ export function VoicePage({ id }: { id: string }) {
   const closeModal = useUiStore((s) => s.closeModal);
   const speaking = useSpeechStore((s) => s.speakingId === id);
   const spoken = useSpeechStore((s) => s.caption);
+  const replayable = useSpeechStore((s) => !!s.replayable[id]);
   const { sendTo } = useAgentActions();
   const [heard, setHeard] = useState('');
   const dictation = useDictation((text) => {
@@ -56,6 +58,8 @@ export function VoicePage({ id }: { id: string }) {
     hint = 'Você pode tocar no microfone para falar a qualquer momento.';
   }
 
+  // Só quando o Claude está parado: o áudio guardado é da última resposta dele.
+  const canReplay = replayable && !speaking && !working && !userTalking && !transcribing;
   const hue = userTalking || transcribing ? 'azul' : config.color;
   const mood = speaking ? 'speaking' : working ? 'thinking' : 'idle';
 
@@ -95,6 +99,12 @@ export function VoicePage({ id }: { id: string }) {
           <div className={styles.who}>{who}</div>
           <p className={`${styles.caption} selectable`}>{caption}</p>
           {(working || transcribing) && !speaking && <ThinkingDots />}
+          {canReplay && (
+            <button type="button" className={styles.replay} onClick={() => replaySpeech(id, voiceFor(agent.voice.voiceId))}>
+              <Icon name="volume" size={16} />
+              Ouvir de novo
+            </button>
+          )}
         </div>
       </div>
 
