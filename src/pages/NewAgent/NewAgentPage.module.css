@@ -52,7 +52,10 @@
 
 .colors { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 2px; }
 .swatch { width: 46px; height: 46px; border-radius: 50%; border: 3px solid transparent; box-shadow: inset 0 -6px 10px rgba(0, 0, 0, 0.18), inset 0 6px 8px rgba(255, 255, 255, 0.35); }
-.accs { display: flex; gap: 8px; flex-wrap: wrap; }
+.avatars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.avatarBtn { padding: 0; aspect-ratio: 1; border-radius: 14px; border: 3px solid transparent; background: var(--chip); overflow: hidden; cursor: pointer; }
+.avatarBtn img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hint { font-weight: 400; color: var(--muted); }
 .error { color: var(--danger); font-size: 14px; }
 
 .footer { display: flex; align-items: center; gap: 10px; padding: 16px 20px 16px 28px; border-top: 1px solid var(--border); }

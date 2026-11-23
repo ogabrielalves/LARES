@@ -1,8 +1,7 @@
 // Contrato com o backend (espelha src-tauri/src/domain). Se mudar lá, mude aqui.
 
 export type PermissionMode = 'plan' | 'ask' | 'auto' | 'readOnly';
-export type AgentColor = 'laranja' | 'azul' | 'verde' | 'roxo' | 'turquesa' | 'rosa';
-export type Accessory = 'nenhum' | 'lupa' | 'fone' | 'lapis' | 'boina';
+export type AgentColor = 'laranja' | 'azul' | 'verde' | 'roxo' | 'turquesa' | 'rosa' | 'amarelo';
 export type ModelId = 'opus' | 'sonnet' | 'haiku';
 export type Effort = 'low' | 'medium' | 'high' | 'max';
 export type AgentStatus =
@@ -18,7 +17,8 @@ export type AgentConfig = {
   name: string;
   projectPath: string;
   color: AgentColor;
-  accessory: Accessory;
+  /** Número do avatar ("1" a "12"). Guardado no campo antigo `accessory`. */
+  accessory: string;
   permissionMode: PermissionMode;
   model: ModelId;
   effort: Effort;

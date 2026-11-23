@@ -67,7 +67,7 @@ export function BoardPage() {
       <main className={styles.main}>
         {agents.length === 0 ? (
           <div className={styles.empty}>
-            <Bot color="laranja" accessory="lupa" size={170} bob label="Nenhum Claude ainda" />
+            <Bot color="laranja" accessory="7" size={170} bob label="Nenhum Claude ainda" />
             <h2 className={styles.emptyTitle}>Nenhum Claude por aqui</h2>
             <p className={styles.emptyText}>Crie um Claude, escolha a pasta do projeto e comece a orquestrar.</p>
             <Button variant="primary" size="lg" onClick={() => openModal({ name: 'new' })} icon={<Icon name="plus" size={16} strokeWidth={2.2} />}>

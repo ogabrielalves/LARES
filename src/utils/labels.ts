@@ -1,4 +1,4 @@
-import type { Accessory, AgentColor, AgentStatus, Effort, ModelId, PermissionMode, ToolInput } from '@/types/agent';
+import type { AgentColor, AgentStatus, Effort, ModelId, PermissionMode, ToolInput } from '@/types/agent';
 
 export const MODES: { id: PermissionMode; label: string; glyph: string; desc: string }[] = [
   { id: 'plan', label: 'Planejar', glyph: '◇', desc: 'Monta um plano e espera você aprovar.' },
@@ -9,22 +9,29 @@ export const MODES: { id: PermissionMode; label: string; glyph: string; desc: st
 
 export const modeLabel = (m: PermissionMode) => MODES.find((x) => x.id === m)?.label ?? m;
 
-export const COLORS: { id: AgentColor; label: string; hex: string }[] = [
-  { id: 'laranja', label: 'Laranja', hex: '#F07A45' },
-  { id: 'azul', label: 'Azul', hex: '#4C8EEA' },
-  { id: 'verde', label: 'Verde', hex: '#4DB65E' },
-  { id: 'roxo', label: 'Roxo', hex: '#9465DF' },
-  { id: 'turquesa', label: 'Turquesa', hex: '#2BB3A2' },
-  { id: 'rosa', label: 'Rosa', hex: '#E8669A' },
+/** Personagens ("1" a "12"): nome e cor do card vêm do fundo de cada imagem. Ficam em public/avatars. */
+export const CHARACTERS: { id: string; name: string; color: AgentColor }[] = [
+  { id: '1', name: 'Lucas', color: 'azul' },
+  { id: '2', name: 'Helena', color: 'roxo' },
+  { id: '3', name: 'Júlia', color: 'rosa' },
+  { id: '4', name: 'Pedro', color: 'verde' },
+  { id: '5', name: 'Rafael', color: 'amarelo' },
+  { id: '6', name: 'Camila', color: 'turquesa' },
+  { id: '7', name: 'Davi', color: 'amarelo' },
+  { id: '8', name: 'Samantha', color: 'rosa' },
+  { id: '9', name: 'Thiago', color: 'azul' },
+  { id: '10', name: 'Beatriz', color: 'verde' },
+  { id: '11', name: 'Matheus', color: 'roxo' },
+  { id: '12', name: 'Larissa', color: 'turquesa' },
 ];
 
-export const ACCESSORIES: { id: Accessory; label: string }[] = [
-  { id: 'nenhum', label: 'Nenhum' },
-  { id: 'lupa', label: 'Lupa' },
-  { id: 'fone', label: 'Fone' },
-  { id: 'lapis', label: 'Lápis' },
-  { id: 'boina', label: 'Boina' },
-];
+export const characterOf = (id: string | undefined) => CHARACTERS.find((c) => c.id === id);
+
+/** Caminho da imagem; valores antigos (ex: "nenhum") usam um personagem da cor. */
+export function avatarSrc(avatar: string | undefined, color: AgentColor): string {
+  const n = characterOf(avatar)?.id ?? CHARACTERS.find((c) => c.color === color)?.id ?? '7';
+  return `${import.meta.env.BASE_URL}avatars/${n}.jpg`;
+}
 
 export function statusLabel(status: AgentStatus, tool: string | null): string {
   switch (status) {

@@ -82,6 +82,7 @@
 [data-hue='roxo']    { --a-dot: #9465df; --a-stage: #f4effc; --a-pill-bg: #e8ddfa; --a-pill-fg: #53308f; }
 [data-hue='turquesa']{ --a-dot: #2bb3a2; --a-stage: #eaf8f6; --a-pill-bg: #d2f0eb; --a-pill-fg: #0f5c52; }
 [data-hue='rosa']    { --a-dot: #e8669a; --a-stage: #fdeff4; --a-pill-bg: #fadce8; --a-pill-fg: #8a2150; }
+[data-hue='amarelo'] { --a-dot: #e8a817; --a-stage: #fff6df; --a-pill-bg: #fdebb8; --a-pill-fg: #7a5200; }
 
 :root[data-theme='dark'] [data-hue='laranja'] { --a-stage: #271b15; --a-pill-bg: #3d2518; --a-pill-fg: #ffb990; }
 :root[data-theme='dark'] [data-hue='azul']    { --a-stage: #151e2c; --a-pill-bg: #1b2d49; --a-pill-fg: #a3ccff; }
@@ -89,6 +90,7 @@
 :root[data-theme='dark'] [data-hue='roxo']    { --a-stage: #1f1829; --a-pill-bg: #33244e; --a-pill-fg: #d7bcff; }
 :root[data-theme='dark'] [data-hue='turquesa']{ --a-stage: #132422; --a-pill-bg: #1a3a35; --a-pill-fg: #8fe8da; }
 :root[data-theme='dark'] [data-hue='rosa']    { --a-stage: #2a1820; --a-pill-bg: #4a2233; --a-pill-fg: #ffb7d2; }
+:root[data-theme='dark'] [data-hue='amarelo'] { --a-stage: #262012; --a-pill-bg: #43361a; --a-pill-fg: #ffd878; }
 
 :root {
   --font-ui: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;

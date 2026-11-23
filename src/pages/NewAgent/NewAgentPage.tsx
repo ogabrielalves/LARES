@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Button } from '@/components/atoms/Button';
-import { Chip } from '@/components/atoms/Chip';
 import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { Bot } from '@/components/organisms/Bot';
@@ -11,33 +10,28 @@ import { useAgentActions } from '@/hooks/useAgentActions';
 import { errorMessage, pickFolder } from '@/services/agents';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useUiStore } from '@/stores/uiStore';
-import type { Accessory, AgentColor, Effort, ModelId, PermissionMode } from '@/types/agent';
-import { ACCESSORIES, COLORS, MODES, effortName, folderName, modeLabel, modelName } from '@/utils/labels';
+import type { Effort, ModelId, PermissionMode } from '@/types/agent';
+import { CHARACTERS, MODES, avatarSrc, characterOf, effortName, folderName, modeLabel, modelName } from '@/utils/labels';
 import styles from './NewAgentPage.module.css';
 
 const STEPS = ['Nome e modo', 'Projeto', 'Visual e modelo'];
-
-/** Primeiro "Claude N" livre. */
-function nextName(names: string[]): string {
-  let n = 1;
-  while (names.includes(`Claude ${n}`)) n++;
-  return `Claude ${n}`;
-}
 
 export function NewAgentPage() {
   const closeModal = useUiStore((s) => s.closeModal);
   const openConversation = useUiStore((s) => s.openConversation);
   const agents = useAgentsStore((s) => s.agents);
-  const existing = Object.values(agents).map((a) => ({ name: a.config.name, color: a.config.color }));
+  const usedAvatars = Object.values(agents).map((a) => a.config.accessory);
   const { create } = useAgentActions();
 
   const [step, setStep] = useState(1);
-  const [name, setName] = useState(() => nextName(existing.map((e) => e.name)));
+  const [accessory, setAccessory] = useState<string>(() => (CHARACTERS.find((c) => !usedAvatars.includes(c.id)) ?? CHARACTERS[0]).id);
+  const character = characterOf(accessory) ?? CHARACTERS[0];
+  const color = character.color;
+  const [name, setName] = useState(() => character.name);
+  const [nameEdited, setNameEdited] = useState(false);
   const [mode, setMode] = useState<PermissionMode>('ask');
   const [project, setProject] = useState<string | null>(null);
   const [noFolder, setNoFolder] = useState(false);
-  const [color, setColor] = useState<AgentColor>(() => COLORS.find((c) => !existing.some((e) => e.color === c.id))?.id ?? 'turquesa');
-  const [accessory, setAccessory] = useState<Accessory>('nenhum');
   const [model, setModel] = useState<ModelId>('sonnet');
   const [effort, setEffort] = useState<Effort>('high');
   const [error, setError] = useState('');
@@ -111,7 +105,7 @@ export function NewAgentPage() {
             <div className={styles.pane}>
               <div className={styles.field}>
                 <label htmlFor="nome" className={styles.label}>Nome</label>
-                <input id="nome" type="text" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} className={`${styles.input} selectable`} autoFocus />
+                <input id="nome" type="text" value={name} maxLength={24} onChange={(e) => { setName(e.target.value); setNameEdited(true); }} className={`${styles.input} selectable`} autoFocus />
               </div>
               <fieldset className={styles.fieldset}>
                 <legend className={styles.label}>Modo</legend>
@@ -174,20 +168,12 @@ export function NewAgentPage() {
           {step === 3 && (
             <div className={styles.pane}>
               <fieldset className={styles.fieldset}>
-                <legend className={styles.label}>Cor</legend>
-                <div className={styles.colors}>
-                  {COLORS.map((c) => (
-                    <button key={c.id} type="button" aria-label={c.label} aria-pressed={c.id === color} onClick={() => setColor(c.id)} className={styles.swatch} style={{ background: c.hex, borderColor: c.id === color ? 'var(--text)' : 'transparent' }} />
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset className={styles.fieldset}>
-                <legend className={styles.label}>Acessório</legend>
-                <div className={styles.accs}>
-                  {ACCESSORIES.map((a) => (
-                    <Chip key={a.id} selected={a.id === accessory} onSelect={() => setAccessory(a.id)} style={{ height: 40, padding: '0 16px' }}>
-                      {a.label}
-                    </Chip>
+                <legend className={styles.label}>Personagem <span className={styles.hint}>· define a cor do card</span></legend>
+                <div role="radiogroup" aria-label="Avatar" className={styles.avatars}>
+                  {CHARACTERS.map(({ id: n, name: who }) => (
+                    <button key={n} type="button" role="radio" aria-checked={n === accessory} aria-label={who} title={who} onClick={() => { setAccessory(n); if (!nameEdited) setName(who); }} className={styles.avatarBtn} style={{ borderColor: n === accessory ? 'var(--text)' : 'transparent' }}>
+                      <img src={avatarSrc(n, color)} alt="" draggable={false} />
+                    </button>
                   ))}
                 </div>
               </fieldset>
