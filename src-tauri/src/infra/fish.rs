@@ -100,7 +100,7 @@ pub async fn synthesize(text: &str, voice_id: &str, key_override: Option<&str>) 
 
     let body_path = body_file.to_string_lossy().replace('\\', "/");
     let config = format!(
-        "url = \"{TTS_URL}\"\nrequest = \"POST\"\nheader = \"Authorization: Bearer {key}\"\nheader = \"Content-Type: application/json\"\nheader = \"model: {TTS_MODEL}\"\ndata-binary = \"@{body_path}\"\nsilent\nfail\n"
+        "url = \"{TTS_URL}\"\nrequest = \"POST\"\nheader = \"Authorization: Bearer {key}\"\nheader = \"Content-Type: application/json\"\nheader = \"model: {TTS_MODEL}\"\ndata-binary = \"@{body_path}\"\nsilent\nwrite-out = \"%{{http_code}}\"\n"
     );
 
     let mut cmd = Command::new("curl.exe");
@@ -120,22 +120,57 @@ pub async fn synthesize(text: &str, voice_id: &str, key_override: Option<&str>) 
 
     if !out.status.success() {
         return Err(AppError::Voice(match out.status.code() {
-            Some(22) => "O Fish Audio recusou o pedido (chave inválida, voz inexistente ou sem crédito).".to_string(),
             Some(6) | Some(7) | Some(28) => "Sem conexão com o Fish Audio.".to_string(),
-            _ => "Não consegui gerar a voz.".to_string(),
+            _ => "Não consegui falar com o Fish Audio.".to_string(),
         }));
     }
-    Ok(out.stdout)
+    // O curl acrescenta o código HTTP (3 dígitos) no fim da resposta.
+    let mut data = out.stdout;
+    let split = data.len().saturating_sub(3);
+    let status: u16 = String::from_utf8_lossy(&data[split..]).trim().parse().unwrap_or(0);
+    data.truncate(split);
+    if status == 200 {
+        return Ok(data);
+    }
+    Err(AppError::Voice(http_error(status, &data)))
+}
+
+/// Traduz o erro HTTP do Fish Audio para algo que o usuário entenda.
+fn http_error(status: u16, body: &[u8]) -> String {
+    let detail = serde_json::from_slice::<Value>(body)
+        .ok()
+        .and_then(|v| v["message"].as_str().map(str::to_string))
+        .filter(|m| !m.is_empty() && m.len() <= 120);
+    let base = match status {
+        401 => "O Fish Audio recusou a chave (401). Confira a chave em Configurações.".to_string(),
+        402 => "Sem crédito no Fish Audio (402).".to_string(),
+        403 => "O Fish Audio negou o acesso (403).".to_string(),
+        404 | 400 | 422 => format!("O Fish Audio não aceitou o pedido ({status}): voz inexistente ou pedido inválido."),
+        429 => "Muitos pedidos ao Fish Audio ao mesmo tempo (429). Tente de novo em instantes.".to_string(),
+        500..=599 => format!("O Fish Audio está fora do ar ({status}). O problema é do serviço, não da sua chave."),
+        _ => format!("O Fish Audio respondeu com erro ({status})."),
+    };
+    match detail {
+        Some(d) if matches!(status, 400 | 404 | 422 | 403) => format!("{base} Detalhe: {d}"),
+        _ => base,
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::valid_voice;
+    use super::{http_error, valid_voice};
 
     #[test]
     fn voice_id_validation() {
         assert!(valid_voice("82d13948027e4be69892dd3d0104e681"));
         assert!(!valid_voice(""));
         assert!(!valid_voice("x\" y"));
+    }
+
+    #[test]
+    fn http_errors_are_specific() {
+        assert!(http_error(503, b"{}").contains("fora do ar"));
+        assert!(http_error(401, b"").contains("chave"));
+        assert!(http_error(402, b"").contains("crédito"));
     }
 }
