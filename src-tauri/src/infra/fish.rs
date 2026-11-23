@@ -25,8 +25,7 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
 const MAX_CHARS: usize = 1500;
 
 fn config_path() -> PathBuf {
-    let root = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    root.join("Claudios").join("config.json")
+    crate::config::data_dir().join("config.json")
 }
 
 fn read_config() -> Value {
@@ -103,7 +102,7 @@ pub async fn synthesize(text: &str, voice_id: &str, key_override: Option<&str>) 
         "url = \"{TTS_URL}\"\nrequest = \"POST\"\nheader = \"Authorization: Bearer {key}\"\nheader = \"Content-Type: application/json\"\nheader = \"model: {TTS_MODEL}\"\ndata-binary = \"@{body_path}\"\nsilent\nwrite-out = \"%{{http_code}}\"\n"
     );
 
-    let mut cmd = Command::new("curl.exe");
+    let mut cmd = Command::new(crate::config::CURL);
     cmd.args(["-K", "-"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
     #[cfg(windows)]
     cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW

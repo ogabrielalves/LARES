@@ -2,7 +2,7 @@
 
 O Claudios é um programa de desktop para você abrir vários Claude Code ao mesmo tempo, cada um na sua pasta, e conversar com todos num lugar só. Pense num quadro com até quatro bonequinhos, cada um trabalhando num projeto diferente, enquanto você acompanha, responde e dá ordens para um ou para todos de uma vez.
 
-Ele é leve (feito com Tauri, Rust e React), tem cara de app de Mac e roda no Windows como um executável único.
+Ele é leve (feito com Tauri, Rust e React), tem cara de app de Mac e roda no Windows e no Linux (testado no Ubuntu 24.04).
 
 ## O que ele faz
 
@@ -23,13 +23,23 @@ Quando você fecha o app, todos os Claudes são encerrados e nada fica salvo. É
 
 ## Antes de começar
 
-Por enquanto o Claudios roda só no Windows 10 ou 11. Você vai precisar de:
+O Claudios roda no Windows 10 ou 11 e no Linux. Em qualquer um deles você vai precisar de:
 
-- **Claude Code** instalado e com login feito. O app procura o programa em `C:\Users\<você>\.local\bin\claude.exe`.
+- **Claude Code** instalado e com login feito. O app procura o programa em `~/.local/bin/claude` (no Windows, `C:\Users\<você>\.local\bin\claude.exe`) e, se não achar, usa o `claude` do PATH.
 - **Node.js** 18 ou mais novo.
 - **Rust** (instale pelo [rustup](https://rustup.rs)).
+
+**No Windows**, também:
+
 - **Build Tools do Visual Studio** com o componente "Desenvolvimento para desktop com C++". O Rust no Windows precisa dele para compilar.
 - **WebView2**, que já vem no Windows 11 e na maioria dos Windows 10 atualizados.
+
+**No Linux (Ubuntu/Debian)**, instale as bibliotecas do Tauri e o `cmake` (usado para compilar o programa de voz):
+
+```bash
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
+  libssl-dev libayatana-appindicator3-dev librsvg2-dev pkg-config cmake
+```
 
 Se quiser conferir se o básico está certo, estes comandos devem mostrar versões:
 
@@ -62,7 +72,7 @@ npm run typecheck          # confere os tipos do TypeScript
 cd src-tauri && cargo test --lib   # roda os testes do Rust
 ```
 
-## Gerando o executável 📦
+## Gerando o executável no Windows 📦
 
 Para gerar só o `.exe`, sem instalador:
 
@@ -80,13 +90,45 @@ npm run tauri build
 
 O instalador aparece em `src-tauri/target/release/bundle/nsis/`. Essa parte eu ainda não testei, então se der algum problema, vale começar pelo `.exe` simples.
 
+## Gerando o executável no Linux 🐧
+
+Para gerar só o executável:
+
+```bash
+npm run tauri build -- --no-bundle
+```
+
+O arquivo fica em `src-tauri/target/release/claudios`.
+
+Para gerar o pacote `.deb`, que instala o app e coloca o Claudios no menu de aplicativos:
+
+```bash
+npm run tauri build -- --bundles deb
+sudo dpkg -i src-tauri/target/release/bundle/deb/Claudios_*_amd64.deb
+```
+
+Se o `dpkg` disser que o arquivo está corrompido ("mau cabeçalho de arquivo" / "bad archive header"), o seu usuário tem um UID grande demais para o formato do pacote (comum em usuários de domínio). Nesse caso, monte o `.deb` de novo com o `dpkg-deb`, a partir da pasta que o Tauri deixa pronta:
+
+```bash
+cd src-tauri/target/release/bundle/deb
+rm -rf pkg && mkdir -p pkg/DEBIAN
+cp -a Claudios_*_amd64/data/. pkg/
+cp Claudios_*_amd64/control/control pkg/DEBIAN/
+dpkg-deb --root-owner-group -b pkg Claudios_amd64.deb
+sudo dpkg -i Claudios_amd64.deb
+```
+
+Para desinstalar: `sudo apt remove claudios`.
+
 ## Configurando a voz
 
 A voz é opcional e funciona em duas partes.
 
-**Falar com o Claude (microfone).** Nada para configurar. Na primeira vez que você clicar no microfone, o app pergunta se pode baixar o modelo de voz (cerca de 200 MB, uma vez só). Depois disso tudo roda no seu computador, sem custo e sem mandar o áudio para a internet. Ele fica em `%LOCALAPPDATA%\Claudios\whisper`.
+**Falar com o Claude (microfone).** Nada para configurar. Na primeira vez que você clicar no microfone, o app pergunta se pode baixar o modelo de voz (cerca de 200 MB, uma vez só). Depois disso tudo roda no seu computador, sem custo e sem mandar o áudio para a internet. Ele fica em `%LOCALAPPDATA%\Claudios\whisper` (no Linux, `~/.local/share/Claudios/whisper`).
 
-**O Claude falando com você.** Clique na engrenagem ⚙️ no topo do Quadro para abrir as Configurações. Lá você escolhe a voz (dá para testar cada uma antes), cola a chave do [Fish Audio](https://fish.audio) e usa o botão "Testar conexão". A chave fica salva só no seu computador, em `%LOCALAPPDATA%\Claudios\config.json`. Depois, na conversa de cada Claude, ligue **Responder por voz** no painel Voz. O app usa o modelo gratuito `s2.1-pro-free` do Fish Audio. Em Configurações você também escolhe se o Claude fala um resumo no fim ou frase por frase enquanto escreve.
+No Linux não existe o programa de voz pronto para baixar, então na primeira vez o app baixa o código do `whisper.cpp` e compila no seu computador. Isso leva alguns minutos a mais e precisa do `cmake` e do `g++` instalados.
+
+**O Claude falando com você.** Clique na engrenagem ⚙️ no topo do Quadro para abrir as Configurações. Lá você escolhe a voz (dá para testar cada uma antes), cola a chave do [Fish Audio](https://fish.audio) e usa o botão "Testar conexão". A chave fica salva só no seu computador, em `%LOCALAPPDATA%\Claudios\config.json` (no Linux, `~/.local/share/Claudios/config.json`). Depois, na conversa de cada Claude, ligue **Responder por voz** no painel Voz. O app usa o modelo gratuito `s2.1-pro-free` do Fish Audio. Em Configurações você também escolhe se o Claude fala um resumo no fim ou frase por frase enquanto escreve.
 
 Se o seu Windows estiver numa Área de Trabalho Remota (RDP), lembre de ativar a gravação de áudio local nas opções da conexão, senão o microfone não aparece.
 
@@ -109,11 +151,11 @@ src-tauri/      backend em Rust (Tauri)
   src/commands/   o que a interface pode chamar
 ```
 
-Cada Claude é uma conversa própria com o `claude` rodando em segundo plano, e o app fala com ele pelo modo de streaming do Claude Code. Os processos ficam presos a um Job Object do Windows, então nenhum Claude sobra rodando escondido se o app fechar de forma inesperada.
+Cada Claude é uma conversa própria com o `claude` rodando em segundo plano, e o app fala com ele pelo modo de streaming do Claude Code. Os processos ficam presos a um Job Object do Windows, então nenhum Claude sobra rodando escondido se o app fechar de forma inesperada. No Linux não existe essa proteção: os processos são encerrados quando o app fecha normalmente, mas podem sobrar se ele travar.
 
 ## Limitações conhecidas
 
-- Só Windows por enquanto.
+- No Linux, só o Ubuntu 24.04 foi testado, e a voz (microfone) ainda não foi testada lá.
 - A cota de uso (5 horas e semanal) só atualiza quando algum Claude responde.
 - O microfone foi testado com áudio simulado; vale ajustar a sensibilidade do silêncio se ele cortar suas frases.
 

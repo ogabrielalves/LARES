@@ -43,8 +43,14 @@ pub async fn speak(text: String, voice_id: String, key: Option<String>) -> AppRe
 /// Abre o site do Fish Audio no navegador padrão (o endereço é fixo; nada vem da tela).
 #[tauri::command]
 pub fn open_fish_site() -> AppResult<()> {
+    #[cfg(windows)]
     let mut cmd = std::process::Command::new("rundll32");
+    #[cfg(windows)]
     cmd.args(["url.dll,FileProtocolHandler", "https://fish.audio"]);
+    #[cfg(not(windows))]
+    let mut cmd = std::process::Command::new("xdg-open");
+    #[cfg(not(windows))]
+    cmd.arg("https://fish.audio");
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
