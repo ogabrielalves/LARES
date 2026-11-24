@@ -110,6 +110,8 @@ export type Agent = {
   streaming: string;
   /** Compactando a conversa agora. */
   compacting: boolean;
+  /** Claude agendou repetição (/loop) e segue trabalhando. */
+  looping: boolean;
   alive: boolean;
   sessionId: string | null;
 };

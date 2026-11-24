@@ -3,6 +3,14 @@ import { formatTokens } from '@/utils/usage';
 import { splitSpeech, withoutTags } from '@/utils/voiceStyle';
 
 let seq = 0;
+const LOOP_START = new Set(['ScheduleWakeup', 'CronCreate']);
+
+/** Diz se uma ferramenta liga (true), desliga (false) ou não mexe (null) no looping. */
+function loopEffect(name: string, input: Record<string, unknown>): boolean | null {
+  if (name === 'ScheduleWakeup') return input.stop === true ? false : true;
+  if (name === 'CronDelete') return false;
+  return LOOP_START.has(name) ? true : null;
+}
 export const nextId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${seq++}`;
 
 /** Aplica um evento do backend ao estado de um agente (função pura). */
@@ -15,6 +23,7 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
       const settled = event.status !== 'waitingUser' && event.status !== 'runningTool' && event.status !== 'thinking';
       return {
         ...agent,
+        looping: event.status === 'paused' || event.status === 'error' ? false : agent.looping,
         status: event.status,
         tool: event.status === 'runningTool' ? event.tool : null,
         permission: settled ? null : agent.permission,
@@ -25,6 +34,7 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
     case 'assistant': {
       const items = [...agent.items];
       let lastText = agent.lastText;
+      let looping = agent.looping;
       for (const b of event.blocks) {
         if (b.kind === 'text') {
           const shown = withoutTags(splitSpeech(b.text).display);
@@ -33,9 +43,10 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
           lastText = shown;
         } else {
           items.push({ kind: 'tool', id: nextId('t'), toolUseId: b.id, name: b.name, input: b.input });
+          looping = loopEffect(b.name, b.input) ?? looping;
         }
       }
-      return { ...agent, items, lastText, streaming: '' };
+      return { ...agent, items, lastText, looping, streaming: '' };
     }
 
     case 'toolResult':
@@ -71,7 +82,7 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
       };
 
     case 'cleared':
-      return { ...agent, items: [], streaming: '', lastText: '', contextUsed: 0, tool: null, permission: null };
+      return { ...agent, items: [], streaming: '', lastText: '', contextUsed: 0, tool: null, permission: null, looping: false };
 
     case 'turnDone':
       return { ...agent, compacting: false, streaming: '', lastText: withoutTags(splitSpeech(event.text).display) || agent.lastText };
@@ -102,6 +113,6 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
       return agent;
 
     case 'exited':
-      return { ...agent, compacting: false, streaming: '', alive: false, tool: null, permission: null };
+      return { ...agent, compacting: false, streaming: '', alive: false, tool: null, permission: null, looping: false };
   }
 }

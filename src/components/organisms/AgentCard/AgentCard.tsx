@@ -1,6 +1,7 @@
 import { Button } from '@/components/atoms/Button';
 import { CodeBlock } from '@/components/atoms/CodeBlock';
 import { Icon } from '@/components/atoms/Icon';
+import { LoopTag } from '@/components/atoms/LoopTag';
 import { IconButton } from '@/components/atoms/IconButton';
 import { StatusDot } from '@/components/atoms/StatusDot';
 import { ThinkingDots } from '@/components/atoms/ThinkingDots';
@@ -95,6 +96,7 @@ export function AgentCard({ agent, index, onOpen, onDelete, onPersonality }: Age
           </button>
         )}
         <ProjectTag name={folderName(config.projectPath)} title={config.projectPath} />
+        {agent.looping && <LoopTag />}
         <span className={styles.pill}>
           <StatusPill status={status} tool={agent.tool} />
         </span>

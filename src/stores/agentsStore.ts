@@ -47,6 +47,7 @@ export const useAgentsStore = create<AgentsState>((set) => ({
           voice: { enabled: false, voiceId: null },
           streaming: '',
           compacting: false,
+          looping: false,
           alive: true,
           sessionId: null,
         },

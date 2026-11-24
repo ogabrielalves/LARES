@@ -14,15 +14,12 @@
 .who { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .caption { max-width: 420px; font-size: 18px; line-height: 1.45; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 
-.replay {
-  display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; padding: 8px 16px;
-  border: 1px solid var(--border); border-radius: 999px; background: transparent;
-  color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
-}
-.replay:hover { color: var(--text); border-color: var(--a-dot); }
-
 .controls { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 20px 24px 8px; border-top: 1px solid var(--border); }
 .round { border-radius: 50%; }
+.round:disabled { opacity: 0.45; cursor: default; }
+.round.replayOn { opacity: 1; background: var(--a-dot); border-color: var(--a-dot); color: #17171a; }
+.round.replayOn svg { animation: 1s linear infinite voicespin; }
+@keyframes voicespin { to { transform: rotate(-360deg); } }
 .mic {
   width: 76px; height: 76px; border-radius: 50%; border: none; cursor: pointer;
   background: var(--prim-bg); color: var(--prim-fg);
@@ -40,3 +37,31 @@
 
 .foot { padding: 4px 24px 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .hint { text-align: center; font-size: 13px; color: var(--muted); }
+
+.micMini { width: 44px; height: 44px; box-shadow: none; }
+.endMini { width: 40px; height: 40px; }
+
+.mini {
+  position: fixed; right: 24px; bottom: 24px; z-index: 50;
+  width: 460px; max-width: calc(100% - 48px); box-sizing: border-box;
+  display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 12px;
+  border-radius: 40px; background: var(--win); border: 1px solid var(--border);
+  box-shadow: var(--shadow-dialog), 0 0 0 4px color-mix(in srgb, var(--a-dot) 14%, transparent);
+  animation: 0.3s ease-out both var(--k-pop);
+  cursor: grab; touch-action: none; user-select: none;
+}
+.mini:active { cursor: grabbing; }
+.mini button { cursor: pointer; }
+.miniBot { position: relative; flex: none; width: 56px; height: 56px; }
+.miniBotClip { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; }
+.miniRing { position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--a-dot); animation: 2.4s ease-out infinite var(--k-voicering); }
+.miniLive { position: absolute; right: -1px; bottom: -1px; width: 14px; height: 14px; border-radius: 50%; background: #e5484d; border: 2.5px solid var(--win); }
+.miniInfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.miniName { font-family: var(--font-display); font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.miniRow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.miniBars { flex: none; display: flex; align-items: center; gap: 2px; height: 14px; }
+.miniBar { width: 3px; border-radius: 2px; background: var(--a-dot); transform: scaleY(0.4); }
+.miniBarOn { animation: 1s ease-in-out infinite voicewave; }
+@keyframes voicewave { 0%, 100% { transform: scaleY(0.25); } 50% { transform: scaleY(1); } }
+.miniStatus { min-width: 0; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.miniActions { flex: none; display: flex; align-items: center; gap: 6px; }

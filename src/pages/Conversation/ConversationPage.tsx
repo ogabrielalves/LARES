@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Button } from '@/components/atoms/Button';
+import { LoopTag } from '@/components/atoms/LoopTag';
 import { Icon } from '@/components/atoms/Icon';
 import { StatusDot } from '@/components/atoms/StatusDot';
 import { ThinkingDots } from '@/components/atoms/ThinkingDots';
@@ -16,7 +17,6 @@ import { PermissionPrompt } from '@/components/organisms/PermissionPrompt';
 import { WindowLayout } from '@/components/templates/WindowLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { useAgentsStore } from '@/stores/agentsStore';
-import { useSpeechStore } from '@/stores/speechStore';
 import { useUiStore } from '@/stores/uiStore';
 import { liveDisplay } from '@/utils/voiceStyle';
 import { effortName, folderName, isBusy, modeLabel, modelName } from '@/utils/labels';
@@ -27,7 +27,6 @@ export function ConversationPage({ id }: { id: string }) {
   const agent = useAgentsStore((s) => s.agents[id]);
   const { openBoard, openModal } = useUiStore();
   const { sendTo, pause, compact, clear } = useAgentActions();
-  const speaking = useSpeechStore((s) => s.speakingId === id);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -54,7 +53,7 @@ export function ConversationPage({ id }: { id: string }) {
       <div className={styles.split} data-hue={config.color}>
         <aside className={styles.aside}>
           <div className={styles.botBox}>
-            <Bot color={config.color} accessory={config.accessory} size={190} bob mood={speaking ? 'speaking' : status === 'thinking' ? 'thinking' : status === 'runningTool' ? 'working' : status === 'waitingUser' ? 'waiting' : 'idle'} label={config.name} />
+            <Bot color={config.color} accessory={config.accessory} size={190} label={config.name} />
           </div>
           <div className={styles.who}>
             <span className={styles.whoName}>{config.name}</span>
@@ -71,6 +70,7 @@ export function ConversationPage({ id }: { id: string }) {
             )}
           </div>
           <StatusPill status={status} tool={agent.tool} />
+          {agent.looping && <LoopTag />}
           <dl className={styles.facts}>
             <dt>Projeto</dt>
             <dd className={styles.mono}>{folderName(config.projectPath)}</dd>
