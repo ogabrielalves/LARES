@@ -3,7 +3,7 @@
   padding: 10px 12px;
   border-radius: 9px;
   background: var(--code-bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--code-bd);
   color: var(--code-fg);
   font: 12.5px/1.55 var(--font-mono);
   overflow: auto;

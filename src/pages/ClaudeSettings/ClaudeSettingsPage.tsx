@@ -10,10 +10,11 @@ import { useAgentsStore } from '@/stores/agentsStore';
 import { voiceFor } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { DeepseekModelId, Effort, ModelId, Personality } from '@/types/agent';
-import { modelName } from '@/utils/labels';
+import { effortName, modelName } from '@/utils/labels';
 import { voiceName, type Voice } from '@/utils/voices';
 import { ModelTab } from './parts/ModelTab';
 import { DEEPSEEK_EFFORTS, DEEPSEEK_MODELS, deepseekEffort, deepseekModelName, isDeepseekModel } from '@/services/deepseek';
+import { GeneralTab } from './parts/GeneralTab';
 import { PersonalityTab } from './parts/PersonalityTab';
 import { VoiceTab } from './parts/VoiceTab';
 import styles from './ClaudeSettingsPage.module.css';
@@ -21,16 +22,16 @@ import styles from './ClaudeSettingsPage.module.css';
 const MAX_CHARS = 20000;
 const isMarkdown = (f: File) => /\.(md|markdown)$/i.test(f.name) || f.type === 'text/markdown';
 
-type Tab = 'modelo' | 'voz' | 'pers';
+type Tab = 'geral' | 'modelo' | 'voz' | 'pers';
 
-/** Configurações do agente (Claude ou DeepSeek): modelo, voz e personalidade. Só vale ao clicar em Salvar. */
+/** Configurações do agente (Claude ou DeepSeek). Geral vale na hora; modelo, voz e personalidade só ao clicar em Salvar. */
 export function ClaudeSettingsPage({ id }: { id: string }) {
   const agent = useAgentsStore((s) => s.agents[id]);
   const setVoice = useAgentsStore((s) => s.setVoice);
   const closeModal = useUiStore((s) => s.closeModal);
   const { configure, applyPersonality } = useAgentActions();
 
-  const [tab, setTab] = useState<Tab>('modelo');
+  const [tab, setTab] = useState<Tab>('geral');
   const isDs = agent?.config.engine === 'deepseek';
   const [model, setModel] = useState<ModelId>(!isDs && agent && !isDeepseekModel(agent.config.model) ? agent.config.model : 'sonnet');
   const [dsModel, setDsModel] = useState<DeepseekModelId>(isDs && agent && isDeepseekModel(agent.config.model) ? agent.config.model : 'deepseek-flash');
@@ -79,18 +80,23 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
     closeModal();
   };
 
+  const modelLabel = `${isDs ? deepseekModelName(dsModel) : modelName(model)} · esforço ${effortName(effort)}`;
   const tabs: { id: Tab; label: string; note: string }[] = [
+    { id: 'geral', label: 'Geral', note: '' },
     { id: 'modelo', label: 'Modelo', note: isDs ? deepseekModelName(dsModel) : modelName(model) },
     { id: 'voz', label: 'Voz', note: voiceName(voice) },
     { id: 'pers', label: 'Personalidade', note: pers ? 'Ativa' : 'Nenhuma' },
   ];
 
   return (
-    <ModalLayout titleId="cc-titulo" maxWidth={680} onClose={closeModal}>
+    <ModalLayout titleId="cc-titulo" maxWidth={720} onClose={closeModal}>
       <div className={styles.shell} data-hue={config.color}>
         <div className={styles.top}>
-          <Bot color={config.color} accessory={config.accessory} size={44} label={config.name} />
-          <h2 id="cc-titulo" className={styles.title}>Configurações do agente <span className={styles.titleName}>· {config.name}</span></h2>
+          <Bot color={config.color} accessory={config.accessory} size={44} round label={config.name} />
+          <div className={styles.titleBox}>
+            <h2 id="cc-titulo" className={styles.title}>{config.name}</h2>
+            <div className={styles.subtitle}>Configurações do agente</div>
+          </div>
           <IconButton label="Fechar" tone="muted" size={40} onClick={closeModal} style={{ marginLeft: 'auto' }}>
             <Icon name="close" size={18} />
           </IconButton>
@@ -109,12 +115,13 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
               onClick={() => setTab(t.id)}
             >
               {t.label}
-              <span className={styles.tabNote}>{t.note}</span>
+              {t.note && <span className={styles.tabNote}>{t.note}</span>}
             </button>
           ))}
         </div>
 
         <div className={styles.body} id="cc-panel" role="tabpanel" aria-labelledby={`cc-tab-${tab}`} key={tab}>
+          {tab === 'geral' && <GeneralTab agent={agent} modelLabel={modelLabel} />}
           {tab === 'modelo' &&
             (isDs ? (
               <ModelTab model={dsModel} effort={effort} onModel={setDsModel} onEffort={setEffort} options={DEEPSEEK_MODELS} levels={DEEPSEEK_EFFORTS} />

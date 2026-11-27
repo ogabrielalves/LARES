@@ -78,7 +78,7 @@ export const useAgentsStore = create<AgentsState>((set) => ({
         agents[id] = {
           ...a,
           task: text,
-          items: [...a.items, { kind: 'user', id: nextId('u'), text }],
+          items: [...a.items, { kind: 'user', id: nextId('u'), text, at: Date.now() }],
         };
       }
       return { agents };

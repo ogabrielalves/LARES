@@ -21,7 +21,7 @@ const LAST = STEPS.length;
 
 export function NewAgentPage() {
   const closeModal = useUiStore((s) => s.closeModal);
-  const openConversation = useUiStore((s) => s.openConversation);
+  const openAgents = useUiStore((s) => s.openAgents);
   const agents = useAgentsStore((s) => s.agents);
   const usedAvatars = Object.values(agents).map((a) => a.config.accessory);
   const { create } = useAgentActions();
@@ -80,7 +80,7 @@ export function NewAgentPage() {
         screenControl: false,
       });
       closeModal();
-      openConversation(id);
+      openAgents(id);
     } catch (e) {
       setError(errorMessage(e));
       setBusy(false);

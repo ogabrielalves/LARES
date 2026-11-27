@@ -1,7 +1,9 @@
 /* Altura fixa como no design; em janelas baixas encolhe junto com a janela. */
-.shell { height: 600px; max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
+.shell { height: 680px; max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
 .top { display: flex; align-items: center; gap: 12px; padding: 16px 16px 16px 24px; border-bottom: 1px solid var(--border); flex: none; }
-.title { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.titleBox { min-width: 0; }
+.title { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.subtitle { font-size: 13px; color: var(--muted); }
 
 /* Abas */
 .tabs { flex: none; display: flex; gap: 4px; padding: 6px 16px 0; border-bottom: 1px solid var(--border); overflow-x: auto; overflow-y: hidden; }
@@ -10,7 +12,7 @@
 .tabOn, .tabOn:hover { color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
 .tabNote { font-size: 12px; font-weight: 500; color: var(--muted); background: var(--chip); padding: 2px 8px; border-radius: 999px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
 
-.body { flex: 1; min-height: 0; overflow: auto; padding: 18px 24px; animation: 0.25s ease-out both var(--k-rise); }
+.body { flex: 1; min-height: 0; overflow: auto; padding: 22px 24px; animation: 0.25s ease-out both var(--k-rise); }
 .panel { display: flex; flex-direction: column; gap: 12px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .panelModel { gap: 24px; }
 .fieldset { border: none; margin: 0; padding: 0; }
@@ -60,4 +62,31 @@
   .tabNote { display: none; }
 }
 
-.titleName { font-weight: 500; color: var(--muted); }
+
+/* Geral */
+.panelGeneral { gap: 22px; }
+.group { display: flex; flex-direction: column; gap: 10px; }
+.groupTitle { margin: 0; font-size: 14px; font-weight: 600; }
+.info { margin: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 14px; background: var(--card); overflow: hidden; }
+.infoRow { display: flex; align-items: center; gap: 16px; padding: 12px 16px; }
+.infoRow + .infoRow { border-top: 1px solid var(--border); }
+.infoRow dt { flex: none; width: 96px; font-size: 13px; color: var(--muted); }
+.infoRow dd { margin: 0; flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mono { font-family: var(--font-mono); font-size: 13px; }
+.ctxCard { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); }
+.ctxHead { display: flex; align-items: baseline; gap: 8px; }
+.ctxPct { margin-left: auto; font-size: 13px; font-weight: 600; }
+.ctxBar { height: 8px; border-radius: 999px; background: var(--chip); overflow: hidden; }
+.ctxBar > div { height: 100%; border-radius: 999px; transition: width 0.4s; }
+.ctxFoot { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); }
+.ctxBtn { margin-left: auto; flex: none; height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--border); background: var(--chip); color: var(--text); font: 500 13px var(--font-ui); display: inline-flex; align-items: center; gap: 7px; }
+.ctxBtn:hover:not(:disabled) { background: var(--chip-strong); }
+.ctxBtn:disabled { opacity: 0.55; }
+.spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--text); animation: 0.8s linear infinite ccSpin; }
+@keyframes ccSpin { to { transform: rotate(360deg); } }
+.behRow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); }
+.behIcon { flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--chip); display: inline-flex; align-items: center; justify-content: center; }
+.behText { flex: 1; min-width: 0; }
+.behTitle { font-size: 14px; font-weight: 600; }
+.behHint { font-size: 12px; color: var(--muted); }
+.keyNote { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }

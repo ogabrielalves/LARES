@@ -76,7 +76,8 @@ export type AppError = { kind: string; message: string };
 
 // ---- Estado da interface ----
 
-export type ChatItem =
+/** `at`: quando a mensagem apareceu (ms). Opcional para não quebrar itens antigos. */
+export type ChatItem = (
   | { kind: 'user'; id: string; text: string }
   | { kind: 'assistant'; id: string; text: string }
   | {
@@ -89,7 +90,8 @@ export type ChatItem =
       isError?: boolean;
     }
   | { kind: 'error'; id: string; text: string }
-  | { kind: 'notice'; id: string; text: string };
+  | { kind: 'notice'; id: string; text: string }
+) & { at?: number };
 
 export type PendingPermission = {
   requestId: string;

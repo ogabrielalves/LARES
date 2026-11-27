@@ -46,7 +46,8 @@ export function useAgentActions() {
     forgetSpeech(id);
     useAgentsStore.getState().removeAgent(id);
     const ui = useUiStore.getState();
-    if (ui.view.name === 'conversation' && ui.view.id === id) ui.openBoard();
+    if (ui.view.name === 'conversation' && ui.view.id === id) ui.openAgents();
+    if (ui.selected === id) ui.select(null);
     if (ui.target === id) ui.setTarget('all');
     try {
       await api.deleteAgent(id);

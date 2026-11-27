@@ -19,10 +19,10 @@ import { VaultTab } from './parts/vault/VaultTab';
 import { useComponentsStore } from '@/stores/componentsStore';
 import styles from './SettingsPage.module.css';
 
-type Tab = 'exibicao' | 'comportamento' | 'integracoes' | 'componentes' | 'cofre';
+type Tab = 'aparencia' | 'comportamento' | 'integracoes' | 'componentes' | 'cofre';
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'exibicao', label: 'Exibição', icon: 'eye' },
+  { id: 'aparencia', label: 'Aparência', icon: 'eye' },
   { id: 'comportamento', label: 'Comportamento', icon: 'sliders' },
   { id: 'integracoes', label: 'Integrações', icon: 'key' },
   { id: 'componentes', label: 'Componentes', icon: 'chip' },
@@ -34,7 +34,7 @@ export function SettingsPage() {
   const closeModal = useUiStore((s) => s.closeModal);
   const saved = useSettingsStore();
 
-  const [tab, setTab] = useState<Tab>('exibicao');
+  const [tab, setTab] = useState<Tab>('aparencia');
   const [mode, setMode] = useState<SpeechMode>(saved.speechMode);
   const [notify, setNotify] = useState(saved.notifications);
   const [island, setIsland] = useState(saved.island);
@@ -142,7 +142,7 @@ export function SettingsPage() {
           </nav>
 
           <div className={styles.content} key={tab}>
-            {tab === 'exibicao' && <DisplayTab island={island} dock={dock} onIsland={setIsland} onDock={setDock} />}
+            {tab === 'aparencia' && <DisplayTab island={island} dock={dock} onIsland={setIsland} onDock={setDock} />}
             {tab === 'comportamento' && <BehaviorTab mode={mode} notify={notify} onMode={setMode} onNotify={setNotify} />}
             {tab === 'componentes' && <ComponentsTab onGoTo={setTab} />}
             {tab === 'cofre' && <VaultTab />}

@@ -10,6 +10,7 @@ import { plainText } from '@/utils/labels';
 import { useQuotaStore } from '@/stores/quotaStore';
 import { useUiStore } from '@/stores/uiStore';
 import { useIslandBridge } from '@/hooks/useIslandBridge';
+import { AgentsPage } from '@/pages/Agents/AgentsPage';
 import { BoardPage } from '@/pages/Board/BoardPage';
 import { UsagePage } from '@/pages/Usage/UsagePage';
 import { ConversationPage } from '@/pages/Conversation/ConversationPage';
@@ -93,6 +94,7 @@ export function App() {
 
   return (
     <>
+      {view.name === 'agents' && <AgentsPage />}
       {view.name === 'board' && <BoardPage />}
       {view.name === 'usage' && <UsagePage />}
       {view.name === 'conversation' && <ConversationPage id={view.id} />}

@@ -1,4 +1,6 @@
 import { Switch } from '@/components/atoms/Switch';
+import { ThemeSwitch } from '@/components/molecules/ThemeSwitch';
+import { useUiStore } from '@/stores/uiStore';
 import styles from '../SettingsPage.module.css';
 
 type DisplayTabProps = {
@@ -8,13 +10,23 @@ type DisplayTabProps = {
   onDock: (on: boolean) => void;
 };
 
-/** O que o Claudios mostra na tela fora da janela do app. */
+/** Aparência: tema do app e o que o Claudios mostra na tela fora da janela. */
 export function DisplayTab({ island, dock, onIsland, onDock }: DisplayTabProps) {
+  const theme = useUiStore((s) => s.theme);
   return (
     <section className={styles.section} aria-labelledby="sec-exib">
       <div>
-        <h2 id="sec-exib" className={styles.h2}>Exibição</h2>
-        <p className={styles.sub}>O que aparece na sua tela para acompanhar os Claudes, mesmo com o app minimizado. Seguem o tema claro ou escuro do app.</p>
+        <h2 id="sec-exib" className={styles.h2}>Aparência</h2>
+        <p className={styles.sub}>O tema do app e o que aparece na sua tela para acompanhar os agentes, mesmo com o app minimizado.</p>
+      </div>
+      <div className={styles.card}>
+        <div className={styles.prefRow}>
+          <div className={styles.prefText}>
+            <div className={styles.prefTitle}>Tema</div>
+            <div className={styles.prefHint}>{theme === 'dark' ? 'Modo escuro. A ilha e o dock seguem o mesmo tema.' : 'Modo claro. A ilha e o dock seguem o mesmo tema.'}</div>
+          </div>
+          <ThemeSwitch />
+        </div>
       </div>
       <div className={styles.card}>
         <div className={styles.prefRow}>

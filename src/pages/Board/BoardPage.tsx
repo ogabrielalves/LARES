@@ -18,7 +18,7 @@ import styles from './BoardPage.module.css';
 export function BoardPage() {
   const agents = useAgentList();
   const maxAgents = useAgentsStore((s) => s.maxAgents);
-  const { target, setTarget, openModal, openConversation, openUsage } = useUiStore();
+  const { target, setTarget, openModal, openConversation, openUsage, openAgents } = useUiStore();
   const { sendTo, pauseAll } = useAgentActions();
 
   const active = agents.filter((a) => a.alive).length;
@@ -33,6 +33,9 @@ export function BoardPage() {
 
   const header = (
     <>
+      <Button size="sm" onClick={() => openAgents()} icon={<Icon name="back" size={16} />} style={{ paddingLeft: 8 }}>
+        Agentes
+      </Button>
       <h1 className={styles.title} data-tauri-drag-region>Quadro de agentes</h1>
       <span className={styles.count} data-tauri-drag-region>
         {active} {active === 1 ? 'ativo' : 'ativos'}

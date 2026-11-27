@@ -13,10 +13,12 @@ type BotProps = {
   delay?: number;
   /** O que o Claude está fazendo: muda o jeito do avatar se mexer. */
   mood?: 'idle' | 'thinking' | 'working' | 'waiting' | 'speaking';
+  /** Avatar em círculo (lista e chat). */
+  round?: boolean;
 };
 
 /** Avatar do Claude (personagem em imagem, com cantos arredondados). */
-export function Bot({ color, accessory, size = 140, label, bob = false, delay = 0, mood = 'idle' }: BotProps) {
+export function Bot({ color, accessory, size = 140, label, bob = false, delay = 0, mood = 'idle', round = false }: BotProps) {
   return (
     <div className={bob ? styles.bob : undefined} data-mood={mood} style={{ display: 'inline-block', lineHeight: 0, animationDelay: `${delay}s` }}>
       <img
@@ -26,7 +28,7 @@ export function Bot({ color, accessory, size = 140, label, bob = false, delay = 
         width={size}
         height={size}
         draggable={false}
-        style={{ width: size, height: size, borderRadius: Math.round(size * 0.24), ['--ring' as string]: `${size >= 80 ? 3 : 2}px` }}
+        style={{ width: size, height: size, borderRadius: round ? '50%' : Math.round(size * 0.24), ['--ring' as string]: `${size >= 80 ? 3 : 2}px` }}
       />
     </div>
   );

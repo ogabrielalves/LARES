@@ -104,10 +104,10 @@ export function useIslandBridge() {
         }
         const ui = useUiStore.getState();
         if (a.kind === 'new') {
-          ui.openBoard();
+          ui.openAgents();
           ui.openModal({ name: 'new' });
-        } else if (a.id && useAgentsStore.getState().agents[a.id]) ui.openConversation(a.id);
-        else ui.openBoard();
+        } else if (a.id && useAgentsStore.getState().agents[a.id]) ui.openAgents(a.id);
+        else ui.openAgents();
         const w = getCurrentWindow();
         await w.unminimize().catch(() => undefined);
         await w.show().catch(() => undefined);

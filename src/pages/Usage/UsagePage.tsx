@@ -179,11 +179,11 @@ function DeepseekNumbers({ data }: { data: DeepseekUsage }) {
 
 /** Uso: cota do Claude e saldo/gasto da DeepSeek. */
 export function UsagePage() {
-  const openBoard = useUiStore((s) => s.openBoard);
+  const openAgents = useUiStore((s) => s.openAgents);
   const left = (
     <>
-      <Button size="sm" onClick={openBoard} icon={<Icon name="back" size={16} />} style={{ paddingLeft: 8 }}>
-        Quadro
+      <Button size="sm" onClick={() => openAgents()} icon={<Icon name="back" size={16} />} style={{ paddingLeft: 8 }}>
+        Agentes
       </Button>
       <h1 className={styles.title} data-tauri-drag-region>Uso</h1>
       <span className={styles.subtitle} data-tauri-drag-region>Quanto cada IA já consumiu</span>

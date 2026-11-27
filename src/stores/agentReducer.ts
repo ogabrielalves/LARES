@@ -39,10 +39,10 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
         if (b.kind === 'text') {
           const shown = withoutTags(splitSpeech(b.text).display);
           if (!shown) continue;
-          items.push({ kind: 'assistant', id: nextId('a'), text: shown });
+          items.push({ kind: 'assistant', id: nextId('a'), text: shown, at: Date.now() });
           lastText = shown;
         } else {
-          items.push({ kind: 'tool', id: nextId('t'), toolUseId: b.id, name: b.name, input: b.input });
+          items.push({ kind: 'tool', id: nextId('t'), toolUseId: b.id, name: b.name, input: b.input, at: Date.now() });
           looping = loopEffect(b.name, b.input) ?? looping;
         }
       }
@@ -77,7 +77,7 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
         contextUsed: event.postTokens,
         items: [
           ...agent.items,
-          { kind: 'notice', id: nextId('n'), text: `Conversa compactada: de ${formatTokens(event.preTokens)} para ${formatTokens(event.postTokens)} tokens.` },
+          { kind: 'notice', id: nextId('n'), at: Date.now(), text: `Conversa compactada: de ${formatTokens(event.preTokens)} para ${formatTokens(event.postTokens)} tokens.` },
         ],
       };
 
@@ -92,7 +92,7 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
         ...agent,
         compacting: false,
         streaming: '',
-        items: [...agent.items, { kind: 'error', id: nextId('e'), text: event.message }],
+        items: [...agent.items, { kind: 'error', id: nextId('e'), text: event.message, at: Date.now() }],
       };
 
     case 'textDelta':

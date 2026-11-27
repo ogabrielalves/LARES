@@ -28,13 +28,13 @@ export function BehaviorTab({ mode, notify, onMode, onNotify }: BehaviorTabProps
         </div>
         <div className={`${styles.prefRow} ${styles.prefDivider}`}>
           <div className={styles.prefText}>
-            <div className={styles.prefTitle}>Quando o Claude fala</div>
+            <div className={styles.prefTitle}>Quando o agente fala</div>
             <div className={styles.prefHint}>
               {mode === 'live' ? 'Ele vai falando enquanto trabalha.' : 'Ele fala só um resumo quando termina.'}
             </div>
           </div>
           <SegmentedControl
-            label="Quando o Claude fala"
+            label="Quando o agente fala"
             value={mode}
             onChange={onMode}
             options={[
