@@ -8,13 +8,15 @@ import { setVoiceKey, speak, voiceKeyReady } from '@/services/voice';
 import { useSettingsStore, type SpeechMode } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
 import { DEFAULT_VOICE_ID } from '@/utils/voices';
+import { DisplayTab } from './parts/DisplayTab';
 import { BehaviorTab } from './parts/BehaviorTab';
 import { IntegrationsTab, type KeyStatus } from './parts/IntegrationsTab';
 import styles from './SettingsPage.module.css';
 
-type Tab = 'comportamento' | 'integracoes';
+type Tab = 'exibicao' | 'comportamento' | 'integracoes';
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
+  { id: 'exibicao', label: 'Exibição', icon: 'eye' },
   { id: 'comportamento', label: 'Comportamento', icon: 'sliders' },
   { id: 'integracoes', label: 'Integrações', icon: 'key' },
 ];
@@ -24,7 +26,7 @@ export function SettingsPage() {
   const closeModal = useUiStore((s) => s.closeModal);
   const saved = useSettingsStore();
 
-  const [tab, setTab] = useState<Tab>('comportamento');
+  const [tab, setTab] = useState<Tab>('exibicao');
   const [mode, setMode] = useState<SpeechMode>(saved.speechMode);
   const [notify, setNotify] = useState(saved.notifications);
   const [island, setIsland] = useState(saved.island);
@@ -101,18 +103,8 @@ export function SettingsPage() {
           </nav>
 
           <div className={styles.content} key={tab}>
-            {tab === 'comportamento' && (
-              <BehaviorTab
-                mode={mode}
-                notify={notify}
-                island={island}
-                dock={dock}
-                onMode={setMode}
-                onNotify={setNotify}
-                onIsland={setIsland}
-                onDock={setDock}
-              />
-            )}
+            {tab === 'exibicao' && <DisplayTab island={island} dock={dock} onIsland={setIsland} onDock={setDock} />}
+            {tab === 'comportamento' && <BehaviorTab mode={mode} notify={notify} onMode={setMode} onNotify={setNotify} />}
             {tab === 'integracoes' && (
               <IntegrationsTab
                 keyValue={key}
