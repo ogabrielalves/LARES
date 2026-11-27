@@ -1,0 +1,56 @@
+/* Cores da ilha e do dock: seguem o tema (claro/escuro) escolhido no app. */
+:root[data-theme='dark'] {
+  --ov-bg: #0b0b0d;
+  --ov-fg: #f3f2ef;
+  --ov-muted: #a6a4ac;
+  --ov-sub: #8b8992;
+  --ov-border: rgba(255, 255, 255, 0.08);
+  --ov-shadow: rgba(0, 0, 0, 0.35);
+  --ov-shadow-strong: rgba(0, 0, 0, 0.45);
+  --ov-hover: rgba(255, 255, 255, 0.06);
+  --ov-btn: rgba(255, 255, 255, 0.07);
+  --ov-btn-hover: rgba(255, 255, 255, 0.16);
+  --ov-btn-fg: #d6d4dc;
+  --ov-sep: rgba(255, 255, 255, 0.12);
+  --ov-quiet: #3a3a42;
+  --ov-badge-quiet: #5e5c66;
+  --ov-link: #7fb2ff;
+  --ov-waiting: #f2c66b;
+  --ov-waiting-soft: rgba(242, 198, 107, 0.45);
+  --ov-alert-border: rgba(242, 198, 107, 0.55);
+  --ov-done: #7bd88f;
+  --ov-error: #ff8a98;
+  --ov-cta-bg: #f3f2ef;
+  --ov-cta-fg: #17171a;
+  --ov-cta-hover: #ffffff;
+  --ov-add: #c9c7cf;
+  --ov-add-hover: #ffffff;
+}
+
+:root[data-theme='light'] {
+  --ov-bg: #fbfaf7;
+  --ov-fg: #17171a;
+  --ov-muted: #5e5c56;
+  --ov-sub: #77746d;
+  --ov-border: rgba(0, 0, 0, 0.09);
+  --ov-shadow: rgba(0, 0, 0, 0.14);
+  --ov-shadow-strong: rgba(0, 0, 0, 0.2);
+  --ov-hover: rgba(0, 0, 0, 0.05);
+  --ov-btn: rgba(0, 0, 0, 0.06);
+  --ov-btn-hover: rgba(0, 0, 0, 0.12);
+  --ov-btn-fg: #3a3a42;
+  --ov-sep: rgba(0, 0, 0, 0.1);
+  --ov-quiet: #c9c6bd;
+  --ov-badge-quiet: #a9a69d;
+  --ov-link: #3a73d9;
+  --ov-waiting: #b87a00;
+  --ov-waiting-soft: rgba(232, 168, 23, 0.4);
+  --ov-alert-border: rgba(232, 168, 23, 0.6);
+  --ov-done: #237a3b;
+  --ov-error: #b42335;
+  --ov-cta-bg: #17171a;
+  --ov-cta-fg: #fbfaf7;
+  --ov-cta-hover: #000000;
+  --ov-add: #5e5c56;
+  --ov-add-hover: #17171a;
+}

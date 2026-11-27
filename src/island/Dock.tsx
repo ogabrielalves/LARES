@@ -11,6 +11,7 @@ import {
   type IslandState,
 } from '@/services/island';
 import { isBusy, toneClass } from './Island';
+import './theme.css';
 import styles from './Dock.module.css';
 
 /** Largura da barra, do cartão e o espaço entre eles (iguais ao CSS). */
@@ -24,7 +25,12 @@ const SETTLE_MS = 220;
 
 /** Dock de Claudes preso na borda direita da tela, como um "lançador" de agentes. */
 export function Dock() {
-  const [state, setState] = useState<IslandState>({ enabled: false, dock: false, agents: [] });
+  const [state, setState] = useState<IslandState>({ enabled: false, dock: false, theme: 'dark', agents: [] });
+
+  // Mesmo tema (claro/escuro) que o usuário escolheu no app.
+  useEffect(() => {
+    document.documentElement.dataset.theme = state.theme;
+  }, [state.theme]);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [inside, setInside] = useState(false);
   const [wide, setWide] = useState(false);
@@ -44,7 +50,6 @@ export function Dock() {
   useEffect(() => {
     document.documentElement.style.background = 'transparent';
     document.body.style.background = 'transparent';
-    document.documentElement.dataset.theme = 'dark';
     const un = onIslandState(setState);
     void requestIslandState().catch(() => undefined);
     return () => void un.then((fn) => fn());

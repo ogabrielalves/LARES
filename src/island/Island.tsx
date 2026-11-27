@@ -11,6 +11,7 @@ import {
   type IslandAgent,
   type IslandState,
 } from '@/services/island';
+import './theme.css';
 import styles from './Island.module.css';
 
 /** Margem transparente em volta da pílula (para a sombra não ser cortada). */
@@ -54,7 +55,12 @@ function useSize(ref: React.RefObject<HTMLElement>): Size {
 
 /** Pílula flutuante no topo da tela com o que cada Claude está fazendo. Abre ao passar o mouse. */
 export function Island() {
-  const [state, setState] = useState<IslandState>({ enabled: false, dock: false, agents: [] });
+  const [state, setState] = useState<IslandState>({ enabled: false, dock: false, theme: 'dark', agents: [] });
+
+  // Mesmo tema (claro/escuro) que o usuário escolheu no app.
+  useEffect(() => {
+    document.documentElement.dataset.theme = state.theme;
+  }, [state.theme]);
   const [hover, setHover] = useState(false);
   const [peek, setPeek] = useState(false);
   const [settling, setSettling] = useState(false);
@@ -75,7 +81,6 @@ export function Island() {
   useEffect(() => {
     document.documentElement.style.background = 'transparent';
     document.body.style.background = 'transparent';
-    document.documentElement.dataset.theme = 'dark';
     const un = onIslandState(setState);
     void requestIslandState().catch(() => undefined);
     return () => void un.then((fn) => fn());

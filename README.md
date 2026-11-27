@@ -20,7 +20,7 @@ Ele é leve (feito com Tauri, Rust e React), tem cara de app de Mac e roda no Wi
 - **Notificações do sistema** quando um Claude termina, precisa de você ou dá erro (só com a janela fora de foco).
 - **Configurações por Claude:** modelo (Opus, Sonnet ou Haiku), esforço, voz própria e botão para compactar o contexto.
 - **Tema claro e escuro**, animações e um boneco que reage ao que o Claude está fazendo. Quando ele precisa de você, aparece um sininho na etiqueta de status.
-- **Controle da máquina.** Com a chave "Liberar controle da máquina" ligada na conversa, o Claude abre programas, clica, digita e lê as janelas, usando o [cua-driver](https://github.com/trycua/cua). Uma borda e um véu azul marcam a janela em que ele está mexendo. Veja [Controle da máquina](#controle-da-máquina-cua-driver).
+- **Controle da máquina.** Com a chave "Liberar controle da máquina" ligada na conversa, o Claude abre programas, clica, digita e lê as janelas, usando o [cua-driver](https://github.com/trycua/cua). Uma borda e uma vinheta azul marcam a janela em que ele está mexendo. Veja [Controle da máquina](#controle-da-máquina-cua-driver).
 
 Quando você fecha o app, todos os Claudes são encerrados e nada fica salvo. É de propósito.
 
@@ -154,13 +154,13 @@ curl -fsSL https://cua.ai/driver/install.sh | bash -s -- --no-connect --no-test
 - **Desligada:** o Claude não usa mouse, teclado nem prints da tela. Se você pedir "abre o Spotify", ele resolve por outros meios, como comandos no terminal.
 - **Ligada:** ele pode usar a tela. Olhar a tela não pede permissão; clicar e digitar seguem o modo do Claude (Perguntar antes, Automático...).
 
-**O que aparece na tela.** Enquanto o Claude mexe, a janela em que ele está ganha uma borda azul e um véu azul com 40% de opacidade (os cliques passam por ele, e ele fica de fora dos prints que o Claude tira). O cursor animado do cua-driver mostra onde ele está agindo e leva o nome do Claude. Quando a resposta termina, o cursor, a borda e o véu somem.
+**O que aparece na tela.** Enquanto o Claude mexe, a janela em que ele está ganha uma borda azul e uma vinheta azul: forte nas beiradas e sumindo até o meio ficar limpo (os cliques passam por ela, e ela fica de fora dos prints que o Claude tira). O cursor animado do cua-driver mostra onde ele está agindo e leva o nome do Claude. Quando a resposta termina, o cursor, a borda e a vinheta somem.
 
 **Como funciona por dentro.** Cada Claude recebe um servidor de ferramentas (MCP) chamado `computer`, que é o próprio executável do Claudios rodando com `--computer-mcp`. Ele repassa as ações para o `cua-driver mcp`, põe o nome do Claude na sessão, descobre qual janela está sendo usada para desenhar a marcação azul e respeita a chave da conversa. O código fica em `src-tauri/src/computer/`.
 
 **Sem o cua-driver.** No Windows, o Claudios usa um controle próprio mais simples (print da tela, clique, teclado), que mexe no seu mouse de verdade. No Linux, sem o cua-driver, os Claudes não mexem na tela. Para forçar um executável específico do cua-driver, use a variável `CLAUDIOS_CUA_DRIVER` com o caminho, ou `CLAUDIOS_CUA_DRIVER=off` para não usar.
 
-A borda e o véu azul por enquanto só existem no Windows. A extensão opcional `cua-perception` do cua-driver tem licença AGPL e por isso fica bloqueada no Claudios.
+A borda e a vinheta azul por enquanto só existem no Windows. A extensão opcional `cua-perception` do cua-driver tem licença AGPL e por isso fica bloqueada no Claudios.
 
 ## Ajustes rápidos
 

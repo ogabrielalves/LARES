@@ -66,6 +66,7 @@ function buildState(): IslandState {
   return {
     enabled: useSettingsStore.getState().island,
     dock: useSettingsStore.getState().dock,
+    theme: useUiStore.getState().theme,
     agents: order.map((id) => agents[id]).filter(Boolean).map(islandAgent),
   };
 }
@@ -93,7 +94,7 @@ export function useIslandBridge() {
       schedule();
     };
 
-    const unsubs = [useAgentsStore.subscribe(schedule), useSettingsStore.subscribe(schedule)];
+    const unsubs = [useAgentsStore.subscribe(schedule), useSettingsStore.subscribe(schedule), useUiStore.subscribe(schedule)];
     const listeners = [
       onIslandReady(resend),
       onIslandAction(async (a) => {

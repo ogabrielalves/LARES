@@ -24,6 +24,8 @@ export type IslandState = {
   enabled: boolean;
   /** Dock lateral ligado. */
   dock: boolean;
+  /** Tema escolhido no app (a ilha e o dock seguem o mesmo). */
+  theme: 'light' | 'dark';
   agents: IslandAgent[];
 };
 

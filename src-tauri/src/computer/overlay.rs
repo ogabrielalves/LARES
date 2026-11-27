@@ -1,6 +1,6 @@
 //! Marcações azuis na tela:
-//! - uma borda azul em volta da janela em que o Claude está mexendo, e um véu azul com 40% de
-//!   opacidade por cima dela; os dois acompanham a janela se ela mudar de lugar e somem
+//! - uma borda azul em volta da janela em que o Claude está mexendo, e uma vinheta azul por cima
+//!   dela (forte nas beiradas, transparente no meio); as duas acompanham a janela se ela mudar de lugar e somem
 //!   quando a janela fecha ou minimiza;
 //! - um cursor azul com o nome "Claudios" (só nas ferramentas próprias; com o cua-driver,
 //!   o cursor é o dele).
@@ -13,7 +13,7 @@ use std::thread::sleep;
 use std::time::Duration;
 
 use windows::core::{w, PCWSTR};
-use windows::Win32::Foundation::{COLORREF, HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Foundation::{COLORREF, HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -28,7 +28,7 @@ const WHITE: COLORREF = COLORREF(0x00FF_FFFF);
 const PW: i32 = 132; // largura da janela do cursor
 const PH: i32 = 46; // altura
 const TIP: i32 = 15; // centro do anel dentro da janela
-const EDGE: i32 = 4; // espessura da borda
+const EDGE: i32 = 2; // espessura da borda
 const POINTER_IDLE_MS: u32 = 4000;
 const FRAME_IDLE_MS: u32 = 20_000;
 const TRACK_MS: u32 = 80;
@@ -43,9 +43,89 @@ const TRACK_TIMER: usize = 3;
 
 static POINTER: AtomicIsize = AtomicIsize::new(0);
 static EDGES: [AtomicIsize; 4] = [const { AtomicIsize::new(0) }; 4];
-/// Véu azul por cima da janela alvo (40% de opacidade).
+/// Vinheta azul por cima da janela alvo: forte nas bordas e quase transparente no meio.
 static FILL: AtomicIsize = AtomicIsize::new(0);
-const FILL_ALPHA: u8 = 102; // 40% de 255
+/// Tamanho da vinheta já desenhada (só redesenha quando a janela muda de tamanho).
+static FILL_W: AtomicI32 = AtomicI32::new(0);
+static FILL_H: AtomicI32 = AtomicI32::new(0);
+/// Opacidade na beirada (45%) e no meio (0%).
+const VIGNETTE_EDGE: f32 = 0.45;
+const VIGNETTE_CENTER: f32 = 0.0;
+
+/// Opacidade da vinheta (0 a 255) num ponto de uma janela `w` x `h`.
+pub fn vignette_alpha(x: i32, y: i32, w: i32, h: i32) -> u8 {
+    let dx = (x.min(w - 1 - x)).max(0) as f32 + 0.5;
+    let dy = (y.min(h - 1 - y)).max(0) as f32 + 0.5;
+    // distância "arredondada" até a borda: os cantos ficam um pouco mais fortes
+    let d = dx * dy / (dx * dx + dy * dy).sqrt();
+    // a faixa azul ocupa uns 12% do lado menor (entre 36 e 110 px)
+    let fall = ((w.min(h) as f32) * 0.12).clamp(36.0, 110.0);
+    let t = (d / fall).min(1.0);
+    let k = (1.0 - t) * (1.0 - t);
+    ((VIGNETTE_CENTER + (VIGNETTE_EDGE - VIGNETTE_CENTER) * k) * 255.0).round() as u8
+}
+
+/// Pixels BGRA pré-multiplicados da vinheta, de cima para baixo.
+pub fn vignette_pixels(w: i32, h: i32) -> Vec<u8> {
+    let (w, h) = (w.max(1), h.max(1));
+    let mut px = vec![0u8; (w * h * 4) as usize];
+    for y in 0..h {
+        for x in 0..w {
+            let a = vignette_alpha(x, y, w, h) as u32;
+            let i = ((y * w + x) * 4) as usize;
+            px[i] = (235 * a / 255) as u8; // B
+            px[i + 1] = (99 * a / 255) as u8; // G
+            px[i + 2] = (37 * a / 255) as u8; // R
+            px[i + 3] = a as u8;
+        }
+    }
+    px
+}
+
+/// Desenha a vinheta na janela `f`, no tamanho e posição dados.
+unsafe fn paint_vignette(f: HWND, x: i32, y: i32, w: i32, h: i32) -> bool {
+    unsafe {
+        let screen = GetDC(None);
+        let mem = CreateCompatibleDC(Some(screen));
+        let info = BITMAPINFO {
+            bmiHeader: BITMAPINFOHEADER {
+                biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                biWidth: w,
+                biHeight: -h,
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: BI_RGB.0,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut bits: *mut core::ffi::c_void = std::ptr::null_mut();
+        let ok = match CreateDIBSection(Some(mem), &info, DIB_RGB_COLORS, &mut bits, None, 0) {
+            Ok(bmp) if !bits.is_null() => {
+                let px = vignette_pixels(w, h);
+                std::ptr::copy_nonoverlapping(px.as_ptr(), bits as *mut u8, px.len());
+                let old = SelectObject(mem, bmp.into());
+                let blend = BLENDFUNCTION {
+                    BlendOp: AC_SRC_OVER as u8,
+                    BlendFlags: 0,
+                    SourceConstantAlpha: 255,
+                    AlphaFormat: AC_SRC_ALPHA as u8,
+                };
+                let pos = POINT { x, y };
+                let size = SIZE { cx: w, cy: h };
+                let src = POINT { x: 0, y: 0 };
+                let r = UpdateLayeredWindow(f, Some(screen), Some(&pos), Some(&size), Some(mem), Some(&src), COLORREF(0), Some(&blend), ULW_ALPHA);
+                SelectObject(mem, old);
+                let _ = DeleteObject(bmp.into());
+                r.is_ok()
+            }
+            _ => false,
+        };
+        let _ = DeleteDC(mem);
+        ReleaseDC(None, screen);
+        ok
+    }
+}
 /// Janela marcada pela borda (0 = nenhuma).
 static TARGET: AtomicIsize = AtomicIsize::new(0);
 static LAST_X: AtomicI32 = AtomicI32::new(0);
@@ -190,7 +270,7 @@ unsafe fn ui_thread(ready: std::sync::mpsc::Sender<()>) {
             }
         }
         if let Some(f) = make(w!("ClaudiosEdge"), 1, 1) {
-            let _ = SetLayeredWindowAttributes(f, COLORREF(0), FILL_ALPHA, LWA_ALPHA);
+            // a vinheta usa transparência por pixel (UpdateLayeredWindow), sem SetLayeredWindowAttributes
             let _ = SetWindowDisplayAffinity(f, WDA_EXCLUDEFROMCAPTURE);
             FILL.store(f.0 as isize, Ordering::SeqCst);
         }
@@ -245,9 +325,15 @@ unsafe fn place_edges() -> bool {
             hide_edges();
             return IsWindow(Some(target)).as_bool(); // minimizada: espera voltar
         };
-        // véu azul em cima da janela inteira (o clique passa por ele)
+        // vinheta azul em cima da janela inteira (o clique passa por ela); só redesenha se mudar de tamanho
         if let Some(f) = hwnd(&FILL) {
-            let _ = SetWindowPos(f, Some(HWND_TOPMOST), l, t, r - l, b - t, SHOW);
+            let (w, h) = (r - l, b - t);
+            let same = FILL_W.load(Ordering::SeqCst) == w && FILL_H.load(Ordering::SeqCst) == h;
+            if !same && paint_vignette(f, l, t, w, h) {
+                FILL_W.store(w, Ordering::SeqCst);
+                FILL_H.store(h, Ordering::SeqCst);
+            }
+            let _ = SetWindowPos(f, Some(HWND_TOPMOST), l, t, 0, 0, SHOW | SWP_NOSIZE);
         }
         // a borda fica por fora da janela
         let (l, t, r, b) = (l - EDGE, t - EDGE, r + EDGE, b + EDGE);
@@ -375,5 +461,35 @@ unsafe extern "system" fn pointer_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM
             WM_NCHITTEST => LRESULT(HTTRANSPARENT as isize),
             _ => DefWindowProcW(h, msg, wp, lp),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vignette_is_strong_at_edges_and_clear_in_the_middle() {
+        let (w, h) = (1200, 800);
+        let edge = vignette_alpha(0, h / 2, w, h);
+        let corner = vignette_alpha(0, 0, w, h);
+        let near = vignette_alpha(30, h / 2, w, h);
+        let middle = vignette_alpha(w / 2, h / 2, w, h);
+        assert!(edge >= 100, "beirada {edge}");
+        assert!(corner >= edge);
+        assert!(near < edge && near > middle);
+        assert_eq!(middle, 0);
+        // simétrica
+        assert_eq!(vignette_alpha(0, h / 2, w, h), vignette_alpha(w - 1, h / 2, w, h));
+    }
+
+    #[test]
+    fn vignette_pixels_are_premultiplied_blue() {
+        let px = vignette_pixels(800, 600);
+        assert_eq!(px.len(), 800 * 600 * 4);
+        let (b, g, r, a) = (px[0], px[1], px[2], px[3]);
+        assert!(a > 0 && b <= a && g <= b && r <= g);
+        let mid = ((300 * 800 + 400) * 4) as usize;
+        assert_eq!(&px[mid..mid + 4], &[0, 0, 0, 0]);
     }
 }
