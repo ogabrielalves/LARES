@@ -6,6 +6,7 @@ import { Icon } from '@/components/atoms/Icon';
 import { AgentCard } from '@/components/organisms/AgentCard';
 import { Bot } from '@/components/organisms/Bot';
 import { QuotaStrip } from '@/components/organisms/QuotaStrip';
+import { ScreenControlBanner } from '@/components/organisms/ScreenControlBanner';
 import { Composer } from '@/components/organisms/Composer';
 import { ThemeSwitch } from '@/components/molecules/ThemeSwitch';
 import { WindowLayout } from '@/components/templates/WindowLayout';
@@ -64,6 +65,7 @@ export function BoardPage() {
   return (
     <WindowLayout headerLeft={header} headerRight={actions} scroll={false}>
       <QuotaStrip />
+      <ScreenControlBanner />
       <main className={styles.main}>
         {agents.length === 0 ? (
           <div className={styles.empty}>

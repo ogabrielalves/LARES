@@ -18,6 +18,7 @@ Ele é leve (feito com Tauri, Rust e React), tem cara de app de Mac e roda no Wi
 - **Notificações do sistema** quando um Claude termina, precisa de você ou dá erro (só com a janela fora de foco).
 - **Configurações por Claude:** modelo (Opus, Sonnet ou Haiku), esforço, voz própria e botão para compactar o contexto.
 - **Tema claro e escuro**, animações e um boneco que reage ao que o Claude está fazendo. Quando ele precisa de você, aparece um sininho na etiqueta de status.
+- **Controle da máquina.** Com a chave "Liberar controle da máquina" ligada na conversa, o Claude abre programas, clica, digita e lê as janelas, usando o [cua-driver](https://github.com/trycua/cua). Uma borda e um véu azul marcam a janela em que ele está mexendo. Veja [Controle da máquina](#controle-da-máquina-cua-driver).
 
 Quando você fecha o app, todos os Claudes são encerrados e nada fica salvo. É de propósito.
 
@@ -132,6 +133,33 @@ No Linux não existe o programa de voz pronto para baixar, então na primeira ve
 
 Se o seu Windows estiver numa Área de Trabalho Remota (RDP), lembre de ativar a gravação de áudio local nas opções da conexão, senão o microfone não aparece.
 
+## Controle da máquina (cua-driver)
+
+O Claudios usa o **[cua-driver](https://github.com/trycua/cua)**, da Cua, para os Claudes mexerem no computador: ver as janelas, abrir programas, clicar, rolar e digitar. Ele é gratuito e de código aberto (licença MIT), funciona no Windows e no Linux e, na maioria dos programas, age nas janelas sem tirar o seu mouse do lugar.
+
+**Instalando.** Se o cua-driver não estiver instalado, o Quadro mostra um aviso com o botão **Instalar**. Ele roda o instalador oficial (PowerShell no Windows, bash no Linux) sem ligar nada a mais: não inicia com o sistema, não se conecta a outros agentes (Claude Code, Codex, Cursor) e fica com as estatísticas de uso desligadas. O programa vai para `%LOCALAPPDATA%\Programs\Cua\cua-driver\bin` (no Linux, `~/.local/bin`). Para instalar na mão:
+
+```bash
+# Windows (PowerShell)
+irm https://cua.ai/driver/install.ps1 -OutFile install.ps1
+powershell -ExecutionPolicy Bypass -File install.ps1 -NoAutoStart -NoConnect
+# Linux
+curl -fsSL https://cua.ai/driver/install.sh | bash -s -- --no-connect --no-test
+```
+
+**Usando.** Na conversa de cada Claude há a chave **Liberar controle da máquina**, que vem desligada e vale na hora, sem reiniciar o Claude:
+
+- **Desligada:** o Claude não usa mouse, teclado nem prints da tela. Se você pedir "abre o Spotify", ele resolve por outros meios, como comandos no terminal.
+- **Ligada:** ele pode usar a tela. Olhar a tela não pede permissão; clicar e digitar seguem o modo do Claude (Perguntar antes, Automático...).
+
+**O que aparece na tela.** Enquanto o Claude mexe, a janela em que ele está ganha uma borda azul e um véu azul com 40% de opacidade (os cliques passam por ele, e ele fica de fora dos prints que o Claude tira). O cursor animado do cua-driver mostra onde ele está agindo e leva o nome do Claude. Quando a resposta termina, o cursor, a borda e o véu somem.
+
+**Como funciona por dentro.** Cada Claude recebe um servidor de ferramentas (MCP) chamado `computer`, que é o próprio executável do Claudios rodando com `--computer-mcp`. Ele repassa as ações para o `cua-driver mcp`, põe o nome do Claude na sessão, descobre qual janela está sendo usada para desenhar a marcação azul e respeita a chave da conversa. O código fica em `src-tauri/src/computer/`.
+
+**Sem o cua-driver.** No Windows, o Claudios usa um controle próprio mais simples (print da tela, clique, teclado), que mexe no seu mouse de verdade. No Linux, sem o cua-driver, os Claudes não mexem na tela. Para forçar um executável específico do cua-driver, use a variável `CLAUDIOS_CUA_DRIVER` com o caminho, ou `CLAUDIOS_CUA_DRIVER=off` para não usar.
+
+A borda e o véu azul por enquanto só existem no Windows. A extensão opcional `cua-perception` do cua-driver tem licença AGPL e por isso fica bloqueada no Claudios.
+
 ## Ajustes rápidos
 
 - **Quantos Claudes ao mesmo tempo:** `MAX_AGENTS` em `src-tauri/src/config.rs` (hoje são 4). A tela se adapta ao número.
@@ -147,6 +175,7 @@ src/            interface em React + TypeScript
   services/       a única camada que conversa com o backend
 src-tauri/      backend em Rust (Tauri)
   src/infra/      processo do Claude, leitura da saída, voz
+  src/computer/   controle da máquina (ponte com o cua-driver, marcação azul)
   src/services/   gerenciador dos Claudes
   src/commands/   o que a interface pode chamar
 ```
@@ -155,7 +184,8 @@ Cada Claude é uma conversa própria com o `claude` rodando em segundo plano, e 
 
 ## Limitações conhecidas
 
-- No Linux, só o Ubuntu 24.04 foi testado, e a voz (microfone) ainda não foi testada lá.
+- No Linux, só o Ubuntu 24.04 foi testado, e a voz (microfone) ainda não foi testada lá. O controle da máquina e a instalação do cua-driver ainda não foram testados no Linux.
+- Alguns programas (terminais, por exemplo) não aceitam digitação em segundo plano; nesses o Claude traz a janela para frente por um instante.
 - A cota de uso (5 horas e semanal) só atualiza quando algum Claude responde.
 - O microfone foi testado com áudio simulado; vale ajustar a sensibilidade do silêncio se ele cortar suas frases.
 

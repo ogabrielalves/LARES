@@ -43,6 +43,8 @@ pub enum Cmd {
     Clear,
     /// Define (ou remove) a personalidade; vai junto com a próxima mensagem.
     SetPersonality(Option<String>),
+    /// Liga ou desliga "Liberar controle da máquina" (vale na hora; o aviso vai com a próxima mensagem).
+    SetScreenControl(bool),
     Shutdown,
 }
 
@@ -65,6 +67,17 @@ pub fn compose_message(text: &str, personality: &Option<String>, delivered: bool
 {text}"
         ),
         None => text.to_string(),
+    }
+}
+
+/// Aviso sobre o controle da máquina, posto antes da mensagem quando a chave muda.
+pub fn screen_note(allowed: bool) -> &'static str {
+    if allowed {
+        "[Controle da máquina LIBERADO pelo usuário: você pode usar as ferramentas mcp__computer \
+(ver a tela, abrir programas, clicar e digitar) quando ajudar.]"
+    } else {
+        "[Controle da máquina DESLIGADO pelo usuário: não use as ferramentas mcp__computer (mouse, \
+teclado, prints). Faça por outros meios, como comandos no terminal ou abrindo programas pelo nome.]"
     }
 }
 
@@ -106,10 +119,17 @@ pub fn build_args(mode: PermissionMode, model: &str, effort: &str) -> Vec<&'stat
     args
 }
 
-fn spawn_child(cfg: &AgentConfig) -> AppResult<Child> {
+fn spawn_child(id: &str, cfg: &AgentConfig) -> AppResult<Child> {
     let mut cmd = Command::new(claude_binary());
-    cmd.args(build_args(cfg.permission_mode, &cfg.model, &cfg.effort))
-        .current_dir(&cfg.project_path)
+    cmd.args(build_args(cfg.permission_mode, &cfg.model, &cfg.effort));
+    // Controle de tela: o Claude ganha o servidor "computer" (o próprio Claudios com --computer-mcp,
+    // que usa o cua-driver quando instalado). O nome do Claude aparece embaixo do cursor.
+    // Olhar a tela é liberado sem perguntar; clicar e digitar seguem o modo de permissão.
+    if let Some(mcp) = crate::computer::mcp_config_path(id, &cfg.name) {
+        cmd.arg("--mcp-config").arg(mcp);
+        cmd.arg("--allowedTools").arg(crate::computer::READ_ONLY_TOOLS.join(","));
+    }
+    cmd.current_dir(&cfg.project_path)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -148,7 +168,7 @@ fn permission_response(request_id: &str, body: Value) -> Value {
 
 pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Receiver<Cmd>) {
     let out = Out { app, id };
-    let mut child = match spawn_child(&cfg) {
+    let mut child = match spawn_child(&out.id, &cfg) {
         Ok(c) => c,
         Err(e) => {
             out.emit(AgentEvent::Error { message: e.to_string() });
@@ -188,6 +208,10 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
     let mut personality: Option<String> = None;
     let mut persona_dirty = false;
     let mut persona_delivered = false;
+    // Controle da máquina: vale na hora pelo arquivo; o Claude fica sabendo na próxima mensagem.
+    let mut screen_on = cfg.screen_control;
+    let mut screen_pending = true;
+    crate::computer::set_screen_allowed(&out.id, screen_on);
     out.status(AgentStatus::Idle);
 
     loop {
@@ -195,9 +219,13 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
             cmd = rx.recv() => match cmd {
                 None | Some(Cmd::Shutdown) => { shutdown_requested = true; break; }
                 Some(Cmd::Send(text)) => {
-                    let content = compose_message(&text, &personality, persona_delivered, persona_dirty);
+                    let mut content = compose_message(&text, &personality, persona_delivered, persona_dirty);
+                    if screen_pending {
+                        content = format!("{}\n\n{content}", screen_note(screen_on));
+                    }
                     let msg = json!({"type":"user","message":{"role":"user","content":content}});
                     if write_json(&mut stdin, &msg).await {
+                        screen_pending = false;
                         if persona_dirty {
                             persona_delivered = personality.is_some();
                             persona_dirty = false;
@@ -237,6 +265,17 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                         // A conversa nova não lembra da personalidade: vai junto com a próxima mensagem.
                         persona_dirty = personality.is_some();
                         persona_delivered = false;
+                        screen_pending = true;
+                    }
+                }
+                Some(Cmd::SetScreenControl(on)) => {
+                    crate::computer::set_screen_allowed(&out.id, on);
+                    if on != screen_on {
+                        screen_on = on;
+                        screen_pending = true;
+                    }
+                    if !on {
+                        crate::computer::signal_idle(&out.id); // some com a marcação azul na hora
                     }
                 }
                 Some(Cmd::SetPersonality(p)) => {
@@ -268,7 +307,9 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                         if let AgentEvent::Permission { request_id, tool_name, input, .. } = &ev {
                             // Modo "Só leitura": nega qualquer ferramenta que altere algo.
                             if cfg.permission_mode == PermissionMode::ReadOnly {
-                                let body = if READ_ONLY_TOOLS.contains(&tool_name.as_str()) {
+                                let body = if READ_ONLY_TOOLS.contains(&tool_name.as_str())
+                                    || crate::computer::READ_ONLY_TOOLS.contains(&tool_name.as_str())
+                                {
                                     json!({ "behavior": "allow", "updatedInput": input })
                                 } else {
                                     json!({ "behavior": "deny", "message": "Este Claude está no modo Só leitura e não pode alterar nada." })
@@ -279,6 +320,13 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                             pending.insert(request_id.clone(), input.clone());
                         }
                         let waiting = matches!(ev, AgentEvent::Permission { .. });
+                        // Fim da tarefa (concluída, pausada ou com erro): some o cursor e a marcação azul.
+                        if matches!(
+                            ev,
+                            AgentEvent::Status { status: AgentStatus::Done | AgentStatus::Paused | AgentStatus::Error, .. }
+                        ) {
+                            crate::computer::signal_idle(&out.id);
+                        }
                         out.emit(ev);
                         if waiting {
                             out.status(AgentStatus::WaitingUser);

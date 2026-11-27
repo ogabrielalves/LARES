@@ -505,6 +505,7 @@ dependencies = [
 name = "claudios"
 version = "0.1.0"
 dependencies = [
+ "png",
  "serde",
  "serde_json",
  "tauri",
@@ -517,6 +518,7 @@ dependencies = [
  "tracing-subscriber",
  "uuid",
  "win32job",
+ "windows",
 ]
 
 [[package]]

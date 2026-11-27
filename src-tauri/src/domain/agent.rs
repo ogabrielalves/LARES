@@ -27,6 +27,9 @@ pub struct AgentConfig {
     /// "low", "medium", "high" ou "max".
     #[serde(default = "default_effort")]
     pub effort: String,
+    /// "Liberar controle da máquina": pode usar mouse, teclado e ver a tela.
+    #[serde(default)]
+    pub screen_control: bool,
 }
 
 fn default_model() -> String {

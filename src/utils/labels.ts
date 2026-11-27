@@ -66,7 +66,43 @@ const TOOL_NAMES: Record<string, string> = {
   WebSearch: 'web',
   Task: 'subagente',
 };
-export const toolName = (name: string) => TOOL_NAMES[name] ?? name;
+/** Ferramentas de controle de tela (servidor "computer" do próprio Claudios). */
+const COMPUTER_PREFIX = 'mcp__computer__';
+const COMPUTER_NAMES: Record<string, string> = {
+  screenshot: 'print da tela',
+  list_windows: 'janelas',
+  window: 'janela',
+  open_app: 'abrir',
+  click: 'clique',
+  move_mouse: 'mouse',
+  scroll: 'rolagem',
+  drag: 'arrastar',
+  type_text: 'digitação',
+  press_key: 'teclas',
+  wait: 'espera',
+  // cua-driver
+  get_window_state: 'olhar janela',
+  get_desktop_state: 'print da tela',
+  launch_app: 'abrir app',
+  list_apps: 'apps',
+  run_steps: 'ações',
+  run_script: 'roteiro',
+  double_click: 'clique duplo',
+  right_click: 'clique direito',
+  hotkey: 'atalho',
+  set_value: 'preencher',
+  move_cursor: 'cursor',
+  bring_to_front: 'trazer janela',
+  set_window_frame: 'mover janela',
+  invoke_menu: 'menu',
+  verify_state: 'conferir',
+  kill_app: 'fechar app',
+  zoom: 'zoom',
+};
+export const isComputerTool = (name: string) => name.startsWith(COMPUTER_PREFIX);
+
+export const toolName = (name: string) =>
+  TOOL_NAMES[name] ?? (isComputerTool(name) ? COMPUTER_NAMES[name.slice(COMPUTER_PREFIX.length)] ?? 'tela' : name);
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
@@ -91,6 +127,10 @@ export function summarizeTool(name: string, input: ToolInput): string {
     case 'Task':
       return str(input.description);
     default:
+      if (isComputerTool(name)) {
+        const xy = typeof input.x === 'number' && typeof input.y === 'number' ? `${input.x}, ${input.y}` : '';
+        return str(input.text) || str(input.keys) || str(input.target) || str(input.action) || xy;
+      }
       return str(input.description) || str(input.command) || str(input.file_path) || '';
   }
 }

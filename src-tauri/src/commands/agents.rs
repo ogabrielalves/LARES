@@ -88,6 +88,12 @@ pub async fn configure_agent(
     manager.send(&id, Cmd::SetEffort(effort)).await
 }
 
+/// Liga ou desliga "Liberar controle da máquina" de um Claude.
+#[tauri::command]
+pub async fn set_screen_control(manager: State<'_, AgentManager>, id: String, enabled: bool) -> AppResult<()> {
+    manager.send(&id, Cmd::SetScreenControl(enabled)).await
+}
+
 #[tauri::command]
 pub async fn clear_agent(manager: State<'_, AgentManager>, id: String) -> AppResult<()> {
     manager.send(&id, Cmd::Clear).await

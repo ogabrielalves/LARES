@@ -14,6 +14,8 @@ pub enum AppError {
     AgentGone,
     #[error("{0}")]
     Voice(String),
+    #[error("{0}")]
+    Computer(String),
 }
 
 impl AppError {
@@ -25,6 +27,7 @@ impl AppError {
             Self::SpawnFailed(_) => "spawnFailed",
             Self::AgentGone => "agentGone",
             Self::Voice(_) => "voice",
+            Self::Computer(_) => "computer",
         }
     }
 }

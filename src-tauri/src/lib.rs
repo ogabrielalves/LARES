@@ -1,4 +1,5 @@
 mod commands;
+pub mod computer;
 mod config;
 mod domain;
 mod error;
@@ -30,6 +31,7 @@ pub fn run() {
             commands::agents::configure_agent,
             commands::agents::compact_agent,
             commands::agents::clear_agent,
+            commands::agents::set_screen_control,
             commands::voice::whisper_ready,
             commands::voice::whisper_install,
             commands::voice::transcribe,
@@ -37,6 +39,8 @@ pub fn run() {
             commands::voice::voice_set_key,
             commands::voice::speak,
             commands::voice::open_fish_site,
+            commands::computer::cua_status,
+            commands::computer::cua_install,
         ])
         .build(tauri::generate_context!())
         .expect("erro ao iniciar o app");

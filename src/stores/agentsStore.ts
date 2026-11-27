@@ -15,7 +15,7 @@ type AgentsState = {
   clearPermission: (id: string) => void;
   setPersonality: (id: string, p: Personality | null) => void;
   setVoice: (id: string, patch: Partial<Agent['voice']>) => void;
-  setConfig: (id: string, patch: Partial<Pick<AgentConfig, 'model' | 'effort'>>) => void;
+  setConfig: (id: string, patch: Partial<Pick<AgentConfig, 'model' | 'effort' | 'screenControl'>>) => void;
   setCompacting: (id: string, compacting: boolean) => void;
 };
 

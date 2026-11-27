@@ -22,6 +22,8 @@ export type AgentConfig = {
   permissionMode: PermissionMode;
   model: ModelId;
   effort: Effort;
+  /** "Liberar controle da máquina": pode usar mouse, teclado e ver a tela. */
+  screenControl: boolean;
 };
 
 export type Personality = { name: string; text: string };

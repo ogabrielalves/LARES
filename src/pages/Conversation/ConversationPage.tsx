@@ -3,6 +3,7 @@ import { Button } from '@/components/atoms/Button';
 import { LoopTag } from '@/components/atoms/LoopTag';
 import { Icon } from '@/components/atoms/Icon';
 import { StatusDot } from '@/components/atoms/StatusDot';
+import { Switch } from '@/components/atoms/Switch';
 import { ThinkingDots } from '@/components/atoms/ThinkingDots';
 import { CopyButton } from '@/components/molecules/CopyButton';
 import { ContextMeter } from '@/components/molecules/ContextMeter';
@@ -18,6 +19,7 @@ import { WindowLayout } from '@/components/templates/WindowLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useUiStore } from '@/stores/uiStore';
+import { setScreenControl } from '@/services/agents';
 import { liveDisplay } from '@/utils/voiceStyle';
 import { effortName, folderName, isBusy, modeLabel, modelName } from '@/utils/labels';
 import { ToolRow } from './parts/ToolRow';
@@ -25,6 +27,7 @@ import styles from './ConversationPage.module.css';
 
 export function ConversationPage({ id }: { id: string }) {
   const agent = useAgentsStore((s) => s.agents[id]);
+  const setConfig = useAgentsStore((s) => s.setConfig);
   const { openBoard, openModal } = useUiStore();
   const { sendTo, pause, compact, clear } = useAgentActions();
   const endRef = useRef<HTMLDivElement>(null);
@@ -90,6 +93,23 @@ export function ConversationPage({ id }: { id: string }) {
             onClear={() => void clear(id)}
             canClear={agent.alive && !busy && !agent.compacting && (agent.items.length > 0 || agent.contextUsed > 0)}
           />
+          <div className={styles.screenRow}>
+            <div className={styles.screenText}>
+              <span className={styles.screenTitle}>Liberar controle da máquina</span>
+              <span className={styles.screenHint}>
+                {config.screenControl ? 'Pode usar mouse, teclado e ver a tela.' : 'Não mexe na tela; usa outros meios.'}
+              </span>
+            </div>
+            <Switch
+              label="Liberar controle da máquina"
+              checked={config.screenControl}
+              disabled={!agent.alive}
+              onChange={(v) => {
+                setConfig(id, { screenControl: v });
+                void setScreenControl(id, v).catch(() => setConfig(id, { screenControl: !v }));
+              }}
+            />
+          </div>
           <VoicePanel agentId={id} />
           <button type="button" className={styles.cfgBtn} onClick={() => openModal({ name: 'claudeSettings', id })}>
             <Icon name="sliders" size={17} />
