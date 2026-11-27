@@ -32,6 +32,7 @@ pub fn run() {
             commands::agents::compact_agent,
             commands::agents::context_report,
             commands::agents::claude_usage,
+            commands::agents::open_path,
             commands::agents::clear_agent,
             commands::agents::set_screen_control,
             commands::voice::whisper_ready,

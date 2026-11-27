@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
-import type { Agent, AgentConfig, AgentEnvelope, Personality } from '@/types/agent';
+import type { Agent, AgentConfig, AgentEnvelope, Decision, Personality } from '@/types/agent';
 import { nextId, reduceAgent } from './agentReducer';
 import { initialVoiceId } from './settingsStore';
 
@@ -12,6 +12,8 @@ type AgentsState = {
   applyEvent: (e: AgentEnvelope) => void;
   pushUser: (ids: string[], text: string) => void;
   clearPermission: (id: string) => void;
+  /** Guarda no chat como você respondeu a um pedido do agente. */
+  addDecision: (id: string, d: Decision) => void;
   setPersonality: (id: string, p: Personality | null) => void;
   setVoice: (id: string, patch: Partial<Agent['voice']>) => void;
   setConfig: (id: string, patch: Partial<Pick<AgentConfig, 'model' | 'effort' | 'screenControl'>>) => void;
@@ -86,6 +88,13 @@ export const useAgentsStore = create<AgentsState>((set) => ({
       const a = s.agents[id];
       if (!a) return s;
       return { agents: { ...s.agents, [id]: { ...a, permission: null } } };
+    }),
+
+  addDecision: (id, d) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      return { agents: { ...s.agents, [id]: { ...a, items: [...a.items, { kind: 'decision', id: nextId('d'), at: Date.now(), ...d }] } } };
     }),
 
   setPersonality: (id, personality) =>

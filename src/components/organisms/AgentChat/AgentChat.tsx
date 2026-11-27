@@ -8,7 +8,6 @@ import { Markdown } from '@/components/molecules/Markdown';
 import { TrafficLights } from '@/components/molecules/TrafficLights';
 import { Bot } from '@/components/organisms/Bot';
 import { ChatComposer } from '@/components/organisms/ChatComposer';
-import { PermissionPrompt } from '@/components/organisms/PermissionPrompt';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { stopSpeech } from '@/services/speaker';
 import { voiceKeyReady } from '@/services/voice';
@@ -17,37 +16,70 @@ import { useSpeechStore } from '@/stores/speechStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { Agent, ChatItem } from '@/types/agent';
 import { clock, dayLabel, statusText, statusTone } from '@/utils/chat';
+import { fileBaseName, splitAttachments } from '@/utils/attachments';
 import { folderName, isBusy, summarizeTool, toolName } from '@/utils/labels';
 import { contextColor, toPct } from '@/utils/usage';
 import { liveDisplay } from '@/utils/voiceStyle';
 import { AgentMenu } from './AgentMenu';
+import {
+  DecisionRow,
+  DiffCard,
+  EDIT_TOOLS,
+  ErrorCard,
+  FilesCard,
+  generatedFiles,
+  HIDDEN_TOOLS,
+  MessageActions,
+  PermissionCard,
+  PlanApprovalCard,
+  PlanCard,
+  QuestionCard,
+  type GeneratedFile,
+} from './Interactions';
 import styles from './AgentChat.module.css';
 
 type ToolItem = Extract<ChatItem, { kind: 'tool' }>;
+type DecisionItem = Extract<ChatItem, { kind: 'decision' }>;
 
 type Block =
   | { t: 'text'; key: string; text: string }
   | { t: 'steps'; key: string; tools: ToolItem[] }
+  | { t: 'plan'; key: string; tool: ToolItem }
+  | { t: 'diff'; key: string; tool: ToolItem }
+  | { t: 'decision'; key: string; item: DecisionItem }
+  | { t: 'files'; key: string; files: GeneratedFile[] }
   | { t: 'permission'; key: string }
   | { t: 'live'; key: string; text: string };
 
+type AgentRow = { t: 'agent'; key: string; at?: number; blocks: Block[]; tools: ToolItem[] };
 type Row =
   | { t: 'day'; key: string; label: string }
   | { t: 'new'; key: string }
-  | { t: 'user'; key: string; text: string; at?: number; read: boolean }
+  | { t: 'user'; key: string; text: string; files: string[]; at?: number; read: boolean }
   | { t: 'notice'; key: string; text: string }
   | { t: 'error'; key: string; text: string }
-  | { t: 'agent'; key: string; at?: number; blocks: Block[] }
+  | AgentRow
   | { t: 'typing'; key: string };
 
-/** Agrupa os itens do chat como num mensageiro: respostas seguidas viram um bloco só. */
+/** Agrupa os itens do chat como num mensageiro: respostas seguidas viram um bloco só, e cada interação vira seu cartão. */
 function buildRows(agent: Agent, newFrom: number | null): Row[] {
   const rows: Row[] = [];
   const items = agent.items;
   const hasNew = newFrom !== null && newFrom > 0 && items.slice(newFrom).some((it) => it.kind === 'assistant');
   let lastDay = '';
-  let group: Extract<Row, { t: 'agent' }> | null = null;
+  let group: AgentRow | null = null;
   const busy = isBusy(agent.status);
+  // Só o plano mais recente aparece (cada atualização do TodoWrite substitui a anterior).
+  let lastPlan = '';
+  for (const it of items) if (it.kind === 'tool' && it.name === 'TodoWrite') lastPlan = it.id;
+
+  const agentGroup = (it: ChatItem): AgentRow => {
+    if (!group) {
+      group = { t: 'agent', key: `g-${it.id}`, at: it.at, blocks: [], tools: [] };
+      rows.push(group);
+    }
+    return group;
+  };
 
   items.forEach((it, i) => {
     if (it.at) {
@@ -65,7 +97,8 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
     switch (it.kind) {
       case 'user': {
         const answered = busy || items.slice(i + 1).some((x) => x.kind !== 'user');
-        rows.push({ t: 'user', key: it.id, text: it.text, at: it.at, read: answered });
+        const { text, files } = splitAttachments(it.text);
+        rows.push({ t: 'user', key: it.id, text, files, at: it.at, read: answered });
         group = null;
         break;
       }
@@ -77,15 +110,23 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
         rows.push({ t: 'error', key: it.id, text: it.text });
         group = null;
         break;
+      case 'decision':
+        agentGroup(it).blocks.push({ t: 'decision', key: it.id, item: it });
+        break;
       case 'assistant':
+        agentGroup(it).blocks.push({ t: 'text', key: it.id, text: it.text });
+        break;
       case 'tool': {
-        if (!group) {
-          group = { t: 'agent', key: `g-${it.id}`, at: it.at, blocks: [] };
-          rows.push(group);
-        }
-        const g: Extract<Row, { t: 'agent' }> = group;
-        if (it.kind === 'assistant') g.blocks.push({ t: 'text', key: it.id, text: it.text });
-        else {
+        const g = agentGroup(it);
+        g.tools.push(it);
+        if (it.name === 'TodoWrite') {
+          if (it.id === lastPlan) g.blocks.push({ t: 'plan', key: it.id, tool: it });
+        } else if (EDIT_TOOLS.has(it.name) && !(it.name === 'Write' && it.result !== undefined && !it.isError)) {
+          // Arquivo novo já gravado vai para "Arquivos gerados". O pedido pendente desta mesma edição
+          // aparece no cartão pendente (com Aplicar/Rejeitar), então não repete aqui.
+          if (!(agent.permission && it.result === undefined && agent.permission.toolName === it.name && agent.permission.input.file_path === it.input.file_path))
+            g.blocks.push({ t: 'diff', key: it.id, tool: it });
+        } else if (!HIDDEN_TOOLS.has(it.name) && it.name !== 'Write') {
           const prev = g.blocks[g.blocks.length - 1];
           if (prev?.t === 'steps') prev.tools.push(it);
           else g.blocks.push({ t: 'steps', key: it.id, tools: [it] });
@@ -95,11 +136,19 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
     }
   });
 
+  // Arquivos que o agente criou em cada bloco de respostas (quando ele já terminou aquele bloco).
+  const agentRows = rows.filter((r): r is AgentRow => r.t === 'agent');
+  agentRows.forEach((r, i) => {
+    const finished = i < agentRows.length - 1 || !busy;
+    const files = finished ? generatedFiles(r.tools) : [];
+    if (files.length) r.blocks.push({ t: 'files', key: `f-${r.key}`, files });
+  });
+
   const live = liveDisplay(agent.streaming);
-  const tail = (): Extract<Row, { t: 'agent' }> => {
+  const tail = (): AgentRow => {
     const last = rows[rows.length - 1];
     if (last?.t === 'agent') return last;
-    const g: Extract<Row, { t: 'agent' }> = { t: 'agent', key: 'g-tail', at: Date.now(), blocks: [] };
+    const g: AgentRow = { t: 'agent', key: 'g-tail', at: Date.now(), blocks: [], tools: [] };
     rows.push(g);
     return g;
   };
@@ -107,6 +156,15 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
   if (live) tail().blocks.push({ t: 'live', key: 'live', text: live });
   else if ((agent.status === 'thinking' || agent.status === 'runningTool') && !agent.permission) rows.push({ t: 'typing', key: 'typing' });
   return rows;
+}
+
+/** Última mensagem que você mandou (para "Tentar de novo" e "Gerar de novo"). */
+function lastUserText(agent: Agent): string {
+  for (let i = agent.items.length - 1; i >= 0; i--) {
+    const it = agent.items[i];
+    if (it.kind === 'user') return it.text;
+  }
+  return '';
 }
 
 function ContextRing({ pct }: { pct: number }) {
@@ -205,6 +263,10 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
   }, [id, count, agent?.permission, agent?.status, agent?.streaming.length]);
 
   const rows = useMemo(() => (agent ? buildRows(agent, newFrom) : []), [agent, newFrom]);
+  const lastAgentKey = useMemo(() => {
+    const last = rows[rows.length - 1];
+    return last?.t === 'agent' ? last.key : null;
+  }, [rows]);
 
   if (!agent) return null;
   const { config, status } = agent;
@@ -214,6 +276,21 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
   const engine = config.engine ?? 'claude';
 
   const avatar = (size: number) => <Bot color={config.color} accessory={config.accessory} size={size} round label="" />;
+  const canResend = agent.alive && !busy && !agent.permission && !!lastUserText(agent);
+  const resend = () => {
+    const text = lastUserText(agent);
+    if (text && canResend) void sendTo([id], text);
+  };
+
+  /** Cartão do pedido pendente, conforme o tipo: pergunta, plano, edição de arquivo ou permissão. */
+  const pendingCard = () => {
+    const p = agent.permission;
+    if (!p) return null;
+    if (p.toolName === 'AskUserQuestion') return <QuestionCard agentId={id} permission={p} />;
+    if (p.toolName === 'ExitPlanMode') return <PlanApprovalCard agentId={id} permission={p} />;
+    if (EDIT_TOOLS.has(p.toolName)) return <DiffCard tool={p.toolName} input={p.input} project={config.projectPath} pending={{ agentId: id, permission: p }} />;
+    return <PermissionCard agentId={id} name={config.name} permission={p} project={config.projectPath} />;
+  };
 
   return (
     <main className={styles.main} data-hue={config.color}>
@@ -260,6 +337,11 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
           </div>
         </div>
         <div className={styles.actions}>
+          {agent.permission && (
+            <span role="status" className={styles.pendingBadge}>
+              <Icon name="bell" size={14} strokeWidth={2.2} />1 pendência
+            </span>
+          )}
           <button
             type="button"
             className={styles.pillBtn}
@@ -319,18 +401,33 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
                 );
               case 'error':
                 return (
-                  <div key={r.key} className={`${styles.error} selectable`} role="alert">
-                    <Icon name="alert" size={16} />
-                    <span>{r.text}</span>
+                  <div key={r.key} className={styles.errorRow}>
+                    <div className={styles.agentAvatar}>{avatar(36)}</div>
+                    <div className={styles.agentBody}>
+                      <ErrorCard text={r.text} canRetry={canResend} onRetry={resend} />
+                    </div>
                   </div>
                 );
               case 'user':
                 return (
                   <div key={r.key} className={styles.userWrap}>
-                    <div className={styles.userLine}>
-                      <CopyButton text={r.text} className={styles.copy} />
-                      <div className={`${styles.user} selectable`}>{r.text}</div>
-                    </div>
+                    {r.files.map((f) => (
+                      <div key={f} className={styles.attach} title={f}>
+                        <span className={styles.attachTile} aria-hidden="true">
+                          <Icon name="file" size={18} strokeWidth={1.9} />
+                        </span>
+                        <div className={styles.attachText}>
+                          <div className={styles.attachName}>{fileBaseName(f)}</div>
+                          <div className={styles.attachPath}>{f.replace(/[\\/][^\\/]+$/, '')}</div>
+                        </div>
+                      </div>
+                    ))}
+                    {r.text && (
+                      <div className={styles.userLine}>
+                        <CopyButton text={r.text} className={styles.copy} />
+                        <div className={`${styles.user} selectable`}>{r.text}</div>
+                      </div>
+                    )}
                     <div className={styles.meta}>
                       {r.at ? `${clock(r.at)} · ` : ''}
                       {r.read ? 'Lida' : 'Enviada'}
@@ -383,14 +480,25 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
                             );
                           case 'steps':
                             return <Steps key={b.key} tools={b.tools} />;
+                          case 'plan':
+                            return <PlanCard key={b.key} input={b.tool.input} />;
+                          case 'diff':
+                            return <DiffCard key={b.key} tool={b.tool.name} input={b.tool.input} project={config.projectPath} result={b.tool.result} isError={b.tool.isError} />;
+                          case 'decision':
+                            return <DecisionRow key={b.key} d={b.item} />;
+                          case 'files':
+                            return <FilesCard key={b.key} files={b.files} project={config.projectPath} />;
                           case 'permission':
-                            return agent.permission ? (
-                              <div key={b.key} className={styles.permission}>
-                                <PermissionPrompt agentId={id} permission={agent.permission} />
-                              </div>
-                            ) : null;
+                            return <div key={b.key}>{pendingCard()}</div>;
                         }
                       })}
+                      {r.key === lastAgentKey && !busy && !agent.permission && (
+                        <MessageActions
+                          text={r.blocks.flatMap((b) => (b.t === 'text' ? [b.text] : [])).join('\n\n')}
+                          canRetry={canResend}
+                          onRetry={resend}
+                        />
+                      )}
                     </div>
                   </div>
                 );

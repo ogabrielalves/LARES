@@ -1,8 +1,0 @@
-.wrap { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.question { display: flex; flex-direction: column; gap: 8px; }
-.q { font-size: 15px; line-height: 1.45; }
-.options { display: flex; gap: 8px; flex-wrap: wrap; }
-.picked { background: var(--prim-bg); color: var(--prim-fg); border-color: var(--prim-bg); }
-.path { font: 12.5px var(--font-mono); background: var(--chip); border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px; overflow-wrap: anywhere; user-select: text; }
-.plan { max-height: 320px; overflow: auto; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
-.planCompact { max-height: 120px; overflow: auto; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); font-size: 13px; }

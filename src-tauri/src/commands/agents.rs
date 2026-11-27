@@ -57,10 +57,32 @@ pub async fn respond_permission(
     id: String,
     request_id: String,
     allow: bool,
+    always: Option<bool>,
     updated_input: Option<Value>,
     message: Option<String>,
 ) -> AppResult<()> {
-    manager.send(&id, Cmd::Respond { request_id, allow, updated_input, message }).await
+    manager.send(&id, Cmd::Respond { request_id, allow, always: always.unwrap_or(false), updated_input, message }).await
+}
+
+/// Abre um arquivo no programa padrão, ou (`reveal`) a pasta onde ele está. Só caminhos que existem.
+#[tauri::command]
+pub fn open_path(path: String, reveal: Option<bool>) -> AppResult<()> {
+    let p = std::path::Path::new(&path);
+    if !p.is_absolute() || !p.exists() {
+        return Err(crate::error::AppError::InvalidFolder(path));
+    }
+    let target = if reveal.unwrap_or(false) && p.is_file() { p.parent().unwrap_or(p) } else { p };
+    #[cfg(windows)]
+    let mut cmd = {
+        use std::os::windows::process::CommandExt;
+        let mut c = std::process::Command::new("explorer");
+        c.creation_flags(0x0800_0000);
+        c
+    };
+    #[cfg(not(windows))]
+    let mut cmd = std::process::Command::new("xdg-open");
+    cmd.arg(target);
+    cmd.spawn().map(|_| ()).map_err(|e| crate::error::AppError::SpawnFailed(e.to_string()))
 }
 
 #[tauri::command]

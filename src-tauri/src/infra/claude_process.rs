@@ -31,6 +31,8 @@ pub enum Cmd {
     Respond {
         request_id: String,
         allow: bool,
+        /// "Sempre permitir neste projeto": devolve as regras sugeridas pelo Claude Code.
+        always: bool,
         updated_input: Option<Value>,
         message: Option<String>,
     },
@@ -225,7 +227,8 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
     }
 
     let mut lines = BufReader::new(stdout).lines();
-    let mut pending: HashMap<String, Value> = HashMap::new();
+    // Pedido pendente -> (entrada original, regras sugeridas para "sempre permitir").
+    let mut pending: HashMap<String, (Value, Option<Value>)> = HashMap::new();
     let mut shutdown_requested = false;
     let mut personality: Option<String> = None;
     let mut persona_dirty = false;
@@ -320,10 +323,14 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                     });
                     write_json(&mut stdin, &req).await;
                 }
-                Some(Cmd::Respond { request_id, allow, updated_input, message }) => {
-                    let original = pending.remove(&request_id).unwrap_or(Value::Null);
+                Some(Cmd::Respond { request_id, allow, always, updated_input, message }) => {
+                    let (original, suggestions) = pending.remove(&request_id).unwrap_or((Value::Null, None));
                     let body = if allow {
-                        json!({ "behavior": "allow", "updatedInput": updated_input.unwrap_or(original) })
+                        let mut b = json!({ "behavior": "allow", "updatedInput": updated_input.unwrap_or(original) });
+                        if let (true, Some(rules)) = (always, suggestions) {
+                            b["updatedPermissions"] = rules;
+                        }
+                        b
                     } else {
                         json!({ "behavior": "deny", "message": message.unwrap_or_else(|| "Negado pelo usuário".into()) })
                     };
@@ -334,7 +341,7 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
             line = lines.next_line() => match line {
                 Ok(Some(l)) => {
                     for ev in stream_parser::parse_line(&l) {
-                        if let AgentEvent::Permission { request_id, tool_name, input, .. } = &ev {
+                        if let AgentEvent::Permission { request_id, tool_name, input, suggestions, .. } = &ev {
                             // Modo "Só leitura": nega qualquer ferramenta que altere algo.
                             if cfg.permission_mode == PermissionMode::ReadOnly {
                                 let body = if READ_ONLY_TOOLS.contains(&tool_name.as_str())
@@ -347,7 +354,7 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                                 write_json(&mut stdin, &permission_response(request_id, body)).await;
                                 continue;
                             }
-                            pending.insert(request_id.clone(), input.clone());
+                            pending.insert(request_id.clone(), (input.clone(), suggestions.clone()));
                         }
                         let waiting = matches!(ev, AgentEvent::Permission { .. });
                         // Fim da tarefa (concluída, pausada ou com erro): some o cursor e a marcação azul.

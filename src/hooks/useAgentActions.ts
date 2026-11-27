@@ -5,7 +5,7 @@ import { useAgentsStore } from '@/stores/agentsStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { metaOf, useUsageStore } from '@/stores/usageStore';
 import { useUiStore } from '@/stores/uiStore';
-import type { AgentConfig, Personality, ToolInput } from '@/types/agent';
+import type { AgentConfig, Decision, Personality, ToolInput } from '@/types/agent';
 import { isBusy } from '@/utils/labels';
 import { VOICE_RULES, VOICE_RULES_LIVE } from '@/utils/voiceStyle';
 
@@ -68,8 +68,15 @@ export function useAgentActions() {
   }, []);
 
   const respond = useCallback(
-    async (id: string, requestId: string, allow: boolean, opts?: { updatedInput?: ToolInput; message?: string }) => {
-      useAgentsStore.getState().clearPermission(id);
+    async (
+      id: string,
+      requestId: string,
+      allow: boolean,
+      opts?: { updatedInput?: ToolInput; message?: string; always?: boolean; decision?: Decision },
+    ) => {
+      const { clearPermission, addDecision } = useAgentsStore.getState();
+      clearPermission(id);
+      if (opts?.decision) addDecision(id, opts.decision);
       try {
         await api.respondPermission({ id, requestId, allow, ...opts });
       } catch {

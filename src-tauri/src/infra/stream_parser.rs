@@ -206,6 +206,7 @@ fn parse_control_request(v: &Value) -> Vec<AgentEvent> {
         tool_name: req["tool_name"].as_str().unwrap_or("").to_string(),
         input: req["input"].clone(),
         description: req["description"].as_str().map(str::to_string),
+        suggestions: req["permission_suggestions"].as_array().filter(|a| !a.is_empty()).map(|a| Value::Array(a.clone())),
     }]
 }
 

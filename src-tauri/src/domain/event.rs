@@ -22,6 +22,8 @@ pub enum AgentEvent {
         tool_name: String,
         input: Value,
         description: Option<String>,
+        /// Regras que o Claude Code sugere para "sempre permitir" (vão de volta em `updatedPermissions`).
+        suggestions: Option<Value>,
     },
     TurnDone { ok: bool, text: String },
     Error { message: String },

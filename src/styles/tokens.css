@@ -56,6 +56,12 @@
   --grid: #e9ebf0;
   --series-1: #2fa3c4; --series-2: #a77be6; --series-3: #d3487e; --series-4: #e5784c;
   --series-5: #3e9e4f; --series-6: #c99a12; --series-7: #3a73d9; --series-8: #8a8f98;
+  /* Interações no chat (permissão, escolha, erro, arquivos) */
+  --i-warn-bg: #fff6dd; --i-warn-bd: #ebc96a; --i-warn-fg: #7a4a00;
+  --i-ok-bg: #e6f5ea; --i-ok-fg: #1e6b3a;
+  --i-err-bg: #fdecee; --i-err-bd: #f0b3bb; --i-err-fg: #b42335;
+  --tile-green-bg: #ddf3e4; --tile-green-fg: #1f7a45;
+  --tile-violet-bg: #eadffb; --tile-violet-fg: #53308f;
   color-scheme: light;
 }
 
@@ -112,6 +118,11 @@
   --grid: #2a2a2a;
   --series-1: #5cc4de; --series-2: #c7a4ef; --series-3: #e0568c; --series-4: #ee8a5e;
   --series-5: #7bd88f; --series-6: #f0c75e; --series-7: #74b9ff; --series-8: #a6a4ac;
+  --i-warn-bg: #2a2210; --i-warn-bd: #6b5420; --i-warn-fg: #ffcf70;
+  --i-ok-bg: #142a1b; --i-ok-fg: #9be3a6;
+  --i-err-bg: #2a1518; --i-err-bd: #5a2a30; --i-err-fg: #ff8a98;
+  --tile-green-bg: #1f3a2b; --tile-green-fg: #3ed17a;
+  --tile-violet-bg: #2e2547; --tile-violet-fg: #cdb8ff;
   color-scheme: dark;
 }
 

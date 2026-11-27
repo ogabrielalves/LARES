@@ -55,6 +55,8 @@ export type AgentEvent =
       toolName: string;
       input: ToolInput;
       description: string | null;
+      /** Regras sugeridas pelo Claude Code para "sempre permitir" (só existem quando dá para lembrar). */
+      suggestions: unknown[] | null;
     }
   | { type: 'turnDone'; ok: boolean; text: string }
   | { type: 'error'; message: string }
@@ -99,6 +101,7 @@ export type ChatItem = (
     }
   | { kind: 'error'; id: string; text: string }
   | { kind: 'notice'; id: string; text: string }
+  | ({ kind: 'decision'; id: string } & Decision)
 ) & { at?: number };
 
 export type PendingPermission = {
@@ -106,7 +109,12 @@ export type PendingPermission = {
   toolName: string;
   input: ToolInput;
   description: string | null;
+  /** Dá para "sempre permitir neste projeto". */
+  canRemember: boolean;
 };
+
+/** Como você respondeu a um pedido do agente (fica no histórico da conversa). */
+export type Decision = { tone: 'allow' | 'deny' | 'answer'; title: string; note?: string };
 
 export type Agent = {
   id: string;

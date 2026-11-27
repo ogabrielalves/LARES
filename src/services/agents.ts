@@ -25,6 +25,7 @@ export const respondPermission = (args: {
   id: string;
   requestId: string;
   allow: boolean;
+  always?: boolean;
   updatedInput?: ToolInput;
   message?: string;
 }) =>
@@ -32,6 +33,7 @@ export const respondPermission = (args: {
     id: args.id,
     requestId: args.requestId,
     allow: args.allow,
+    always: args.always ?? false,
     updatedInput: args.updatedInput ?? null,
     message: args.message ?? null,
   });
@@ -47,6 +49,8 @@ export const compactAgent = (id: string) => invoke<void>('compact_agent', { id }
 export const contextReport = (id: string) => invoke<void>('context_report', { id });
 /** Texto do `/usage` do Claude Code (cota da assinatura), sem precisar de agente. Local e sem custo. */
 export const claudeUsage = () => invoke<string>('claude_usage');
+/** Abre um arquivo no programa padrão, ou a pasta dele (`reveal`). */
+export const openPath = (path: string, reveal = false) => invoke<void>('open_path', { path, reveal });
 
 export const deleteAgent = (id: string) => invoke<void>('delete_agent', { id });
 

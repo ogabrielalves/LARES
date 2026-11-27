@@ -68,6 +68,7 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
           toolName: event.toolName,
           input: event.input,
           description: event.description,
+          canRemember: Array.isArray(event.suggestions) && event.suggestions.length > 0,
         },
       };
 
