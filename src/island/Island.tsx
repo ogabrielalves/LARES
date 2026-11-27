@@ -18,7 +18,7 @@ import styles from './Island.module.css';
 /** Margem transparente em volta da pílula (para a sombra não ser cortada). */
 const PAD = 16;
 /** Duração da animação de abrir/fechar (igual ao CSS). */
-const ANIM_MS = 460;
+const ANIM_MS = 560;
 
 type Size = { w: number; h: number };
 
@@ -189,7 +189,7 @@ export function Island() {
         ))}
       </span>
       <span className={styles.sumText}>{summaryText(agents)}</span>
-      <Icon name="chevron" size={16} style={{ flex: 'none', transform: open ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform 0.25s' }} />
+      <Icon name="chevron" size={16} style={{ flex: 'none', transform: open ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)' }} />
     </div>
   );
 

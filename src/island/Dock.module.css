@@ -15,9 +15,9 @@
   border: 1px solid var(--ov-border);
   border-radius: 32px;
   box-shadow: 0 10px 26px -10px var(--ov-shadow);
-  animation: 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) both dockIn;
+  animation: 0.55s cubic-bezier(0.22, 1, 0.36, 1) both dockIn;
 }
-@keyframes dockIn { from { transform: translateX(90px); } to { transform: none; } }
+@keyframes dockIn { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 .item {
   all: unset;
@@ -27,10 +27,10 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  transition: box-shadow 0.15s, transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
-  animation: 0.4s cubic-bezier(0.3, 1.3, 0.5, 1) both dockPop;
+  transition: box-shadow 0.3s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: 0.5s cubic-bezier(0.22, 1, 0.36, 1) both dockPop;
 }
-@keyframes dockPop { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes dockPop { from { transform: scale(0.9); opacity: 0; } to { transform: none; opacity: 1; } }
 .item img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 .item:hover,
 .item.itemOn,
@@ -38,7 +38,7 @@
 .add:hover,
 .add.itemOn,
 .add:focus-visible { box-shadow: 0 0 0 3px rgba(127, 127, 127, 0.35); outline: none; }
-.item.waiting { animation: 0.4s both dockPop, 1.4s ease-in-out 0.4s infinite dockRing; }
+.item.waiting { animation: 0.5s both dockPop, 1.4s ease-in-out 0.4s infinite dockRing; }
 @keyframes dockRing { 50% { box-shadow: 0 0 0 4px var(--ov-waiting-soft); } }
 
 /* bolinha de status no canto do avatar */
@@ -71,19 +71,21 @@
   place-items: center;
   background: var(--ov-chip);
   color: var(--ov-fg);
-  transition: box-shadow 0.15s;
+  transition: box-shadow 0.3s ease;
 }
 
 /* cartão escuro que aparece à esquerda, na altura do agente */
 .card {
   position: absolute;
   opacity: 0;
-  transform: translateX(10px) scale(0.97);
+  transform: translateX(6px);
+  filter: blur(2px);
   transform-origin: right center;
   pointer-events: none;
-  transition: opacity 0.15s ease, transform 0.18s ease, top 0.22s cubic-bezier(0.3, 1.2, 0.5, 1);
+  /* Esmaece devagar ao sair e desliza de leve; entre agentes, só escorrega até a altura nova. */
+  transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease, top 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.cardOn { opacity: 1; transform: none; pointer-events: auto; }
+.cardOn { opacity: 1; transform: none; filter: none; pointer-events: auto; transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), filter 0.4s ease, top 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
 .cardBox {
   width: 300px;
   box-sizing: border-box;

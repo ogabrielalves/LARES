@@ -25,7 +25,8 @@ const PAD = 18;
 const CARD_MIN_H = 180;
 /** "Agente" em que o mouse está quando é o botão de novo agente. */
 const NEW = '__novo__';
-const SETTLE_MS = 220;
+/** A janela só encolhe depois que o cartão terminou de esmaecer. */
+const SETTLE_MS = 380;
 
 /** Dock de agentes flutuando na borda direita da tela (referência V2). */
 export function Dock() {
