@@ -30,6 +30,7 @@ pub fn run() {
             commands::agents::set_personality,
             commands::agents::configure_agent,
             commands::agents::compact_agent,
+            commands::agents::context_report,
             commands::agents::clear_agent,
             commands::agents::set_screen_control,
             commands::voice::whisper_ready,

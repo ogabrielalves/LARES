@@ -44,6 +44,7 @@ export const clearAgent = (id: string) => invoke<void>('clear_agent', { id });
 /** Liga ou desliga "Liberar controle da máquina" (vale na hora). */
 export const setScreenControl = (id: string, enabled: boolean) => invoke<void>('set_screen_control', { id, enabled });
 export const compactAgent = (id: string) => invoke<void>('compact_agent', { id });
+export const contextReport = (id: string) => invoke<void>('context_report', { id });
 
 export const deleteAgent = (id: string) => invoke<void>('delete_agent', { id });
 

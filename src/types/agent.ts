@@ -62,6 +62,7 @@ export type AgentEvent =
   | { type: 'textDelta'; text: string }
   | { type: 'context'; used: number }
   | { type: 'cleared' }
+  | { type: 'contextReport'; text: string }
   | { type: 'compacted'; preTokens: number; postTokens: number }
   | { type: 'turnUsage'; tokens: number; contextWindow: number | null; costUsd: number | null }
   | { type: 'rateLimits'; fiveHour: QuotaWindow | null; sevenDay: QuotaWindow | null };
@@ -122,6 +123,10 @@ export type Agent = {
   streaming: string;
   /** Compactando a conversa agora. */
   compacting: boolean;
+  /** Último detalhamento do contexto (`/context`, em markdown) e quando chegou. */
+  contextReport: { text: string; at: number } | null;
+  /** Esperando a resposta do `/context`. */
+  contextLoading: boolean;
   /** Claude agendou repetição (/loop) e segue trabalhando. */
   looping: boolean;
   alive: boolean;

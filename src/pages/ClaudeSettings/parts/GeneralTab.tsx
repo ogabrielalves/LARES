@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Icon } from '@/components/atoms/Icon';
-import { useAgentActions } from '@/hooks/useAgentActions';
 import { deepseekBalance, formatBalance } from '@/services/deepseek';
 import type { Agent } from '@/types/agent';
 import { fileBaseName } from '@/utils/attachments';
-import { folderName, isBusy } from '@/utils/labels';
-import { contextColor, formatTokens, toPct } from '@/utils/usage';
+import { folderName } from '@/utils/labels';
+import { ContextCard } from './ContextCard';
 import styles from '../ClaudeSettingsPage.module.css';
 
 const EDIT_TOOLS = new Set(['Write', 'Edit', 'NotebookEdit']);
@@ -50,16 +48,13 @@ type GeneralTabProps = {
   modelLabel: string;
 };
 
-/** Aba Geral: detalhes e contexto do agente. */
+/** Aba Geral: detalhes do agente e o contexto detalhado. */
 export function GeneralTab({ agent, modelLabel }: GeneralTabProps) {
-  const { id, config } = agent;
-  const { compact } = useAgentActions();
+  const { config } = agent;
   const isDs = config.engine === 'deepseek';
   const balance = useDeepseekBalance(isDs, config.model, agent.totalTokens);
 
   const files = touchedFiles(agent);
-  const pct = toPct(agent.contextUsed / agent.contextWindow);
-  const canCompact = agent.alive && !isBusy(agent.status) && !agent.compacting && agent.contextUsed > 0;
 
   const rows: { k: string; v: string; mono?: boolean; danger?: boolean }[] = [
     { k: 'Programa', v: isDs ? 'DeepSeek' : 'Claude Code' },
@@ -72,6 +67,8 @@ export function GeneralTab({ agent, modelLabel }: GeneralTabProps) {
 
   return (
     <div className={`${styles.panel} ${styles.panelGeneral}`}>
+      <ContextCard agent={agent} />
+
       <section className={styles.group}>
         <h3 className={styles.groupTitle}>Detalhes</h3>
         <dl className={styles.info}>
@@ -86,24 +83,6 @@ export function GeneralTab({ agent, modelLabel }: GeneralTabProps) {
         </dl>
       </section>
 
-      <section className={styles.ctxCard} aria-label="Contexto">
-        <div className={styles.ctxHead}>
-          <span className={styles.groupTitle}>Contexto</span>
-          <span className={styles.ctxPct}>{pct}%</span>
-        </div>
-        <div role="progressbar" aria-label="Contexto usado" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className={styles.ctxBar}>
-          <div style={{ width: `${pct}%`, background: contextColor(pct) }} />
-        </div>
-        <div className={styles.ctxFoot}>
-          <span>
-            {formatTokens(agent.contextUsed)} de {formatTokens(agent.contextWindow)} tokens · {formatTokens(Math.max(0, agent.contextWindow - agent.contextUsed))} livres
-          </span>
-          <button type="button" className={styles.ctxBtn} disabled={!canCompact} onClick={() => void compact(id)}>
-            {agent.compacting ? <span className={styles.spin} aria-hidden="true" /> : <Icon name="compress" size={15} />}
-            {agent.compacting ? 'Compactando…' : 'Compactar contexto'}
-          </button>
-        </div>
-      </section>
 
     </div>
   );

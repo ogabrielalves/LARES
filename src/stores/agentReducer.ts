@@ -1,4 +1,5 @@
 import type { Agent, AgentEvent, ChatItem } from '@/types/agent';
+import { parseContextReport } from '@/utils/contextReport';
 import { formatTokens } from '@/utils/usage';
 import { splitSpeech, withoutTags } from '@/utils/voiceStyle';
 
@@ -81,6 +82,13 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
         ],
       };
 
+    case 'contextReport':
+    {
+      // O relatório traz a janela real do modelo (ex.: 1M): o anel do cabeçalho passa a usar a mesma.
+      const total = parseContextReport(event.text)?.total ?? 0;
+      return { ...agent, contextReport: { text: event.text, at: Date.now() }, contextLoading: false, contextWindow: total > 0 ? total : agent.contextWindow };
+    }
+
     case 'cleared':
       return { ...agent, items: [], streaming: '', lastText: '', contextUsed: 0, tool: null, permission: null, looping: false };
 
@@ -91,6 +99,7 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
       return {
         ...agent,
         compacting: false,
+        contextLoading: false,
         streaming: '',
         items: [...agent.items, { kind: 'error', id: nextId('e'), text: event.message, at: Date.now() }],
       };
@@ -113,6 +122,6 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
       return agent;
 
     case 'exited':
-      return { ...agent, compacting: false, streaming: '', alive: false, tool: null, permission: null, looping: false };
+      return { ...agent, compacting: false, contextLoading: false, streaming: '', alive: false, tool: null, permission: null, looping: false };
   }
 }

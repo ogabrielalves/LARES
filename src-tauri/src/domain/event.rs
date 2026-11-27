@@ -36,6 +36,8 @@ pub enum AgentEvent {
     Compacted { pre_tokens: u64, post_tokens: u64 },
     /// A conversa foi zerada (`/clear`).
     Cleared,
+    /// Detalhamento do contexto (saída do `/context`, em markdown). Não vira mensagem no chat.
+    ContextReport { text: String },
     /// Cota da conta (valem para todos os Claudes).
     RateLimits { five_hour: Option<QuotaWindow>, seven_day: Option<QuotaWindow> },
 }

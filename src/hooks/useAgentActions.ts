@@ -5,6 +5,7 @@ import { useAgentsStore } from '@/stores/agentsStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { AgentConfig, Personality, ToolInput } from '@/types/agent';
+import { isBusy } from '@/utils/labels';
 import { VOICE_RULES, VOICE_RULES_LIVE } from '@/utils/voiceStyle';
 
 /** Ações que juntam backend + store. Os componentes usam só isto. */
@@ -116,5 +117,18 @@ export function useAgentActions() {
     }
   }, []);
 
-  return { sendTo, create, remove, pause, pauseAll, respond, applyPersonality, configure, compact, clear };
+  /** Pede o detalhamento do contexto (local, sem custo). Só com o agente parado, para não entrar na fila de uma tarefa. */
+  const refreshContext = useCallback(async (id: string) => {
+    const { agents, setContextLoading } = useAgentsStore.getState();
+    const a = agents[id];
+    if (!a?.alive || a.contextLoading || a.compacting || isBusy(a.status)) return;
+    setContextLoading(id, true);
+    try {
+      await api.contextReport(id);
+    } catch {
+      setContextLoading(id, false);
+    }
+  }, []);
+
+  return { refreshContext, sendTo, create, remove, pause, pauseAll, respond, applyPersonality, configure, compact, clear };
 }

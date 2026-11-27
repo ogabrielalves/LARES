@@ -54,7 +54,19 @@ fn parse_stream_event(v: &Value) -> Vec<AgentEvent> {
     vec![]
 }
 
+/// Comando local do Claude Code (ex.: `/context`): a resposta vem marcada e não é da IA.
+fn is_local_command(v: &Value, name: &str) -> bool {
+    v["local_command_run"]["command"] == name || v["local_command"] == name
+}
+
 fn parse_assistant(v: &Value) -> Vec<AgentEvent> {
+    if is_local_command(v, "context") {
+        let text = v["message"]["content"]
+            .as_array()
+            .map(|c| c.iter().filter_map(|b| b["text"].as_str()).collect::<Vec<_>>().join("\n"))
+            .unwrap_or_default();
+        return vec![AgentEvent::ContextReport { text }];
+    }
     let Some(content) = v["message"]["content"].as_array() else {
         return vec![];
     };
@@ -131,6 +143,10 @@ fn parse_user(v: &Value) -> Vec<AgentEvent> {
 }
 
 fn parse_result(v: &Value) -> Vec<AgentEvent> {
+    // O fim do `/context` não é um turno: nada de "terminou", voz ou notificação.
+    if is_local_command(v, "context") {
+        return vec![];
+    }
     let subtype = v["subtype"].as_str().unwrap_or("");
     let is_error = v["is_error"].as_bool().unwrap_or(false);
     // Interrompido pelo usuário ("Pausar"): o agente continua vivo.
@@ -266,6 +282,14 @@ mod tests {
     fn parses_compaction() {
         let ev = parse_line(r#"{"type":"system","subtype":"compact_boundary","compact_metadata":{"trigger":"manual","pre_tokens":25398,"post_tokens":6330}}"#);
         assert!(matches!(&ev[0], AgentEvent::Compacted { pre_tokens: 25398, post_tokens: 6330 }));
+    }
+
+    #[test]
+    fn context_report_is_not_a_chat_turn() {
+        let ev = parse_line(r##"{"type":"assistant","local_command_run":{"command":"context","args":""},"message":{"content":[{"type":"text","text":"Context Usage"}]}}"##);
+        assert!(matches!(&ev[..], [AgentEvent::ContextReport { text }] if text == "Context Usage"));
+        let ev = parse_line(r##"{"type":"result","subtype":"success","local_command":"context","result":"Context Usage","usage":{}}"##);
+        assert!(ev.is_empty());
     }
 
     #[test]

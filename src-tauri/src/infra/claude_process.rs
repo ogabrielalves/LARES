@@ -42,6 +42,8 @@ pub enum Cmd {
     Compact,
     /// Zera a conversa (`/clear`).
     Clear,
+    /// Pede o detalhamento do contexto (`/context`, calculado localmente, sem custo).
+    ContextReport,
     /// Define (ou remove) a personalidade; vai junto com a próxima mensagem.
     SetPersonality(Option<String>),
     /// Liga ou desliga "Liberar controle da máquina" (vale na hora; o aviso vai com a próxima mensagem).
@@ -282,6 +284,10 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                     if write_json(&mut stdin, &msg).await {
                         out.status(AgentStatus::Thinking);
                     }
+                }
+                Some(Cmd::ContextReport) => {
+                    let msg = json!({"type":"user","message":{"role":"user","content":"/context"}});
+                    write_json(&mut stdin, &msg).await;
                 }
                 Some(Cmd::Clear) => {
                     let msg = json!({"type":"user","message":{"role":"user","content":"/clear"}});

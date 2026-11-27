@@ -16,6 +16,7 @@ type AgentsState = {
   setVoice: (id: string, patch: Partial<Agent['voice']>) => void;
   setConfig: (id: string, patch: Partial<Pick<AgentConfig, 'model' | 'effort' | 'screenControl'>>) => void;
   setCompacting: (id: string, compacting: boolean) => void;
+  setContextLoading: (id: string, loading: boolean) => void;
 };
 
 export const useAgentsStore = create<AgentsState>((set) => ({
@@ -42,6 +43,8 @@ export const useAgentsStore = create<AgentsState>((set) => ({
           voice: { enabled: false, voiceId: initialVoiceId() },
           streaming: '',
           compacting: false,
+          contextReport: null,
+          contextLoading: false,
           looping: false,
           alive: true,
           sessionId: null,
@@ -111,6 +114,13 @@ export const useAgentsStore = create<AgentsState>((set) => ({
       const a = s.agents[id];
       if (!a) return s;
       return { agents: { ...s.agents, [id]: { ...a, compacting } } };
+    }),
+
+  setContextLoading: (id, contextLoading) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      return { agents: { ...s.agents, [id]: { ...a, contextLoading } } };
     }),
 }));
 
