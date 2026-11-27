@@ -5,7 +5,6 @@ import { IconButton } from '@/components/atoms/IconButton';
 import { Icon } from '@/components/atoms/Icon';
 import { AgentCard } from '@/components/organisms/AgentCard';
 import { Bot } from '@/components/organisms/Bot';
-import { QuotaStrip } from '@/components/organisms/QuotaStrip';
 import { ScreenControlBanner } from '@/components/organisms/ScreenControlBanner';
 import { Composer } from '@/components/organisms/Composer';
 import { ThemeSwitch } from '@/components/molecules/ThemeSwitch';
@@ -19,7 +18,7 @@ import styles from './BoardPage.module.css';
 export function BoardPage() {
   const agents = useAgentList();
   const maxAgents = useAgentsStore((s) => s.maxAgents);
-  const { target, setTarget, openModal, openConversation } = useUiStore();
+  const { target, setTarget, openModal, openConversation, openUsage } = useUiStore();
   const { sendTo, pauseAll } = useAgentActions();
 
   const active = agents.filter((a) => a.alive).length;
@@ -47,6 +46,9 @@ export function BoardPage() {
       <Button onClick={() => void pauseAll()} disabled={!anyBusy} icon={<Icon name="pause" size={15} />}>
         Pausar todos
       </Button>
+      <IconButton label="Uso" size={38} bordered onClick={openUsage} style={{ borderRadius: 10 }}>
+        <Icon name="chart" size={18} />
+      </IconButton>
       <IconButton label="Configurações" size={38} bordered onClick={() => openModal({ name: 'settings' })} style={{ borderRadius: 10 }}>
         <Icon name="gear" size={18} />
       </IconButton>
@@ -64,7 +66,6 @@ export function BoardPage() {
 
   return (
     <WindowLayout headerLeft={header} headerRight={actions} scroll={false}>
-      <QuotaStrip />
       <ScreenControlBanner />
       <main className={styles.main}>
         {agents.length === 0 ? (

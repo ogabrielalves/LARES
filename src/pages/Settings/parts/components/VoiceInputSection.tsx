@@ -1,6 +1,6 @@
 import { Button } from '@/components/atoms/Button';
 import { Icon } from '@/components/atoms/Icon';
-import { openComponentLink, type EngineId, type ModelId, type Report } from '@/services/components';
+import { openComponentLink, type EngineId, type Report } from '@/services/components';
 import { useComponentsStore } from '@/stores/componentsStore';
 import { ENGINE_LABEL, MODEL_LABEL, MODEL_NOTE, formatBytes, formatSeconds, gpuPlan } from './logic';
 import { CopyCommand, InstallButton, JobStatus, RemoveMenu, Row, Section, Segmented } from './Parts';
@@ -15,7 +15,6 @@ export function VoiceInputSection({ report, onNotice }: Props) {
   const engine = (id: EngineId) => w.engines.find((e) => e.id === id)!;
   const cpu = engine('cpu');
   const installedEngines = w.engines.filter((e) => e.installed && e.works);
-  const installedModels = w.models.filter((m) => m.installed);
   const active = w.active;
   const plan = gpuPlan(report);
   const removed = (what: string) => (freed: number) => onNotice(`${what} removido · ${formatBytes(freed)} liberados`);
@@ -25,13 +24,14 @@ export function VoiceInputSection({ report, onNotice }: Props) {
     : cpu.installed
       ? `whisper.cpp ${w.version}`
       : 'Não instalado · usado para ditar pelo microfone';
+  const engineReady = installedEngines.length > 0;
 
   return (
     <Section title="Voz · ouvir você">
       <Row
-        mark={cpu.installed ? (cpu.works ? 'ok' : 'warn') : installedEngines.length ? 'ok' : 'opt'}
+        mark={cpu.installed ? (cpu.works ? 'ok' : 'warn') : installedEngines.length ? 'ok' : 'todo'}
         title="Motor de transcrição"
-        detail={cpu.installed && !cpu.works ? `O programa não abre (${cpu.error}).` : engineDetail}
+        detail={cpu.installed && !cpu.works ? `O programa não abre (${cpu.error}).` : engineReady && !active ? `Instalado · ${engineDetail}` : engineDetail}
         actions={
           <>
             {installedEngines.length > 1 && active && (
@@ -52,29 +52,24 @@ export function VoiceInputSection({ report, onNotice }: Props) {
 
       <GpuRows report={report} planText={plan.text} planMark={plan.mark} options={plan.options} onRemoved={removed} />
 
-      {w.models.map((m, index) => {
+      {w.models.map((m) => {
         const isActive = active?.model === m.id;
         const broken = m.installed && !m.intact;
-        const title = isActive || (!active && index === 0) ? 'Modelo' : 'Outros modelos';
         return (
           <Row
             key={m.id}
-            mark={broken ? 'warn' : m.installed ? 'ok' : undefined}
-            title={title}
+            mark={broken ? 'warn' : m.installed ? 'ok' : 'todo'}
+            title={`Modelo ${MODEL_LABEL[m.id]}`}
+            tag={isActive ? 'Em uso' : undefined}
             detail={
               broken
-                ? `${MODEL_LABEL[m.id]} · arquivo incompleto (${formatBytes(m.sizeBytes)} de ${formatBytes(m.expectedBytes)})`
-                : `${MODEL_LABEL[m.id]} · ${formatBytes(m.expectedBytes)} · ${MODEL_NOTE[m.id]}`
+                ? `Arquivo incompleto (${formatBytes(m.sizeBytes)} de ${formatBytes(m.expectedBytes)})`
+                : [m.installed ? 'Baixado' : null, formatBytes(m.expectedBytes), MODEL_NOTE[m.id]].filter(Boolean).join(' · ')
             }
             actions={
               <>
-                {isActive && installedModels.length > 1 && (
-                  <Segmented<ModelId>
-                    label="Modelo"
-                    value={m.id}
-                    options={installedModels.map((x) => ({ id: x.id, label: MODEL_LABEL[x.id] }))}
-                    onChange={(id) => void choose(active!.engine, id)}
-                  />
+                {m.installed && !broken && !isActive && active && (
+                  <Button size="sm" onClick={() => void choose(active.engine, m.id)}>Usar este</Button>
                 )}
                 {!m.installed && <InstallButton id={`model:${m.id}`} label="Baixar" />}
                 {broken && <InstallButton id={`model:${m.id}`} label="Corrigir" />}
@@ -108,89 +103,89 @@ function GpuRows({ report, planText, planMark, options, onRemoved }: GpuRowsProp
   const sdk = w.vulkanSdk;
   const vulkan = w.engines.find((e) => e.id === 'vulkan')!;
   const cuda = w.engines.find((e) => e.id === 'cuda')!;
+  const cpuReady = w.engines.some((e) => e.id === 'cpu' && e.installed && e.works);
   const both = options.length > 1;
+  const canBuild = sdk.installed && w.buildMissing.length === 0;
 
   return (
-    <Row mark={planMark} title="Aceleração por GPU" detail={planText}>
-      {options.includes('vulkan') && (
-        <>
-          {both && <div className={styles.step}><span className={styles.stepText}><strong>Vulkan (compila)</strong></span><span /></div>}
-          {vulkan.installed ? (
-            <div className={styles.step}>
-              <span className={styles.stepText}>
-                {vulkan.works ? <span className={styles.good}>✓ Motor Vulkan instalado</span> : <span className={styles.bad}>⚠ Motor Vulkan não abre ({vulkan.error})</span>}
-                {' · '}{formatBytes(vulkan.sizeBytes)}
-              </span>
-              <span className={styles.rowActions}>
+    <>
+      <Row mark={planMark} title="Aceleração por GPU" detail={planText} tag={planMark === 'rec' ? 'Recomendado' : undefined} />
+      {options.includes('vulkan') &&
+        (vulkan.installed ? (
+          <Row
+            sub
+            mark={vulkan.works ? 'ok' : 'warn'}
+            title={both ? 'Motor Vulkan' : 'Motor com GPU'}
+            detail={vulkan.works ? `Compilado · ${formatBytes(vulkan.sizeBytes)}` : `Não abre (${vulkan.error})`}
+            actions={
+              <>
                 {!vulkan.works && <InstallButton id="engine:vulkan" label="Corrigir" disabled={!sdk.installed} />}
                 <RemoveMenu id="engine:vulkan" bytesLabel={formatBytes(vulkan.sizeBytes)} onRemoved={onRemoved('Motor Vulkan')} />
-              </span>
-            </div>
-          ) : (
-            <>
-              <div className={styles.step}>
-                <span className={styles.stepText}>
-                  Precisa de: <strong>Vulkan SDK</strong>{' '}
-                  {sdk.installed ? (
-                    <span className={styles.good}>✓ {sdk.version ?? 'instalado'}</span>
-                  ) : (
-                    <span className={styles.bad}>✗ não instalado{linux ? '' : ` (~${formatBytes(w.vulkanSdkBytes)})`}</span>
-                  )}
-                </span>
-                <span className={styles.rowActions}>
+              </>
+            }
+          >
+            <JobStatus id="engine:vulkan" report={report} />
+          </Row>
+        ) : (
+          <>
+            <Row
+              sub
+              mark={sdk.installed ? 'ok' : 'todo'}
+              title="1 · Vulkan SDK"
+              detail={sdk.installed ? `Instalado${sdk.version ? ` · ${sdk.version}` : ''}` : `Não instalado${linux ? '' : ` · ~${formatBytes(w.vulkanSdkBytes)}`}`}
+              actions={
+                <>
                   {!sdk.installed && !linux && <InstallButton id="vulkanSdk" />}
-                  {!sdk.installed && linux && (
-                    <Button size="sm" variant="ghost" onClick={() => void openComponentLink('vulkan')}>Sobre</Button>
-                  )}
-                </span>
-              </div>
+                  {!sdk.installed && linux && <Button size="sm" onClick={() => void openComponentLink('vulkan')}>Sobre</Button>}
+                </>
+              }
+            >
               {!sdk.installed && linux && (
-                <div className={styles.step}>
+                <div className={styles.subExtra}>
                   <CopyCommand command={w.vulkanLinuxCommand} />
-                  <span />
                 </div>
               )}
               <JobStatus id="vulkanSdk" report={report} />
-              {w.buildMissing.length > 0 && (
-                <div className={styles.step}>
-                  <span className={styles.stepText}>
-                    Precisa de: <strong>{w.buildMissing.join(', ')}</strong> <span className={styles.bad}>✗</span>
-                  </span>
-                  {!linux && (
-                    <Button size="sm" variant="ghost" onClick={() => void openComponentLink('buildtools')}>Baixar</Button>
-                  )}
-                </div>
-              )}
-              <div className={styles.step}>
-                <span className={styles.stepText}>Depois: compilar o motor com GPU (~3 min)</span>
-                <InstallButton id="engine:vulkan" label="Ativar GPU" variant="primary" disabled={!sdk.installed || w.buildMissing.length > 0} />
-              </div>
-            </>
-          )}
-          <JobStatus id="engine:vulkan" report={report} />
-        </>
-      )}
+            </Row>
+            {w.buildMissing.length > 0 && (
+              <Row
+                sub
+                mark="todo"
+                title="Ferramentas para compilar"
+                detail={`Falta: ${w.buildMissing.join(', ')}`}
+                actions={!linux && <Button size="sm" onClick={() => void openComponentLink('buildtools')}>Baixar</Button>}
+              />
+            )}
+            <Row
+              sub
+              mark="todo"
+              title={`${w.buildMissing.length > 0 ? 3 : 2} · Compilar o motor com GPU`}
+              detail="~3 min"
+              hint={!canBuild || !cpuReady ? 'Instale o motor e o Vulkan SDK antes.' : undefined}
+              actions={<InstallButton id="engine:vulkan" label="Ativar GPU" disabled={!canBuild} />}
+            >
+              <JobStatus id="engine:vulkan" report={report} />
+            </Row>
+          </>
+        ))}
       {options.includes('cuda') && (
-        <>
-          <div className={styles.step}>
-            <span className={styles.stepText}>
-              <strong>CUDA pronto (só baixar)</strong>
-              {cuda.installed
-                ? cuda.works
-                  ? <> · <span className={styles.good}>✓ instalado</span> · {formatBytes(cuda.sizeBytes)}</>
-                  : <> · <span className={styles.bad}>⚠ não abre ({cuda.error})</span></>
-                : ` · ${formatBytes(w.cudaBytes)}`}
-            </span>
-            <span className={styles.rowActions}>
+        <Row
+          sub
+          mark={cuda.installed ? (cuda.works ? 'ok' : 'warn') : 'todo'}
+          title="CUDA pronto (só baixar)"
+          detail={cuda.installed ? (cuda.works ? `Instalado · ${formatBytes(cuda.sizeBytes)}` : `Não abre (${cuda.error})`) : formatBytes(w.cudaBytes)}
+          actions={
+            <>
               {!cuda.installed && <InstallButton id="engine:cuda" label="Baixar" />}
               {cuda.installed && !cuda.works && <InstallButton id="engine:cuda" label="Corrigir" />}
               {cuda.installed && <RemoveMenu id="engine:cuda" bytesLabel={formatBytes(cuda.sizeBytes)} onRemoved={onRemoved('Motor CUDA')} />}
-            </span>
-          </div>
+            </>
+          }
+        >
           <JobStatus id="engine:cuda" report={report} />
-        </>
+        </Row>
       )}
-    </Row>
+    </>
   );
 }
 
@@ -200,12 +195,12 @@ function BenchArea({ report }: { report: Report }) {
   const canRun = w.engines.some((e) => e.installed && e.works) && w.models.some((m) => m.intact);
   return (
     <div className={styles.bench}>
-      <div>
+      <div className={styles.benchHead}>
         <Button size="sm" disabled={!canRun || benchRunning} onClick={() => void benchmark()} icon={benchRunning ? <span className={styles.spin} aria-hidden="true" /> : <Icon name="play" size={14} />}>
           {benchRunning ? 'Testando… (cada combinação roda duas vezes)' : 'Testar velocidade no meu PC'}
         </Button>
+        <span className={styles.infoMuted}>{canRun ? 'Pronto para testar.' : 'Instale o motor e um modelo para testar.'}</span>
       </div>
-      {!canRun && <span className={styles.infoMuted}>Instale o motor e um modelo para testar.</span>}
       {benchError && <span className={styles.bad} role="alert">{benchError}</span>}
       {bench && (
         <>

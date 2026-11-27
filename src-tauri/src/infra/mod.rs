@@ -8,3 +8,5 @@ pub mod toolchain;
 pub mod whisper;
 pub mod whisper_setup;
 pub mod fish;
+pub mod vault;
+pub mod deepseek_usage;

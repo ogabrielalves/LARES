@@ -1,0 +1,89 @@
+/* Cofre */
+.head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; }
+.headText { flex: 1 1 320px; min-width: 0; }
+
+.search { display: flex; align-items: center; gap: 10px; height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--field-alt); color: var(--muted); }
+.searchInput { flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; color: var(--text); font: 14px var(--font-ui); }
+.count { flex: none; font-size: 12px; font-weight: 500; }
+
+.table { border: 1px solid var(--border); border-radius: 14px; background: var(--field-alt); }
+.row { position: relative; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 14px 12px 16px; border-top: 1px solid var(--border); }
+.headRow { padding-top: 10px; padding-bottom: 10px; border-top: none; border-bottom: 1px solid var(--border); border-radius: 13px 13px 0 0; background: var(--chip); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.headRow + .row { border-top: none; }
+.actionsHead { width: 160px; text-align: right; }
+
+.nameCell { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.kind { flex: none; width: 34px; height: 34px; border-radius: 9px; background: var(--chip); color: var(--text); display: inline-flex; align-items: center; justify-content: center; }
+.nameText { min-width: 0; }
+.name { font: 600 13px var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note { font-size: 12px; line-height: 1.4; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.valueCell { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.value { min-width: 0; box-sizing: border-box; padding: 4px 10px; border-radius: 8px; background: var(--chip); border: 1px solid var(--border); font: 12px var(--font-mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
+.onlyCopy { flex: none; font-size: 12px; color: var(--muted); }
+.toggle { flex: none; height: 26px; padding: 0 8px; border-radius: 7px; border: none; background: transparent; color: var(--muted); font: 500 12px var(--font-ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.toggle:hover { color: var(--text); }
+
+.actions { width: 160px; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.copy { height: 36px; min-width: 98px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: 600 13px var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.copy:hover { background: var(--chip); }
+.copied, .copied:hover { background: var(--ok-bg); border-color: transparent; color: var(--ok); }
+.more { width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.more:hover { background: var(--chip); }
+
+.menu { position: absolute; right: 12px; top: 54px; z-index: 3; min-width: 168px; padding: 6px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.35); display: flex; flex-direction: column; gap: 2px; animation: 0.15s ease-out both var(--k-pop); }
+.menuItem { height: 38px; padding: 0 10px; border-radius: 8px; border: none; background: transparent; color: var(--text); font: 500 14px var(--font-ui); display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left; }
+.menuItem:hover { background: var(--chip); }
+.menuDanger { color: var(--danger); }
+
+.empty { padding: 40px 20px; text-align: center; border: 1px dashed var(--border); border-radius: 14px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.hint { font-size: 12px; line-height: 1.5; color: var(--muted); }
+.hint code { font: 12px var(--font-mono); color: var(--text); }
+
+/* Janelas do cofre (por cima das configurações) */
+.overlay { position: fixed; inset: 0; z-index: 1000; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; animation: 0.15s ease-out both var(--k-fade); }
+.dialog { width: 100%; max-height: 100%; overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; border-radius: 18px; border: 1px solid var(--border); background: var(--win); box-shadow: var(--shadow-dialog); animation: 0.2s ease-out both var(--k-pop); }
+.form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.dlgTop { display: flex; align-items: center; gap: 12px; padding: 18px 18px 14px 22px; }
+.dlgTitle { flex: 1; margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.dlgBody { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 4px 22px 20px; }
+.dlgTop, .dlgFoot { flex: none; }
+.dlgFoot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--border); }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.label { font-size: 13px; font-weight: 600; }
+.optional { font-weight: 400; color: var(--muted); }
+.textInput { height: 46px; box-sizing: border-box; padding: 0 14px; border-radius: 11px; border: 1px solid var(--border); background: var(--field-alt); color: var(--text); outline: none; font: 14px var(--font-ui); transition: border-color 0.2s; }
+.textInput:focus, .valueBox:focus-within { border-color: var(--text); }
+.mono { font-family: var(--font-mono); }
+.valueBox { display: flex; align-items: center; height: 46px; box-sizing: border-box; padding: 0 6px 0 14px; border-radius: 11px; border: 1px solid var(--border); background: var(--field-alt); transition: border-color 0.2s; }
+.bareInput { flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; color: var(--text); padding: 0; font-size: 14px; }
+.showBtn { flex: none; height: 34px; padding: 0 10px; border-radius: 8px; border: none; background: transparent; color: var(--muted); font: 500 13px var(--font-ui); cursor: pointer; }
+.showBtn:hover { background: var(--chip); color: var(--text); }
+.invalid, .invalid:focus, .invalid:focus-within { border-color: var(--danger); }
+
+.secretRow { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--chip); }
+.secretText { flex: 1; min-width: 0; }
+.secretTitle { font-size: 14px; font-weight: 600; }
+.secretHint { font-size: 13px; line-height: 1.4; color: var(--muted); margin-top: 2px; }
+.formErr { font-size: 13px; color: var(--danger); }
+
+.delBox { padding: 22px; }
+.delText { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.delName { font: 600 13px var(--font-mono); color: var(--text); }
+.delFoot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+@media (max-width: 640px) {
+  .row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .headRow { display: none; }
+  .actions, .actionsHead { width: auto; justify-content: flex-start; }
+  .menu { top: auto; bottom: 52px; left: 16px; right: auto; }
+}
+
+/* Janela baixa: menos espaço entre os campos; o rodapé com Salvar fica sempre visível. */
+@media (max-height: 620px) {
+  .overlay { padding: 12px; }
+  .dlgTop { padding: 14px 14px 8px 20px; }
+  .dlgBody { gap: 12px; padding: 4px 20px 14px; }
+  .dlgFoot { padding: 12px 20px; }
+}

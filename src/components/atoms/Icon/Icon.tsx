@@ -44,6 +44,11 @@ const PATHS = {
   expand: 'M5 9V5h4M19 15v4h-4M5 5l5 5M19 19l-5-5',
   replay: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
   chip: 'M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3M7 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM9.500 9.500h5v5h-5z',
+  lock: 'M6 11h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3',
+  braces: 'M8 4C6 4 5 5 5 7v3c0 1.5-1 2-2 2 1 0 2 .5 2 2v3c0 2 1 3 3 3M16 4c2 0 3 1 3 3v3c0 1.5 1 2 2 2-1 0-2 .5-2 2v3c0 2-1 3-3 3',
+  safe: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 8.5V7M12 17v-1.5M8.5 12H7M17 12h-1.5M3 9H1.5M3 15H1.5',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
 } as const;
 
 export type IconName = keyof typeof PATHS;

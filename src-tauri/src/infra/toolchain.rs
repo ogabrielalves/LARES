@@ -95,7 +95,8 @@ pub async fn cmake() -> Option<PathBuf> {
 pub const VULKAN_SDK_URL: &str = "https://sdk.lunarg.com/sdk/download/latest/windows/vulkan-sdk.exe";
 pub const VULKAN_SDK_BYTES: u64 = 303_066_832;
 /// No Linux o usuário roda este comando (precisa de sudo).
-pub const VULKAN_LINUX_CMD: &str = "sudo apt install libvulkan-dev mesa-vulkan-drivers vulkan-tools glslc";
+/// `spirv-headers`: o CMake do whisper.cpp (ggml-vulkan) exige o `SPIRV-HeadersConfig.cmake`.
+pub const VULKAN_LINUX_CMD: &str = "sudo apt install libvulkan-dev mesa-vulkan-drivers vulkan-tools glslc spirv-headers";
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -153,8 +154,16 @@ pub async fn vulkan_sdk() -> VulkanSdk {
             None => None,
         };
         let headers = Path::new("/usr/include/vulkan/vulkan.h").is_file();
-        VulkanSdk { installed: glslc.is_some() && headers, version: None, root: None }
+        VulkanSdk { installed: glslc.is_some() && headers && has_spirv_headers(), version: None, root: None }
     }
+}
+
+/// O pacote `spirv-headers` (pedido pelo CMake do motor com GPU) está instalado?
+#[cfg(not(windows))]
+fn has_spirv_headers() -> bool {
+    ["/usr/share/cmake", "/usr/lib/cmake", "/usr/lib/x86_64-linux-gnu/cmake", "/usr/lib/aarch64-linux-gnu/cmake", "/usr/local/share/cmake", "/usr/local/lib/cmake"]
+        .iter()
+        .any(|d| Path::new(d).join("SPIRV-Headers").join("SPIRV-HeadersConfig.cmake").is_file())
 }
 
 /// Baixa o instalador oficial e roda pedindo permissão de administrador (UAC).

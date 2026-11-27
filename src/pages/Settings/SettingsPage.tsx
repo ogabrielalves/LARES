@@ -15,16 +15,18 @@ import { BehaviorTab } from './parts/BehaviorTab';
 import { IntegrationsTab, type KeyStatus } from './parts/IntegrationsTab';
 import { ComponentsTab } from './parts/components/ComponentsTab';
 import { summary } from './parts/components/logic';
+import { VaultTab } from './parts/vault/VaultTab';
 import { useComponentsStore } from '@/stores/componentsStore';
 import styles from './SettingsPage.module.css';
 
-type Tab = 'exibicao' | 'comportamento' | 'integracoes' | 'componentes';
+type Tab = 'exibicao' | 'comportamento' | 'integracoes' | 'componentes' | 'cofre';
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'exibicao', label: 'Exibição', icon: 'eye' },
   { id: 'comportamento', label: 'Comportamento', icon: 'sliders' },
   { id: 'integracoes', label: 'Integrações', icon: 'key' },
   { id: 'componentes', label: 'Componentes', icon: 'chip' },
+  { id: 'cofre', label: 'Cofre', icon: 'safe' },
 ];
 
 /** Configurações do app. A voz fica na configuração de cada Claude. Tudo é rascunho até clicar em Salvar. */
@@ -143,6 +145,7 @@ export function SettingsPage() {
             {tab === 'exibicao' && <DisplayTab island={island} dock={dock} onIsland={setIsland} onDock={setDock} />}
             {tab === 'comportamento' && <BehaviorTab mode={mode} notify={notify} onMode={setMode} onNotify={setNotify} />}
             {tab === 'componentes' && <ComponentsTab onGoTo={setTab} />}
+            {tab === 'cofre' && <VaultTab />}
             {tab === 'integracoes' && (
               <IntegrationsTab
                 keyValue={key}

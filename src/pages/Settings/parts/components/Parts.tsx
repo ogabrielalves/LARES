@@ -7,19 +7,50 @@ import { copyText } from '@/utils/clipboard';
 import { installInfo, type Mark } from './logic';
 import styles from './Components.module.css';
 
-const MARK: Record<Mark, { sym: string; cls: string; label: string }> = {
-  ok: { sym: '✓', cls: styles.markOk, label: 'Funcionando' },
-  rec: { sym: '○', cls: styles.markRec, label: 'Recomendado' },
-  opt: { sym: '○', cls: styles.markOpt, label: 'Opcional' },
-  warn: { sym: '⚠', cls: styles.markWarn, label: 'Com problema' },
-  na: { sym: '—', cls: styles.markNa, label: 'Indisponível' },
+const MARK_LABEL: Record<Mark, string> = {
+  ok: 'Pronto',
+  todo: 'Pendente',
+  rec: 'Recomendado',
+  opt: 'Opcional',
+  warn: 'Com problema',
+  na: 'Indisponível',
 };
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+/** Ícone de status da linha: ✓ pronto, ○ pendente, ! recomendado/problema, ◌ opcional. */
+export function MarkIcon({ mark }: { mark: Mark }) {
+  const common = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+  return (
+    <span className={styles.mark}>
+      <span className={styles.srOnly}>{MARK_LABEL[mark]}</span>
+      {mark === 'ok' && (
+        <svg {...common} className={styles.markOk} stroke="currentColor"><circle cx="12" cy="12" r="10" /><path d="M7.5 12.5l3 3 6-6.5" /></svg>
+      )}
+      {mark === 'todo' && <svg {...common} className={styles.markMuted} stroke="currentColor"><circle cx="12" cy="12" r="10" /></svg>}
+      {(mark === 'rec' || mark === 'warn') && (
+        <svg {...common} className={mark === 'rec' ? styles.markRec : styles.markWarn} stroke="currentColor"><circle cx="12" cy="12" r="10" /><path d="M12 7v6M12 16.5v.5" /></svg>
+      )}
+      {(mark === 'opt' || mark === 'na') && (
+        <svg {...common} className={styles.markMuted} stroke="currentColor" strokeDasharray="3 3"><circle cx="12" cy="12" r="10" /></svg>
+      )}
+    </span>
+  );
+}
+
+type SectionProps = {
+  title: string;
+  children: ReactNode;
+  /** Texto explicativo no rodapé da caixa. */
+  note?: ReactNode;
+};
+
+export function Section({ title, children, note }: SectionProps) {
   return (
     <section className={styles.section}>
       <h3 className={styles.sectionTitle}>{title}</h3>
-      <div className={styles.box}>{children}</div>
+      <div className={styles.box}>
+        {children}
+        {note && <p className={styles.note}>{note}</p>}
+      </div>
     </section>
   );
 }
@@ -28,22 +59,34 @@ type RowProps = {
   mark?: Mark;
   title: string;
   detail?: ReactNode;
+  /** Etiqueta ao lado do nome (ex.: Obrigatório, Recomendado). */
+  tag?: string;
+  /** Linha em fonte de código (ex.: caminho do programa). */
+  mono?: string;
+  /** Aviso curto abaixo do detalhe. */
+  hint?: string;
+  /** Passo dentro da linha de cima (recuado). */
+  sub?: boolean;
   actions?: ReactNode;
   children?: ReactNode;
 };
 
-/** Uma linha: símbolo, nome, detalhe e ações. `children` vem logo abaixo (passos, progresso, erro). */
-export function Row({ mark, title, detail, actions, children }: RowProps) {
-  const m = mark ? MARK[mark] : null;
+/** Uma linha: status, nome (+ etiqueta), detalhe e ações à direita. `children` vem logo abaixo (progresso, erro, confirmação). */
+export function Row({ mark = 'todo', title, detail, tag, mono, hint, sub, actions, children }: RowProps) {
   return (
     <>
-      <div className={styles.row}>
-        <span className={`${styles.mark} ${m?.cls ?? ''}`} title={m?.label} aria-label={m?.label}>
-          {m?.sym ?? ''}
-        </span>
-        <span className={styles.rowTitle}>{title}</span>
-        <span className={styles.rowDetail}>{detail}</span>
-        <span className={styles.rowActions}>{actions}</span>
+      <div className={`${styles.row} ${sub ? styles.rowSub : ''}`}>
+        <MarkIcon mark={mark} />
+        <div className={styles.rowBody}>
+          <div className={styles.rowHead}>
+            <span className={styles.rowTitle}>{title}</span>
+            {tag && <span className={`${styles.tag} ${mark === 'rec' ? styles.tagRec : ''}`}>{tag}</span>}
+          </div>
+          {detail && <div className={styles.rowDetail}>{detail}</div>}
+          {mono && <div className={styles.rowMono}>{mono}</div>}
+          {hint && <div className={styles.rowHint}>{hint}</div>}
+        </div>
+        {actions && <div className={styles.rowActions}>{actions}</div>}
       </div>
       {children}
     </>
@@ -105,7 +148,7 @@ export function InstallButton({ id, label = 'Instalar', disabled, variant = 'sec
   return (
     <Button size="sm" variant={variant} disabled={disabled || running || asking} onClick={() => ask(id)}>
       {running && <span className={styles.spin} aria-hidden="true" />}
-      {label}
+      {running ? (label === 'Baixar' ? 'Baixando…' : label === 'Ativar GPU' ? 'Compilando…' : 'Instalando…') : label}
     </Button>
   );
 }

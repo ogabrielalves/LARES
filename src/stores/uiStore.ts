@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 export type Theme = 'light' | 'dark';
-export type View = { name: 'board' } | { name: 'conversation'; id: string };
+export type View = { name: 'board' } | { name: 'usage' } | { name: 'conversation'; id: string };
 export type Modal = null | { name: 'new' } | { name: 'delete'; id: string } | { name: 'personality'; id: string } | { name: 'voice'; id: string } | { name: 'settings' } | { name: 'claudeSettings'; id: string };
 
 const THEME_KEY = 'claudios-theme';
@@ -24,6 +24,7 @@ type UiState = {
   target: string;
   setTheme: (t: Theme) => void;
   openBoard: () => void;
+  openUsage: () => void;
   openConversation: (id: string) => void;
   openModal: (m: Modal) => void;
   closeModal: () => void;
@@ -45,6 +46,7 @@ export const useUiStore = create<UiState>((set) => ({
     set({ theme });
   },
   openBoard: () => set({ view: { name: 'board' } }),
+  openUsage: () => set({ view: { name: 'usage' } }),
   openConversation: (id) => set({ view: { name: 'conversation', id } }),
   openModal: (modal) => set({ modal }),
   closeModal: () => set({ modal: null }),

@@ -1,8 +1,8 @@
 // Regras da aba Componentes (sem React): marcas de cada linha, recomendação de GPU e resumo.
 import type { ComponentId, EngineId, Gpu, ModelId, Report } from '@/services/components';
 
-/** ✓ funcionando · ○ recomendado/opcional · ⚠ problema · — não existe aqui. */
-export type Mark = 'ok' | 'rec' | 'opt' | 'warn' | 'na';
+/** ✓ pronto · ○ pendente · ! recomendado · ◌ opcional · ⚠ problema · — não existe aqui. */
+export type Mark = 'ok' | 'todo' | 'rec' | 'opt' | 'warn' | 'na';
 
 export const ENGINE_LABEL: Record<EngineId, string> = { cpu: 'CPU', vulkan: 'GPU (Vulkan)', cuda: 'GPU (CUDA)' };
 export const MODEL_LABEL: Record<ModelId, string> = { small: 'Small', turbo: 'Turbo' };
@@ -65,7 +65,7 @@ function options(report: Report, gpu: Gpu | null): ('vulkan' | 'cuda')[] {
   return ['vulkan'];
 }
 
-export type Summary = { problems: number; recommendations: number; text: string };
+export type Summary = { problems: number; recommendations: number; text: string; headline: string; detail: string };
 
 /** Marcas de todas as linhas, para o resumo do topo. */
 export function marks(report: Report): Mark[] {
@@ -109,7 +109,9 @@ export function summary(report: Report): Summary {
   const text = problems
     ? [`⚠ ${plural(problems, 'problema', 'problemas')}`, recText].filter(Boolean).join(' · ')
     : ['Tudo pronto', recText].filter(Boolean).join(' · ');
-  return { problems, recommendations, text };
+  const headline = problems ? plural(problems, 'problema', 'problemas') : 'Tudo pronto';
+  const detail = recText || (problems ? 'veja os itens marcados abaixo' : 'nada pendente');
+  return { problems, recommendations, text, headline, detail };
 }
 
 /** Detalhes mostrados antes de cada instalação. */
@@ -172,4 +174,15 @@ export function installInfo(id: ComponentId, report: Report): InstallInfo {
         note: 'Instala só para o seu usuário, sem iniciar com o sistema e com as estatísticas de uso desligadas.',
       };
   }
+}
+
+/** Barra do topo: quantos itens que contam (sem os opcionais) estão prontos. */
+export function progress(report: Report): { ok: number; total: number } {
+  const w = report.whisper;
+  const engineOk = w.engines.some((e) => e.installed && e.works);
+  const gpu = gpuPlan(report).mark;
+  const items: boolean[] = [claudeMark(report) === 'ok', engineOk];
+  if (gpu === 'ok' || gpu === 'rec' || gpu === 'warn') items.push(gpu === 'ok');
+  for (const m of w.models) items.push(m.installed && m.intact);
+  return { ok: items.filter(Boolean).length, total: items.length };
 }

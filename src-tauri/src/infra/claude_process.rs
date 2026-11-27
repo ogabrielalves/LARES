@@ -131,6 +131,10 @@ pub fn build_args(engine: Engine, mode: PermissionMode, model: &str, effort: &st
 fn spawn_child(id: &str, cfg: &AgentConfig) -> AppResult<Child> {
     let mut cmd = Command::new(claude_binary());
     cmd.args(build_args(cfg.engine, cfg.permission_mode, &cfg.model, &cfg.effort));
+    // Cofre: itens com nome de variável (ex.: DATABASE_URL) ficam disponíveis para o Claude.
+    for (k, v) in crate::infra::vault::env_vars() {
+        cmd.env(k, v);
+    }
     // DeepSeek: o mesmo Claude Code, apontado para a API da DeepSeek (a chave vai só por variável de ambiente).
     if cfg.engine == Engine::Deepseek {
         cmd.env_remove("ANTHROPIC_API_KEY");

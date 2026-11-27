@@ -1,1 +1,0 @@
-export { QuotaStrip } from './QuotaStrip';

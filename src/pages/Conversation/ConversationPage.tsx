@@ -27,12 +27,12 @@ import { ToolRow } from './parts/ToolRow';
 import styles from './ConversationPage.module.css';
 
 /** Saldo da conta da DeepSeek (atualiza quando a conversa abre e a cada resposta). */
-function DeepseekBalanceFact({ refreshKey }: { refreshKey: number }) {
+function DeepseekBalanceFact({ refreshKey, model }: { refreshKey: number; model: string }) {
   const [text, setText] = useState<string | null>(null);
   const [low, setLow] = useState(false);
   useEffect(() => {
     let alive = true;
-    void deepseekBalance()
+    void deepseekBalance(model)
       .then((b) => {
         if (!alive) return;
         setText(formatBalance(b));
@@ -42,7 +42,7 @@ function DeepseekBalanceFact({ refreshKey }: { refreshKey: number }) {
     return () => {
       alive = false;
     };
-  }, [refreshKey]);
+  }, [refreshKey, model]);
   return (
     <>
       <dt>Saldo</dt>
@@ -112,7 +112,7 @@ export function ConversationPage({ id }: { id: string }) {
             <dd>{config.engine === 'deepseek' ? `DeepSeek · ${deepseekModelName(config.model)} · esforço ${effortName(config.effort)}` : `${modelName(config.model)} · esforço ${effortName(config.effort)}`}</dd>
             <dt>Tokens</dt>
             <dd>{agent.totalTokens.toLocaleString('pt-BR')}</dd>
-            {config.engine === 'deepseek' && <DeepseekBalanceFact refreshKey={agent.totalTokens} />}
+            {config.engine === 'deepseek' && <DeepseekBalanceFact refreshKey={agent.totalTokens} model={config.model} />}
           </dl>
           <ContextMeter
             used={agent.contextUsed}

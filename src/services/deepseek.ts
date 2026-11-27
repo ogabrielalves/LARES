@@ -27,10 +27,31 @@ export const testDeepseek = (key: string) => invoke<string>('deepseek_test', { k
 export type DeepseekBalance = { available: boolean; total: string; currency: string };
 
 /** Saldo da conta (consultar não gasta crédito). */
-export const deepseekBalance = () => invoke<DeepseekBalance>('deepseek_balance');
+/** Data local AAAA-MM-DD (o gasto é contado no dia do computador). */
+export const localDay = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Saldo da conta. Também registra a variação como gasto (no modelo informado, se houver). */
+export const deepseekBalance = (model?: string) =>
+  invoke<DeepseekBalance>('deepseek_balance', { model: model ?? null, day: localDay() });
+
+export type DeepseekModelSpend = { id: string; name: string; value: number };
+export type DeepseekUsage = {
+  balance: DeepseekBalance;
+  spentMonth: number;
+  spentToday: number;
+  byModel: DeepseekModelSpend[];
+  since: string | null;
+};
+
+/** Saldo + gasto do mês, do dia e por modelo (medido pela variação do saldo). */
+export const deepseekUsage = () => invoke<DeepseekUsage>('deepseek_usage', { day: localDay() });
+
+export const currencySymbol = (c: string) => (c === 'USD' ? 'US$' : c === 'CNY' ? '¥' : c);
+export const formatMoney = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const formatBalance = (b: DeepseekBalance) =>
   `${b.currency === 'USD' ? 'US$' : b.currency === 'CNY' ? '¥' : b.currency} ${Number(b.total).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** Abre a página de chaves da DeepSeek no navegador. */
-export const openDeepseekSite = () => invoke<void>('deepseek_open_site');
+export const openDeepseekSite = (page?: 'usage') => invoke<void>('deepseek_open_site', { page: page ?? null });

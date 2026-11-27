@@ -3,6 +3,7 @@ import { getSettings, onAgentEvent } from '@/services/agents';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { endTurnLive, feedLive, flushLive } from '@/services/liveSpeech';
 import { notify } from '@/services/notify';
+import { deepseekBalance } from '@/services/deepseek';
 import { endSpeechTurn, enqueueSpeech } from '@/services/speaker';
 import { useSettingsStore, voiceFor } from '@/stores/settingsStore';
 import { plainText } from '@/utils/labels';
@@ -10,6 +11,7 @@ import { useQuotaStore } from '@/stores/quotaStore';
 import { useUiStore } from '@/stores/uiStore';
 import { useIslandBridge } from '@/hooks/useIslandBridge';
 import { BoardPage } from '@/pages/Board/BoardPage';
+import { UsagePage } from '@/pages/Usage/UsagePage';
 import { ConversationPage } from '@/pages/Conversation/ConversationPage';
 import { DeleteAgentDialog } from '@/pages/DeleteAgent/DeleteAgentDialog';
 import { ClaudeSettingsPage } from '@/pages/ClaudeSettings/ClaudeSettingsPage';
@@ -61,6 +63,11 @@ export function App() {
           const spokeLive = live ? endTurnLive(e.agentId) : false;
           if (a.voice.enabled && ev.text && !spokeLive) enqueueSpeech(e.agentId, ev.text, voice);
           endSpeechTurn(e.agentId);
+          // DeepSeek: mede o gasto da resposta pela queda do saldo (a conta leva um instante para atualizar).
+          if (a.config.engine === 'deepseek') {
+            const model = a.config.model;
+            window.setTimeout(() => void deepseekBalance(model).catch(() => undefined), 3000);
+          }
           void notify(`${a.config.name} terminou`, plainText(a.lastText) || 'Tarefa concluída.');
           break;
         }
@@ -86,7 +93,9 @@ export function App() {
 
   return (
     <>
-      {view.name === 'board' ? <BoardPage /> : <ConversationPage id={view.id} />}
+      {view.name === 'board' && <BoardPage />}
+      {view.name === 'usage' && <UsagePage />}
+      {view.name === 'conversation' && <ConversationPage id={view.id} />}
       {modal?.name === 'new' && <NewAgentPage />}
       {modal?.name === 'claudeSettings' && <ClaudeSettingsPage id={modal.id} />}
       {modal?.name === 'settings' && <SettingsPage />}
