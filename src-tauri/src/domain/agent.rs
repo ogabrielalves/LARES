@@ -13,9 +13,22 @@ pub enum PermissionMode {
     ReadOnly,
 }
 
+/// Programa que roda o agente.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Engine {
+    /// Claude Code (`claude`).
+    #[default]
+    Claude,
+    /// DeepSeek, rodando no próprio Claude Code apontado para a API da DeepSeek.
+    Deepseek,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AgentConfig {
+    #[serde(default)]
+    pub engine: Engine,
     pub name: String,
     pub project_path: String,
     pub color: String,

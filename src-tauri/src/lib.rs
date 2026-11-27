@@ -22,6 +22,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::agents::get_settings,
             commands::agents::create_agent,
+            commands::agents::engines_status,
             commands::agents::send_message,
             commands::agents::interrupt_agent,
             commands::agents::interrupt_all,
@@ -42,6 +43,11 @@ pub fn run() {
             commands::computer::cua_status,
             commands::computer::cua_install,
             commands::overlay::place_overlay,
+            commands::deepseek::deepseek_key_ready,
+            commands::deepseek::deepseek_set_key,
+            commands::deepseek::deepseek_test,
+            commands::deepseek::deepseek_balance,
+            commands::deepseek::deepseek_open_site,
             commands::overlay::overlay_cursor_inside,
         ])
         .build(tauri::generate_context!())

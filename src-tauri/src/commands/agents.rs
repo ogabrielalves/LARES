@@ -19,6 +19,12 @@ pub fn get_settings() -> Settings {
     Settings { max_agents: MAX_AGENTS }
 }
 
+/// Claude Code instalado? Chave da DeepSeek salva?
+#[tauri::command]
+pub fn engines_status() -> crate::infra::engines::EnginesStatus {
+    crate::infra::engines::status()
+}
+
 #[tauri::command]
 pub fn create_agent(
     app: AppHandle,

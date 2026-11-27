@@ -12,7 +12,8 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::mpsc;
 
-use crate::domain::agent::{valid_effort, valid_model, AgentConfig, AgentStatus, PermissionMode};
+use crate::domain::agent::{valid_effort, valid_model, AgentConfig, AgentStatus, Engine, PermissionMode};
+use crate::infra::deepseek;
 use crate::domain::event::{AgentEnvelope, AgentEvent};
 use crate::error::{AppError, AppResult};
 use crate::infra::stream_parser;
@@ -94,10 +95,18 @@ fn claude_binary() -> PathBuf {
     PathBuf::from("claude")
 }
 
-pub fn build_args(mode: PermissionMode, model: &str, effort: &str) -> Vec<&'static str> {
+/// Modelo válido para o programa do agente (Claude ou DeepSeek); nada da tela vai direto para a linha de comando.
+pub fn model_for(engine: Engine, model: &str) -> &'static str {
+    match engine {
+        Engine::Claude => valid_model(model).unwrap_or("sonnet"),
+        Engine::Deepseek => deepseek::valid_model(model).unwrap_or(deepseek::DEFAULT_MODEL),
+    }
+}
+
+pub fn build_args(engine: Engine, mode: PermissionMode, model: &str, effort: &str) -> Vec<&'static str> {
     let mut args = vec![
         "--model",
-        valid_model(model).unwrap_or("sonnet"),
+        model_for(engine, model),
         "--effort",
         valid_effort(effort).unwrap_or("high"),
         "-p",
@@ -121,7 +130,14 @@ pub fn build_args(mode: PermissionMode, model: &str, effort: &str) -> Vec<&'stat
 
 fn spawn_child(id: &str, cfg: &AgentConfig) -> AppResult<Child> {
     let mut cmd = Command::new(claude_binary());
-    cmd.args(build_args(cfg.permission_mode, &cfg.model, &cfg.effort));
+    cmd.args(build_args(cfg.engine, cfg.permission_mode, &cfg.model, &cfg.effort));
+    // DeepSeek: o mesmo Claude Code, apontado para a API da DeepSeek (a chave vai só por variável de ambiente).
+    if cfg.engine == Engine::Deepseek {
+        cmd.env_remove("ANTHROPIC_API_KEY");
+        for (k, v) in deepseek::env_for(&cfg.model)? {
+            cmd.env(k, v);
+        }
+    }
     // Controle de tela: o Claude ganha o servidor "computer" (o próprio Claudios com --computer-mcp,
     // que usa o cua-driver quando instalado). O nome do Claude aparece embaixo do cursor.
     // Olhar a tela é liberado sem perguntar; clicar e digitar seguem o modo de permissão.
@@ -234,7 +250,11 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                     }
                 }
                 Some(Cmd::SetModel(m)) => {
-                    if let Some(m) = valid_model(&m) {
+                    let ok = match cfg.engine {
+                        Engine::Claude => valid_model(&m),
+                        Engine::Deepseek => deepseek::valid_model(&m),
+                    };
+                    if let Some(m) = ok {
                         let req = json!({
                             "type": "control_request",
                             "request_id": uuid::Uuid::new_v4().to_string(),
@@ -362,18 +382,18 @@ mod tests {
 
     #[test]
     fn args_per_mode() {
-        assert!(build_args(PermissionMode::Plan, "sonnet", "high").contains(&"plan"));
-        assert!(build_args(PermissionMode::Auto, "sonnet", "high").contains(&"bypassPermissions"));
-        assert!(!build_args(PermissionMode::Ask, "sonnet", "high").contains(&"--permission-mode"));
-        assert!(!build_args(PermissionMode::ReadOnly, "sonnet", "high").contains(&"--permission-mode"));
+        assert!(build_args(Engine::Claude, PermissionMode::Plan, "sonnet", "high").contains(&"plan"));
+        assert!(build_args(Engine::Claude, PermissionMode::Auto, "sonnet", "high").contains(&"bypassPermissions"));
+        assert!(!build_args(Engine::Claude, PermissionMode::Ask, "sonnet", "high").contains(&"--permission-mode"));
+        assert!(!build_args(Engine::Claude, PermissionMode::ReadOnly, "sonnet", "high").contains(&"--permission-mode"));
     }
 
     #[test]
     fn model_and_effort_are_validated() {
-        let a = build_args(PermissionMode::Ask, "opus", "max");
+        let a = build_args(Engine::Claude, PermissionMode::Ask, "opus", "max");
         assert!(a.windows(2).any(|w| w == ["--model", "opus"]));
         assert!(a.windows(2).any(|w| w == ["--effort", "max"]));
-        let b = build_args(PermissionMode::Ask, "x; rm -rf", "???");
+        let b = build_args(Engine::Claude, PermissionMode::Ask, "x; rm -rf", "???");
         assert!(b.windows(2).any(|w| w == ["--model", "sonnet"]));
         assert!(b.windows(2).any(|w| w == ["--effort", "high"]));
     }

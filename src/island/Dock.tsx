@@ -177,7 +177,7 @@ export function Dock() {
       )}
 
       <div className={styles.barWrap} style={{ top: (winH - barH) / 2 }}>
-        <div ref={barRef} className={styles.bar} role="toolbar" aria-label="Claudes" aria-orientation="vertical">
+        <div ref={barRef} className={styles.bar} role="toolbar" aria-label="Agentes" aria-orientation="vertical">
           {agents.map((a, i) => (
             <button
               key={a.id}
@@ -207,8 +207,8 @@ export function Dock() {
             className={styles.add}
             onClick={() => act({ kind: 'new' })}
             onMouseEnter={() => setHoverId(null)}
-            title="Novo Claude"
-            aria-label="Novo Claude"
+            title="Novo agente"
+            aria-label="Novo agente"
           >
             <Icon name="plus" size={18} />
           </button>

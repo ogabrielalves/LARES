@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { Button } from '@/components/atoms/Button';
+import { FishAudioIcon } from '@/components/atoms/EngineIcon';
 import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { openFishSite } from '@/services/voice';
@@ -14,10 +16,12 @@ type IntegrationsTabProps = {
   onKey: (v: string) => void;
   onToggleShow: () => void;
   onTest: () => void;
+  /** Outros serviços (ex.: OpenCode), mostrados depois do Fish Audio. */
+  children?: ReactNode;
 };
 
-/** Serviços externos: por enquanto, o Fish Audio. */
-export function IntegrationsTab({ keyValue, show, hasSavedKey, status, onKey, onToggleShow, onTest }: IntegrationsTabProps) {
+/** Serviços externos: Fish Audio (voz) e, abaixo, os outros. */
+export function IntegrationsTab({ keyValue, show, hasSavedKey, status, onKey, onToggleShow, onTest, children }: IntegrationsTabProps) {
   const badge =
     status.kind === 'ok'
       ? { text: 'Conectado', cls: styles.badgeOk }
@@ -41,10 +45,10 @@ export function IntegrationsTab({ keyValue, show, hasSavedKey, status, onKey, on
       </div>
       <div className={styles.integration}>
         <div className={styles.intHead}>
-          <span className={styles.intIcon} aria-hidden="true"><Icon name="volume" size={20} /></span>
+          <span className={styles.intIcon} aria-hidden="true"><FishAudioIcon size={22} /></span>
           <div className={styles.intText}>
             <div className={styles.prefTitle}>Fish Audio</div>
-            <div className={styles.prefHint}>Gera as vozes dos Claudes.</div>
+            <div className={styles.prefHint}>Gera as vozes dos agentes.</div>
           </div>
           <span className={`${styles.badge} ${badge.cls}`}>
             <span className={styles.badgeDot} aria-hidden="true" />
@@ -80,6 +84,7 @@ export function IntegrationsTab({ keyValue, show, hasSavedKey, status, onKey, on
           </button>
         </div>
       </div>
+      {children}
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { LoopTag } from '@/components/atoms/LoopTag';
 import { Icon } from '@/components/atoms/Icon';
@@ -20,10 +20,39 @@ import { useAgentActions } from '@/hooks/useAgentActions';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useUiStore } from '@/stores/uiStore';
 import { setScreenControl } from '@/services/agents';
+import { deepseekBalance, deepseekModelName, formatBalance } from '@/services/deepseek';
 import { liveDisplay } from '@/utils/voiceStyle';
 import { effortName, folderName, isBusy, modeLabel, modelName } from '@/utils/labels';
 import { ToolRow } from './parts/ToolRow';
 import styles from './ConversationPage.module.css';
+
+/** Saldo da conta da DeepSeek (atualiza quando a conversa abre e a cada resposta). */
+function DeepseekBalanceFact({ refreshKey }: { refreshKey: number }) {
+  const [text, setText] = useState<string | null>(null);
+  const [low, setLow] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void deepseekBalance()
+      .then((b) => {
+        if (!alive) return;
+        setText(formatBalance(b));
+        setLow(!b.available);
+      })
+      .catch(() => alive && setText('indisponível'));
+    return () => {
+      alive = false;
+    };
+  }, [refreshKey]);
+  return (
+    <>
+      <dt>Saldo</dt>
+      <dd style={low ? { color: 'var(--danger)', fontWeight: 600 } : undefined} title="Saldo da sua conta na DeepSeek">
+        {text ?? '…'}
+        {low && ' · sem saldo'}
+      </dd>
+    </>
+  );
+}
 
 export function ConversationPage({ id }: { id: string }) {
   const agent = useAgentsStore((s) => s.agents[id]);
@@ -80,9 +109,10 @@ export function ConversationPage({ id }: { id: string }) {
             <dt>Modo</dt>
             <dd>{modeLabel(config.permissionMode)}</dd>
             <dt>Modelo</dt>
-            <dd>{modelName(config.model)} · esforço {effortName(config.effort)}</dd>
+            <dd>{config.engine === 'deepseek' ? `DeepSeek · ${deepseekModelName(config.model)} · esforço ${effortName(config.effort)}` : `${modelName(config.model)} · esforço ${effortName(config.effort)}`}</dd>
             <dt>Tokens</dt>
             <dd>{agent.totalTokens.toLocaleString('pt-BR')}</dd>
+            {config.engine === 'deepseek' && <DeepseekBalanceFact refreshKey={agent.totalTokens} />}
           </dl>
           <ContextMeter
             used={agent.contextUsed}
@@ -113,7 +143,7 @@ export function ConversationPage({ id }: { id: string }) {
           <VoicePanel agentId={id} />
           <button type="button" className={styles.cfgBtn} onClick={() => openModal({ name: 'claudeSettings', id })}>
             <Icon name="sliders" size={17} />
-            Configurações do Claude
+            Configurações do agente
           </button>
           <div className={styles.asideActions}>
             <Button style={{ flex: 1 }} disabled={!busy} onClick={() => void pause(id)} icon={<Icon name="pause" size={15} />}>

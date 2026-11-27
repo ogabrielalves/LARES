@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/atoms/Button';
+import { EngineIcon, engineName } from '@/components/atoms/EngineIcon';
 import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { Bot } from '@/components/organisms/Bot';
@@ -7,14 +8,16 @@ import { EffortPicker } from '@/components/molecules/EffortPicker';
 import { ModelPicker } from '@/components/molecules/ModelPicker';
 import { ModalLayout } from '@/components/templates/ModalLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
-import { errorMessage, pickFolder } from '@/services/agents';
+import { enginesStatus, errorMessage, pickFolder } from '@/services/agents';
+import { DEEPSEEK_EFFORTS, DEEPSEEK_MODELS, deepseekEffort, deepseekModelName } from '@/services/deepseek';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useUiStore } from '@/stores/uiStore';
-import type { Effort, ModelId, PermissionMode } from '@/types/agent';
+import type { DeepseekModelId, Effort, Engine, EnginesStatus, ModelId, PermissionMode } from '@/types/agent';
 import { CHARACTERS, MODES, avatarSrc, characterOf, effortName, folderName, modeLabel, modelName } from '@/utils/labels';
 import styles from './NewAgentPage.module.css';
 
-const STEPS = ['Nome e modo', 'Projeto', 'Visual e modelo'];
+const STEPS = ['Programa', 'Nome e modo', 'Projeto', 'Visual e modelo'];
+const LAST = STEPS.length;
 
 export function NewAgentPage() {
   const closeModal = useUiStore((s) => s.closeModal);
@@ -35,10 +38,22 @@ export function NewAgentPage() {
   const [model, setModel] = useState<ModelId>('sonnet');
   const [effort, setEffort] = useState<Effort>('high');
   const [error, setError] = useState('');
+  const [engines, setEngines] = useState<EnginesStatus | null>(null);
+  const [engine, setEngine] = useState<Engine | null>(null);
+  const [dsModel, setDsModel] = useState<DeepseekModelId>('deepseek-flash');
   const [busy, setBusy] = useState(false);
 
+  // Claude e DeepSeek rodam no Claude Code: sem ele instalado, nenhum aparece.
+  useEffect(() => {
+    void enginesStatus()
+      .then(setEngines)
+      .catch(() => setEngines({ claude: false, deepseekKey: false }));
+  }, []);
+
   const nameOk = name.trim().length > 0;
-  const nextDisabled = (step === 1 && !nameOk) || (step === 2 && !project && !noFolder);
+  const nextDisabled = (step === 1 && !engine) || (step === 2 && !nameOk) || (step === 3 && !project && !noFolder);
+  /** DeepSeek só cria com a chave salva. */
+  const engineReady = engine !== 'deepseek' || !!engines?.deepseekKey;
 
   const choose = async () => {
     const picked = await pickFolder();
@@ -49,11 +64,21 @@ export function NewAgentPage() {
   };
 
   const submit = async () => {
-    if ((!project && !noFolder) || busy) return;
+    if ((!project && !noFolder) || busy || !engine || !engineReady) return;
     setBusy(true);
     setError('');
     try {
-      const id = await create({ name: name.trim(), projectPath: project ?? '', color, accessory, permissionMode: mode, model, effort, screenControl: false });
+      const id = await create({
+        engine,
+        name: name.trim(),
+        projectPath: project ?? '',
+        color,
+        accessory,
+        permissionMode: mode,
+        model: engine === 'deepseek' ? dsModel : model,
+        effort: engine === 'deepseek' ? deepseekEffort(effort) : effort,
+        screenControl: false,
+      });
       closeModal();
       openConversation(id);
     } catch (e) {
@@ -65,7 +90,7 @@ export function NewAgentPage() {
   return (
     <ModalLayout titleId="novo-titulo" maxWidth={820} onClose={closeModal}>
       <div className={styles.top}>
-        <h1 id="novo-titulo" className={styles.title}>Novo Claude</h1>
+        <h1 id="novo-titulo" className={styles.title}>Novo agente</h1>
         <IconButton label="Fechar" tone="muted" size={40} onClick={closeModal}>
           <Icon name="close" size={18} />
         </IconButton>
@@ -77,10 +102,10 @@ export function NewAgentPage() {
           const done = n < step;
           const cur = n === step;
           return (
-            <li key={label} className={styles.stepItem} style={{ flex: n < 3 ? '1 1 auto' : '0 0 auto' }}>
+            <li key={label} className={styles.stepItem} style={{ flex: n < LAST ? '1 1 auto' : '0 0 auto' }}>
               <span className={`${styles.dot} ${done || cur ? styles.dotOn : ''}`}>{done ? <Icon name="check" size={14} strokeWidth={2.6} /> : n}</span>
               <span className={`${styles.stepLabel} ${cur ? styles.stepCur : ''} ${!cur && !done ? styles.stepOff : ''}`}>{label}</span>
-              {n < 3 && <span className={`${styles.line} ${done ? styles.lineOn : ''}`} aria-hidden="true" />}
+              {n < LAST && <span className={`${styles.line} ${done ? styles.lineOn : ''}`} aria-hidden="true" />}
             </li>
           );
         })}
@@ -92,7 +117,8 @@ export function NewAgentPage() {
           <div className={styles.previewName}>{name || 'Sem nome'}</div>
           <div className={styles.tags}>
             <span className={styles.tag}>{modeLabel(mode)}</span>
-            <span className={styles.tag}>{modelName(model)} · {effortName(effort)}</span>
+            {engine && <span className={styles.tag}><EngineIcon engine={engine} size={12} /> {engineName(engine)}</span>}
+            <span className={styles.tag}>{engine === 'deepseek' ? `${deepseekModelName(dsModel)} · ${effortName(deepseekEffort(effort))}` : `${modelName(model)} · ${effortName(effort)}`}</span>
             <span className={`${styles.tag} ${styles.tagMono}`}>
               <Icon name={noFolder ? 'folderOff' : 'folder'} size={13} />
               {noFolder ? 'sem pasta' : project ? folderName(project) : 'sem projeto'}
@@ -102,6 +128,39 @@ export function NewAgentPage() {
 
         <div className={styles.form}>
           {step === 1 && (
+            <div className={styles.pane}>
+              <div>
+                <h2 className={styles.h2}>Qual IA vai rodar este agente?</h2>
+                <p className={styles.sub}>Os dois rodam no Claude Code instalado neste computador.</p>
+              </div>
+              {engines === null ? (
+                <p className={styles.sub}>Procurando…</p>
+              ) : !engines.claude ? (
+                <p className={styles.error} role="alert">O Claude Code não está instalado. Instale o Claude Code e abra esta tela de novo.</p>
+              ) : (
+                <div className={styles.engines} role="radiogroup" aria-label="IA do agente">
+                  {(['claude', 'deepseek'] as const).map((e) => (
+                    <button key={e} type="button" role="radio" aria-checked={engine === e} className={`${styles.engine} ${engine === e ? styles.engineOn : ''}`} onClick={() => setEngine(e)}>
+                      <span className={styles.engineLogo}><EngineIcon engine={e} size={34} /></span>
+                      <span className={styles.engineName}>{engineName(e)}</span>
+                      <span className={styles.sub}>
+                        {e === 'claude'
+                          ? 'Usa sua conta do Claude (assinatura ou API).'
+                          : engines.deepseekKey
+                            ? 'Usa a sua chave da DeepSeek (cobra do saldo dela).'
+                            : 'Falta a chave: cole em Configurações › Integrações.'}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {engine === 'deepseek' && engines && !engines.deepseekKey && (
+                <p className={styles.error} role="alert">Para criar um agente DeepSeek, cole a chave em Configurações › Integrações › DeepSeek.</p>
+              )}
+            </div>
+          )}
+
+          {step === 2 && (
             <div className={styles.pane}>
               <div className={styles.field}>
                 <label htmlFor="nome" className={styles.label}>Nome</label>
@@ -124,7 +183,7 @@ export function NewAgentPage() {
             </div>
           )}
 
-          {step === 2 && (
+          {step === 3 && (
             <div className={styles.pane}>
               <div>
                 <h2 className={styles.h2}>Em qual projeto ele vai trabalhar?</h2>
@@ -165,7 +224,7 @@ export function NewAgentPage() {
             </div>
           )}
 
-          {step === 3 && (
+          {step === 4 && (
             <div className={styles.pane}>
               <fieldset className={styles.fieldset}>
                 <legend className={styles.label}>Personagem <span className={styles.hint}>· define a cor do card</span></legend>
@@ -177,14 +236,29 @@ export function NewAgentPage() {
                   ))}
                 </div>
               </fieldset>
-              <fieldset className={styles.fieldset}>
-                <legend className={styles.label}>Modelo</legend>
-                <ModelPicker value={model} onChange={setModel} />
-              </fieldset>
-              <fieldset className={styles.fieldset}>
-                <legend className={styles.label}>Esforço</legend>
-                <EffortPicker value={effort} onChange={setEffort} />
-              </fieldset>
+              {engine === 'deepseek' ? (
+                <>
+                  <fieldset className={styles.fieldset}>
+                    <legend className={styles.label}>Modelo</legend>
+                    <ModelPicker value={dsModel} onChange={setDsModel} options={DEEPSEEK_MODELS} />
+                  </fieldset>
+                  <fieldset className={styles.fieldset}>
+                    <legend className={styles.label}>Esforço</legend>
+                    <EffortPicker value={deepseekEffort(effort)} onChange={setEffort} levels={DEEPSEEK_EFFORTS} />
+                  </fieldset>
+                </>
+              ) : (
+                <>
+                  <fieldset className={styles.fieldset}>
+                    <legend className={styles.label}>Modelo</legend>
+                    <ModelPicker value={model} onChange={setModel} />
+                  </fieldset>
+                  <fieldset className={styles.fieldset}>
+                    <legend className={styles.label}>Esforço</legend>
+                    <EffortPicker value={effort} onChange={setEffort} />
+                  </fieldset>
+                </>
+              )}
               {error && <p className={styles.error} role="alert">{error}</p>}
             </div>
           )}
@@ -192,18 +266,18 @@ export function NewAgentPage() {
       </div>
 
       <div className={styles.footer}>
-        <span className={styles.stepCount}>Etapa {step} de 3</span>
+        <span className={styles.stepCount}>Etapa {step} de {LAST}</span>
         <div className={styles.actions}>
           {step === 1 && <Button size="lg" onClick={closeModal}>Cancelar</Button>}
           {step > 1 && <Button size="lg" onClick={() => setStep(step - 1)}>Voltar</Button>}
-          {step < 3 && (
+          {step < LAST && (
             <Button variant="primary" size="lg" disabled={nextDisabled} onClick={() => setStep(step + 1)} iconAfter={<Icon name="arrowRight" size={16} />}>
               Continuar
             </Button>
           )}
-          {step === 3 && (
-            <Button variant="primary" size="lg" disabled={busy} onClick={() => void submit()} icon={<Icon name="plus" size={16} strokeWidth={2.2} />}>
-              {busy ? 'Criando…' : 'Criar Claude'}
+          {step === LAST && (
+            <Button variant="primary" size="lg" disabled={busy || !engineReady} onClick={() => void submit()} icon={<Icon name="plus" size={16} strokeWidth={2.2} />}>
+              {busy ? 'Criando…' : 'Criar agente'}
             </Button>
           )}
         </div>

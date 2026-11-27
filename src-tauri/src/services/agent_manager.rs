@@ -44,6 +44,7 @@ impl AgentManager {
             return Err(AppError::AgentLimitReached(MAX_AGENTS));
         }
         let (tx, rx) = mpsc::channel(64);
+        // Claude e DeepSeek rodam no mesmo Claude Code (a DeepSeek só troca o endereço da API).
         let join = tauri::async_runtime::spawn(claude_process::run(app, id.clone(), cfg, rx));
         agents.insert(id, AgentHandle { tx, join });
         Ok(())

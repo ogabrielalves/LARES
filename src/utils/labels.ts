@@ -163,5 +163,7 @@ export const EFFORTS: { id: Effort; name: string; hint: string }[] = [
   { id: 'max', name: 'Máximo', hint: 'Pensa o máximo possível. Mais lento e usa mais cota.' },
 ];
 
-export const modelName = (m: ModelId) => MODELS.find((x) => x.id === m)?.name ?? m;
+/** Nome do modelo (Claude, ou DeepSeek: V4 Flash / V4 Pro). */
+export const modelName = (m: string) => MODELS.find((x) => x.id === m)?.name ?? DEEPSEEK_NAMES[m] ?? m;
+const DEEPSEEK_NAMES: Record<string, string> = { 'deepseek-flash': 'DeepSeek V4 Flash', 'deepseek-v4-pro': 'DeepSeek V4 Pro' };
 export const effortName = (e: Effort) => (EFFORTS.find((x) => x.id === e)?.name ?? e).toLowerCase();

@@ -1,14 +1,21 @@
-import type { ModelId } from '@/types/agent';
 import { MODELS } from '@/utils/labels';
 import styles from './ModelPicker.module.css';
 
-type ModelPickerProps = { value: ModelId; onChange: (m: ModelId) => void };
+type ModelOption<T extends string> = { id: T; name: string; desc: string };
 
-/** Três cartões: Opus, Sonnet e Haiku. */
-export function ModelPicker({ value, onChange }: ModelPickerProps) {
+type ModelPickerProps<T extends string> = {
+  value: T;
+  onChange: (m: T) => void;
+  /** Modelos mostrados (padrão: Opus, Sonnet e Haiku do Claude). */
+  options?: ModelOption<T>[];
+};
+
+/** Um cartão por modelo, com nome e descrição. */
+export function ModelPicker<T extends string>({ value, onChange, options }: ModelPickerProps<T>) {
+  const list = options ?? (MODELS as unknown as ModelOption<T>[]);
   return (
-    <div className={styles.models} role="radiogroup" aria-label="Modelo">
-      {MODELS.map((m) => (
+    <div className={styles.models} role="radiogroup" aria-label="Modelo" style={list.length === 2 ? { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' } : undefined}>
+      {list.map((m) => (
         <button
           key={m.id}
           type="button"

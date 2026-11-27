@@ -5,6 +5,8 @@ import { IconButton } from '@/components/atoms/IconButton';
 import { ModalLayout } from '@/components/templates/ModalLayout';
 import { errorMessage } from '@/services/agents';
 import { setVoiceKey, speak, voiceKeyReady } from '@/services/voice';
+import { deepseekBalance, deepseekKeyReady, formatBalance, openDeepseekSite, setDeepseekKey, testDeepseek } from '@/services/deepseek';
+import { DeepseekCard } from './parts/DeepseekCard';
 import { useSettingsStore, type SpeechMode } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
 import { DEFAULT_VOICE_ID } from '@/utils/voices';
@@ -36,11 +38,36 @@ export function SettingsPage() {
   const [hasSavedKey, setHasSavedKey] = useState(false);
   const [status, setStatus] = useState<KeyStatus>({ kind: 'idle', text: '' });
   const [saving, setSaving] = useState(false);
+  // DeepSeek
+  const [dsKey, setDsKey] = useState('');
+  const [dsShow, setDsShow] = useState(false);
+  const [dsHasKey, setDsHasKey] = useState(false);
+  const [dsStatus, setDsStatus] = useState<KeyStatus>({ kind: 'idle', text: '' });
+  const [dsBalance, setDsBalance] = useState<string | null>(null);
 
   useEffect(() => {
     void voiceKeyReady().then(setHasSavedKey).catch(() => setHasSavedKey(false));
+    void deepseekKeyReady()
+      .then((has) => {
+        setDsHasKey(has);
+        if (has) void deepseekBalance().then((b) => setDsBalance(formatBalance(b))).catch(() => undefined);
+      })
+      .catch(() => setDsHasKey(false));
   }, []);
 
+  const testDs = async () => {
+    if (!dsKey.trim() && !dsHasKey) {
+      setDsStatus({ kind: 'err', text: 'Cole uma chave antes de testar.' });
+      return;
+    }
+    setDsStatus({ kind: 'testing', text: 'Testando conexão…' });
+    try {
+      const answer = await testDeepseek(dsKey);
+      setDsStatus({ kind: 'ok', text: `Conexão funcionando. ${answer}` });
+    } catch (e) {
+      setDsStatus({ kind: 'err', text: errorMessage(e) });
+    }
+  };
   const testKey = async () => {
     if (!key.trim() && !hasSavedKey) {
       setStatus({ kind: 'err', text: 'Cole uma chave antes de testar.' });
@@ -59,6 +86,7 @@ export function SettingsPage() {
     setSaving(true);
     try {
       if (key.trim()) await setVoiceKey(key);
+      if (dsKey.trim()) await setDeepseekKey(dsKey);
       saved.setSpeechMode(mode);
       saved.setNotifications(notify);
       saved.setIsland(island);
@@ -117,7 +145,22 @@ export function SettingsPage() {
                 }}
                 onToggleShow={() => setShow((v) => !v)}
                 onTest={() => void testKey()}
-              />
+              >
+                <DeepseekCard
+                  keyValue={dsKey}
+                  show={dsShow}
+                  hasSavedKey={dsHasKey}
+                  status={dsStatus}
+                  balance={dsBalance}
+                  onKey={(v) => {
+                    setDsKey(v);
+                    setDsStatus({ kind: 'idle', text: '' });
+                  }}
+                  onToggleShow={() => setDsShow((v) => !v)}
+                  onTest={() => void testDs()}
+                  onSite={() => void openDeepseekSite().catch(() => undefined)}
+                />
+              </IntegrationsTab>
             )}
           </div>
         </div>

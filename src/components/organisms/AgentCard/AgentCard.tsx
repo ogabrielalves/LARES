@@ -12,7 +12,8 @@ import { PermissionPrompt } from '@/components/organisms/PermissionPrompt';
 import { useSpeechStore } from '@/stores/speechStore';
 import type { Agent } from '@/types/agent';
 import { liveDisplay } from '@/utils/voiceStyle';
-import { folderName, isShellTool, plainText, summarizeTool, toolName } from '@/utils/labels';
+import { folderName, isShellTool, modelName, plainText, summarizeTool, toolName } from '@/utils/labels';
+import { EngineIcon } from '@/components/atoms/EngineIcon';
 import styles from './AgentCard.module.css';
 
 type AgentCardProps = {
@@ -95,6 +96,10 @@ export function AgentCard({ agent, index, onOpen, onDelete, onPersonality }: Age
             <Icon name="sparkles" size={14} fill="currentColor" stroke="none" />
           </button>
         )}
+        <span className={styles.engine} title={`Roda com ${config.engine === 'deepseek' ? 'DeepSeek' : 'Claude'} · ${modelName(config.model)}`}>
+          <EngineIcon engine={config.engine ?? 'claude'} size={13} />
+          {config.engine === 'deepseek' ? 'DeepSeek' : 'Claude'}
+        </span>
         <ProjectTag name={folderName(config.projectPath)} title={config.projectPath} />
         {agent.looping && <LoopTag />}
         <span className={styles.pill}>

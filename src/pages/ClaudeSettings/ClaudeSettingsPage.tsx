@@ -9,10 +9,11 @@ import { playPreview, stopPreview } from '@/services/speaker';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { voiceFor } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
-import type { Effort, ModelId, Personality } from '@/types/agent';
+import type { DeepseekModelId, Effort, ModelId, Personality } from '@/types/agent';
 import { modelName } from '@/utils/labels';
 import { voiceName, type Voice } from '@/utils/voices';
 import { ModelTab } from './parts/ModelTab';
+import { DEEPSEEK_EFFORTS, DEEPSEEK_MODELS, deepseekEffort, deepseekModelName, isDeepseekModel } from '@/services/deepseek';
 import { PersonalityTab } from './parts/PersonalityTab';
 import { VoiceTab } from './parts/VoiceTab';
 import styles from './ClaudeSettingsPage.module.css';
@@ -22,7 +23,7 @@ const isMarkdown = (f: File) => /\.(md|markdown)$/i.test(f.name) || f.type === '
 
 type Tab = 'modelo' | 'voz' | 'pers';
 
-/** Modelo, esforço, voz e personalidade de um Claude. Só vale ao clicar em Salvar. */
+/** Configurações do agente (Claude ou DeepSeek): modelo, voz e personalidade. Só vale ao clicar em Salvar. */
 export function ClaudeSettingsPage({ id }: { id: string }) {
   const agent = useAgentsStore((s) => s.agents[id]);
   const setVoice = useAgentsStore((s) => s.setVoice);
@@ -30,8 +31,10 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
   const { configure, applyPersonality } = useAgentActions();
 
   const [tab, setTab] = useState<Tab>('modelo');
-  const [model, setModel] = useState<ModelId>(agent?.config.model ?? 'sonnet');
-  const [effort, setEffort] = useState<Effort>(agent?.config.effort ?? 'high');
+  const isDs = agent?.config.engine === 'deepseek';
+  const [model, setModel] = useState<ModelId>(!isDs && agent && !isDeepseekModel(agent.config.model) ? agent.config.model : 'sonnet');
+  const [dsModel, setDsModel] = useState<DeepseekModelId>(isDs && agent && isDeepseekModel(agent.config.model) ? agent.config.model : 'deepseek-flash');
+  const [effort, setEffort] = useState<Effort>(isDs ? deepseekEffort(agent?.config.effort ?? 'high') : (agent?.config.effort ?? 'high'));
   const [voice, setVoiceId] = useState<string>(voiceFor(agent?.voice.voiceId));
   const [pers, setPers] = useState<Personality | null>(agent?.personality ?? null);
   const [voiceError, setVoiceError] = useState('');
@@ -68,14 +71,16 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
   };
 
   const save = () => {
-    if (model !== config.model || effort !== config.effort) void configure(id, { model, effort });
+    if (isDs) {
+      if (dsModel !== config.model || effort !== config.effort) void configure(id, { model: dsModel, effort });
+    } else if (model !== config.model || effort !== config.effort) void configure(id, { model, effort });
     if (voice !== agent.voice.voiceId) setVoice(id, { voiceId: voice });
     if (pers?.text !== agent.personality?.text || pers?.name !== agent.personality?.name) void applyPersonality(id, pers);
     closeModal();
   };
 
   const tabs: { id: Tab; label: string; note: string }[] = [
-    { id: 'modelo', label: 'Modelo', note: modelName(model) },
+    { id: 'modelo', label: 'Modelo', note: isDs ? deepseekModelName(dsModel) : modelName(model) },
     { id: 'voz', label: 'Voz', note: voiceName(voice) },
     { id: 'pers', label: 'Personalidade', note: pers ? 'Ativa' : 'Nenhuma' },
   ];
@@ -85,7 +90,7 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
       <div className={styles.shell} data-hue={config.color}>
         <div className={styles.top}>
           <Bot color={config.color} accessory={config.accessory} size={44} label={config.name} />
-          <h2 id="cc-titulo" className={styles.title}>Configurações do {config.name}</h2>
+          <h2 id="cc-titulo" className={styles.title}>Configurações do agente <span className={styles.titleName}>· {config.name}</span></h2>
           <IconButton label="Fechar" tone="muted" size={40} onClick={closeModal} style={{ marginLeft: 'auto' }}>
             <Icon name="close" size={18} />
           </IconButton>
@@ -110,7 +115,12 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
         </div>
 
         <div className={styles.body} id="cc-panel" role="tabpanel" aria-labelledby={`cc-tab-${tab}`} key={tab}>
-          {tab === 'modelo' && <ModelTab model={model} effort={effort} onModel={setModel} onEffort={setEffort} />}
+          {tab === 'modelo' &&
+            (isDs ? (
+              <ModelTab model={dsModel} effort={effort} onModel={setDsModel} onEffort={setEffort} options={DEEPSEEK_MODELS} levels={DEEPSEEK_EFFORTS} />
+            ) : (
+              <ModelTab model={model} effort={effort} onModel={setModel} onEffort={setEffort} />
+            ))}
           {tab === 'voz' && (
             <VoiceTab
               voice={voice}

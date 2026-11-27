@@ -59,3 +59,5 @@
 @media (max-width: 560px) {
   .tabNote { display: none; }
 }
+
+.titleName { font-weight: 500; color: var(--muted); }

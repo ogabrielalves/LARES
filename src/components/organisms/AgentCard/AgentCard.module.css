@@ -50,3 +50,6 @@
 
 .persona { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 7px; background: var(--a-pill-bg); color: var(--a-pill-fg); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; animation: 0.3s ease-out both var(--k-pop); transition: transform 0.15s; }
 .persona:hover { transform: rotate(12deg) scale(1.1); }
+
+/* De onde é o agente (Claude ou DeepSeek) */
+.engine { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); font-size: 12px; font-weight: 600; white-space: nowrap; }

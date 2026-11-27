@@ -61,3 +61,12 @@
 .footer { display: flex; align-items: center; gap: 10px; padding: 16px 20px 16px 28px; border-top: 1px solid var(--border); }
 .stepCount { font-size: 13px; color: var(--muted); }
 .actions { margin-left: auto; display: flex; gap: 10px; }
+
+/* Etapa "Programa": um cartão para cada programa instalado */
+.engines { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.engine { min-height: 150px; padding: 18px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--field); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; cursor: pointer; transition: background 0.15s, transform 0.15s; }
+.engine:hover { background: var(--chip); transform: translateY(-2px); }
+.engineOn { border: 2px solid var(--text); padding: 17px 15px; background: var(--card); }
+.engineLogo { width: 56px; height: 56px; border-radius: 14px; background: var(--chip); display: grid; place-items: center; color: var(--text); }
+.engineName { font-size: 16px; font-weight: 700; }
+.tag svg { vertical-align: -2px; }

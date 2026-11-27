@@ -34,7 +34,7 @@ export function BoardPage() {
 
   const header = (
     <>
-      <h1 className={styles.title} data-tauri-drag-region>Quadro de Claudes</h1>
+      <h1 className={styles.title} data-tauri-drag-region>Quadro de agentes</h1>
       <span className={styles.count} data-tauri-drag-region>
         {active} {active === 1 ? 'ativo' : 'ativos'}
       </span>
@@ -54,10 +54,10 @@ export function BoardPage() {
         variant="primary"
         onClick={() => openModal({ name: 'new' })}
         disabled={atLimit}
-        title={atLimit ? `Limite de ${maxAgents} Claudes atingido` : undefined}
+        title={atLimit ? `Limite de ${maxAgents} agentes atingido` : undefined}
         icon={<Icon name="plus" size={16} strokeWidth={2.2} />}
       >
-        Novo Claude
+        Novo agente
       </Button>
     </>
   );
@@ -69,11 +69,11 @@ export function BoardPage() {
       <main className={styles.main}>
         {agents.length === 0 ? (
           <div className={styles.empty}>
-            <Bot color="laranja" accessory="7" size={170} bob label="Nenhum Claude ainda" />
-            <h2 className={styles.emptyTitle}>Nenhum Claude por aqui</h2>
-            <p className={styles.emptyText}>Crie um Claude, escolha a pasta do projeto e comece a orquestrar.</p>
+            <Bot color="laranja" accessory="7" size={170} bob label="Nenhum agente ainda" />
+            <h2 className={styles.emptyTitle}>Nenhum agente por aqui</h2>
+            <p className={styles.emptyText}>Crie um agente (Claude ou DeepSeek), escolha a pasta do projeto e comece a orquestrar.</p>
             <Button variant="primary" size="lg" onClick={() => openModal({ name: 'new' })} icon={<Icon name="plus" size={16} strokeWidth={2.2} />}>
-              Novo Claude
+              Novo agente
             </Button>
           </div>
         ) : (
@@ -97,7 +97,7 @@ export function BoardPage() {
           <Composer
             id="board-msg"
             label="Mensagem"
-            placeholder={effectiveTarget === 'all' ? 'Escreva para todos os Claudes…' : 'Escreva uma mensagem…'}
+            placeholder={effectiveTarget === 'all' ? 'Escreva para todos os agentes…' : 'Escreva uma mensagem…'}
             disabled={targetIds.length === 0}
             onSend={(text) => sendTo(targetIds, text)}
             above={
