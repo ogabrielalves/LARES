@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 import { DEFAULT_VOICE_ID, VOICES } from '@/utils/voices';
 
-const VOICE_KEY = 'claudios-voice';
+/** Chave antiga da "voz padrão" (não existe mais); só serve de ponto de partida para Claudes novos. */
+const LEGACY_VOICE_KEY = 'claudios-voice';
 const MODE_KEY = 'claudios-speech-mode';
 const NOTIFY_KEY = 'claudios-notifications';
 const ISLAND_KEY = 'claudios-island';
+const DOCK_KEY = 'claudios-dock';
 
 /** "summary": fala um resumo no fim. "live": fala frase por frase enquanto o Claude escreve. */
 export type SpeechMode = 'summary' | 'live';
@@ -24,31 +26,33 @@ const write = (key: string, value: string) => {
   }
 };
 
+const isVoice = (id: string | null | undefined): id is string => !!id && VOICES.some((v) => v.id === id);
+
 type SettingsState = {
-  /** Voz padrão dos Claudes (cada Claude pode ter a sua). */
-  voiceId: string;
   speechMode: SpeechMode;
   notifications: boolean;
   /** Ilha de status no topo da tela. */
   island: boolean;
   setIsland: (on: boolean) => void;
-  setVoiceId: (id: string) => void;
+  /** Dock de Claudes na lateral direita da tela. */
+  dock: boolean;
+  setDock: (on: boolean) => void;
   setSpeechMode: (m: SpeechMode) => void;
   setNotifications: (on: boolean) => void;
 };
 
 export const useSettingsStore = create<SettingsState>((set) => ({
-  voiceId: ((v) => (v && VOICES.some((x) => x.id === v) ? v : DEFAULT_VOICE_ID))(read(VOICE_KEY)),
   speechMode: read(MODE_KEY) === 'live' ? 'live' : 'summary',
   notifications: read(NOTIFY_KEY) !== 'off',
   island: read(ISLAND_KEY) !== 'off',
+  dock: read(DOCK_KEY) !== 'off',
+  setDock: (dock) => {
+    write(DOCK_KEY, dock ? 'on' : 'off');
+    set({ dock });
+  },
   setIsland: (island) => {
     write(ISLAND_KEY, island ? 'on' : 'off');
     set({ island });
-  },
-  setVoiceId: (voiceId) => {
-    write(VOICE_KEY, voiceId);
-    set({ voiceId });
   },
   setSpeechMode: (speechMode) => {
     write(MODE_KEY, speechMode);
@@ -60,6 +64,12 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   },
 }));
 
-/** Voz de um Claude: a dele, se tiver, ou a padrão. */
+/** Voz com que um Claude novo começa (cada Claude escolhe a sua depois). */
+export const initialVoiceId = (): string => {
+  const legacy = read(LEGACY_VOICE_KEY);
+  return isVoice(legacy) ? legacy : DEFAULT_VOICE_ID;
+};
+
+/** Voz de um Claude (se a dele não existir mais, usa a primeira da lista). */
 export const voiceFor = (agentVoiceId: string | null | undefined): string =>
-  agentVoiceId && VOICES.some((v) => v.id === agentVoiceId) ? agentVoiceId : useSettingsStore.getState().voiceId;
+  isVoice(agentVoiceId) ? agentVoiceId : DEFAULT_VOICE_ID;

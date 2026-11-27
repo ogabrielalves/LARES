@@ -41,6 +41,8 @@ pub fn run() {
             commands::voice::open_fish_site,
             commands::computer::cua_status,
             commands::computer::cua_install,
+            commands::overlay::place_overlay,
+            commands::overlay::overlay_cursor_inside,
         ])
         .build(tauri::generate_context!())
         .expect("erro ao iniciar o app");

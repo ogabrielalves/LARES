@@ -65,6 +65,7 @@ function buildState(): IslandState {
   const { agents, order } = useAgentsStore.getState();
   return {
     enabled: useSettingsStore.getState().island,
+    dock: useSettingsStore.getState().dock,
     agents: order.map((id) => agents[id]).filter(Boolean).map(islandAgent),
   };
 }
@@ -101,7 +102,10 @@ export function useIslandBridge() {
           return;
         }
         const ui = useUiStore.getState();
-        if (a.id && useAgentsStore.getState().agents[a.id]) ui.openConversation(a.id);
+        if (a.kind === 'new') {
+          ui.openBoard();
+          ui.openModal({ name: 'new' });
+        } else if (a.id && useAgentsStore.getState().agents[a.id]) ui.openConversation(a.id);
         else ui.openBoard();
         const w = getCurrentWindow();
         await w.unminimize().catch(() => undefined);

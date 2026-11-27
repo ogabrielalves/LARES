@@ -7,17 +7,18 @@ import '@/styles/tokens.css';
 import '@/styles/global.css';
 import { App } from '@/app/App';
 import { Island } from '@/island/Island';
-import { ISLAND_LABEL } from '@/services/island';
+import { Dock } from '@/island/Dock';
+import { DOCK_LABEL, ISLAND_LABEL } from '@/services/island';
 
-// A mesma página serve as duas janelas: o app e a ilha de status do topo da tela.
-const isIsland = (() => {
+// A mesma página serve as três janelas: o app, a ilha do topo e o dock lateral.
+const label = (() => {
   try {
-    return getCurrentWindow().label === ISLAND_LABEL;
+    return getCurrentWindow().label;
   } catch {
-    return false;
+    return 'main';
   }
 })();
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-  <React.StrictMode>{isIsland ? <Island /> : <App />}</React.StrictMode>,
+  <React.StrictMode>{label === ISLAND_LABEL ? <Island /> : label === DOCK_LABEL ? <Dock /> : <App />}</React.StrictMode>,
 );

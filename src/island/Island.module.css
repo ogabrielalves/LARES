@@ -1,24 +1,66 @@
 /* Ilha de status: sempre escura, como uma pílula no topo da tela. */
-.wrap { position: fixed; top: 0; left: 0; width: max-content; }
+
+/* Cópias invisíveis só para medir as duas formas. */
+.measure { position: fixed; top: 0; left: -9999px; visibility: hidden; pointer-events: none; }
+.measure > div { width: max-content; }
+
+.stage { position: fixed; top: 0; left: 0; display: flex; justify-content: center; align-items: flex-start; box-sizing: border-box; }
 
 .pill {
+  position: relative;
+  flex: none;
   background: #0b0b0d;
   color: #f3f2ef;
-  border-radius: 999px;
+  border-radius: 24px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   overflow: hidden;
-  animation: 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both islandIn;
+  box-sizing: border-box;
+  /* mola: passa um pouquinho do tamanho e volta */
+  transition:
+    width 0.46s cubic-bezier(0.32, 1.28, 0.45, 1),
+    height 0.46s cubic-bezier(0.32, 1.28, 0.45, 1),
+    border-radius 0.34s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+  animation: 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.25) both islandIn;
 }
-.pill.open { border-radius: 22px; width: 440px; animation: 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.1) both islandGrow; }
+.pill.open { border-radius: 22px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45); }
 .pill.alert { border-color: rgba(242, 198, 107, 0.55); }
 
-@keyframes islandIn { from { transform: scale(0.6, 0.5); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes islandGrow { from { transform: scale(0.92); opacity: 0.6; } to { transform: none; opacity: 1; } }
+@keyframes islandIn { from { transform: scale(0.5, 0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* As duas formas ficam uma sobre a outra, presas ao centro do topo. */
+.layerSummary,
+.layerPanel { position: absolute; top: 0; left: 50%; }
+
+.layerSummary {
+  all: unset;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition: opacity 0.2s ease, transform 0.32s cubic-bezier(0.3, 1.2, 0.5, 1), filter 0.2s ease;
+}
+.open .layerSummary { opacity: 0; transform: translateX(-50%) scale(0.86); filter: blur(4px); pointer-events: none; }
+
+.layerPanel {
+  transform: translateX(-50%) translateY(-8px) scale(0.96);
+  opacity: 0;
+  filter: blur(4px);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.25s ease, filter 0.18s ease;
+}
+.open .layerPanel {
+  opacity: 1;
+  transform: translateX(-50%);
+  filter: none;
+  pointer-events: auto;
+  transition: opacity 0.3s ease 0.08s, transform 0.42s cubic-bezier(0.3, 1.25, 0.5, 1) 0.04s, filter 0.3s ease 0.08s;
+}
 
 .summary {
-  all: unset;
-  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -26,6 +68,7 @@
   padding: 0 14px 0 6px;
   max-width: 420px;
   white-space: nowrap;
+  box-sizing: border-box;
 }
 
 .avatar {
@@ -57,7 +100,7 @@
 
 .more { font-size: 12px; font-weight: 600; color: #f3f2ef; background: rgba(255, 255, 255, 0.12); border-radius: 999px; padding: 2px 7px; }
 
-.panel { padding: 12px 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+.panel { width: 440px; padding: 12px 10px 10px; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; }
 .head { display: flex; align-items: center; gap: 8px; padding: 0 6px; }
 .brand { font-family: var(--font-display); font-weight: 700; font-size: 15px; }
 .count { font-size: 12px; color: #a6a4ac; }
@@ -67,6 +110,13 @@
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .row { display: flex; align-items: center; gap: 4px; border-radius: 14px; padding: 4px; transition: background 0.15s; }
 .row:hover { background: rgba(255, 255, 255, 0.06); }
+/* as linhas entram uma depois da outra */
+.layerPanel .row { opacity: 0; transform: translateY(-6px); }
+.open .layerPanel .row {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.28s ease calc(0.1s + var(--i, 0) * 0.05s), transform 0.36s cubic-bezier(0.3, 1.3, 0.5, 1) calc(0.1s + var(--i, 0) * 0.05s), background 0.15s;
+}
 .rowMain { all: unset; cursor: pointer; flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 2px; }
 .rowText { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rowTop { display: flex; align-items: center; gap: 8px; white-space: nowrap; min-width: 0; }
@@ -83,5 +133,10 @@
   place-items: center;
   color: #d6d4dc;
   background: rgba(255, 255, 255, 0.07);
+  transition: background 0.15s, transform 0.15s;
 }
-.icon:hover { background: rgba(255, 255, 255, 0.16); }
+.icon:hover { background: rgba(255, 255, 255, 0.16); transform: scale(1.08); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pill, .layerSummary, .layerPanel, .open .layerPanel, .open .layerPanel .row { transition-duration: 0.01s !important; transition-delay: 0s !important; animation: none; }
+}

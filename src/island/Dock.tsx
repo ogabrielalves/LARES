@@ -1,0 +1,214 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { primaryMonitor } from '@tauri-apps/api/window';
+import { Icon } from '@/components/atoms/Icon';
+import {
+  hideOverlay,
+  onIslandState,
+  placeOverlay,
+  requestIslandState,
+  sendIslandAction,
+  watchCursorOut,
+  type IslandState,
+} from '@/services/island';
+import { isBusy, toneClass } from './Island';
+import styles from './Dock.module.css';
+
+/** Largura da barra, do cartão e o espaço entre eles (iguais ao CSS). */
+const BAR_W = 60;
+const CARD_W = 270;
+const GAP = 10;
+/** Margem para a sombra e para as curvas de cima e de baixo. */
+const PAD = 14;
+const CARD_MIN_H = 170;
+const SETTLE_MS = 220;
+
+/** Dock de Claudes preso na borda direita da tela, como um "lançador" de agentes. */
+export function Dock() {
+  const [state, setState] = useState<IslandState>({ enabled: false, dock: false, agents: [] });
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const [inside, setInside] = useState(false);
+  const [wide, setWide] = useState(false);
+  const [barH, setBarH] = useState(0);
+  const [cardTop, setCardTop] = useState(0);
+  const barRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef(new Map<string, HTMLElement>());
+  const leaveTimer = useRef<ReturnType<typeof setTimeout>>();
+  const settleTimer = useRef<ReturnType<typeof setTimeout>>();
+
+  const { agents, dock } = state;
+  const visible = dock;
+  const hovered = agents.find((a) => a.id === hoverId) ?? null;
+  const showCard = inside && hovered !== null;
+
+  useEffect(() => {
+    document.documentElement.style.background = 'transparent';
+    document.body.style.background = 'transparent';
+    document.documentElement.dataset.theme = 'dark';
+    const un = onIslandState(setState);
+    void requestIslandState().catch(() => undefined);
+    return () => void un.then((fn) => fn());
+  }, []);
+
+  // Se o mouse sair rápido demais (sem "mouseleave"), o cartão fecha do mesmo jeito.
+  useEffect(() => {
+    if (!inside) return;
+    return watchCursorOut(() => {
+      setInside(false);
+      setHoverId(null);
+    });
+  }, [inside]);
+
+  // Dock desligado: esquece o mouse, para voltar fechado quando for religado.
+  useEffect(() => {
+    if (visible) return;
+    setInside(false);
+    setHoverId(null);
+  }, [visible]);
+
+  // Altura da barra (muda com o número de Claudes).
+  useLayoutEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const read = () => setBarH(Math.ceil(el.offsetHeight));
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [visible]);
+
+  // A janela só fica larga (com espaço para o cartão) enquanto o mouse está no dock.
+  useEffect(() => {
+    if (showCard) {
+      clearTimeout(settleTimer.current);
+      setWide(true);
+      return;
+    }
+    settleTimer.current = setTimeout(() => setWide(false), SETTLE_MS);
+    return () => clearTimeout(settleTimer.current);
+  }, [showCard]);
+
+  const winW = BAR_W + PAD + (wide ? CARD_W + GAP : 0);
+  const winH = Math.max(barH + PAD * 2, wide ? CARD_MIN_H : 0);
+
+  // Presa à borda direita, no meio da altura do monitor principal.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      if (!visible || barH === 0) {
+        await hideOverlay().catch(() => undefined);
+        return;
+      }
+      const mon = await primaryMonitor().catch(() => null);
+      if (cancelled || !mon) return;
+      const k = mon.scaleFactor;
+      const x = mon.position.x + mon.size.width - winW * k;
+      const y = mon.position.y + (mon.size.height - winH * k) / 2;
+      await placeOverlay(x, y, winW * k, winH * k).catch(() => undefined);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, winW, winH, barH]);
+
+  // O cartão fica na altura do Claude em que o mouse está.
+  useLayoutEffect(() => {
+    if (!hoverId) return;
+    const item = itemRefs.current.get(hoverId);
+    if (!item) return;
+    const r = item.getBoundingClientRect();
+    const h = cardRef.current?.offsetHeight ?? 120;
+    const center = r.top + r.height / 2;
+    setCardTop(Math.max(8, Math.min(center - h / 2, winH - h - 8)));
+  }, [hoverId, winH, hovered?.detail, hovered?.label]);
+
+  const enter = () => {
+    clearTimeout(leaveTimer.current);
+    setInside(true);
+  };
+  const leave = () => {
+    clearTimeout(leaveTimer.current);
+    leaveTimer.current = setTimeout(() => {
+      setInside(false);
+      setHoverId(null);
+    }, 180);
+  };
+
+  const act = (a: Parameters<typeof sendIslandAction>[0]) => void sendIslandAction(a).catch(() => undefined);
+
+  if (!visible) return null;
+
+  return (
+    <div className={styles.stage} style={{ width: winW, height: winH }} onMouseEnter={enter} onMouseLeave={leave}>
+      {hovered && (
+        <div
+          ref={cardRef}
+          className={`${styles.card} ${showCard ? styles.cardOn : ''}`}
+          style={{ top: cardTop, right: BAR_W + GAP }}
+          data-hue={hovered.color}
+          role="status"
+        >
+          <div className={styles.cardHead}>
+            <span className={styles.cardName}>{hovered.name}</span>
+            <span className={`${styles.cardLabel} ${toneClass(hovered, styles)}`}>
+              {isBusy(hovered) && <span className={styles.dot} />}
+              {hovered.status === 'waitingUser' && <Icon name="bell" size={12} />}
+              {hovered.status === 'done' && <Icon name="check" size={12} />}
+              {hovered.label}
+            </span>
+          </div>
+          {hovered.detail && <p className={styles.cardDetail}>{hovered.detail}</p>}
+          <div className={styles.cardActions}>
+            {isBusy(hovered) && (
+              <button type="button" className={styles.cardBtn} onClick={() => act({ kind: 'pause', id: hovered.id })}>
+                <Icon name="pause" size={13} /> Pausar
+              </button>
+            )}
+            <button type="button" className={`${styles.cardBtn} ${styles.cardPrimary}`} onClick={() => act({ kind: 'open', id: hovered.id })}>
+              Abrir conversa <Icon name="arrowRight" size={13} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className={styles.barWrap} style={{ top: (winH - barH) / 2 }}>
+        <div ref={barRef} className={styles.bar} role="toolbar" aria-label="Claudes" aria-orientation="vertical">
+          {agents.map((a, i) => (
+            <button
+              key={a.id}
+              ref={(el) => {
+                if (el) itemRefs.current.set(a.id, el);
+                else itemRefs.current.delete(a.id);
+              }}
+              type="button"
+              className={`${styles.item} ${toneClass(a, styles)} ${hoverId === a.id ? styles.itemOn : ''}`}
+              data-hue={a.color}
+              style={{ animationDelay: `${i * 0.05}s` }}
+              onMouseEnter={() => setHoverId(a.id)}
+              onFocus={() => {
+                enter();
+                setHoverId(a.id);
+              }}
+              onClick={() => act({ kind: 'open', id: a.id })}
+              aria-label={`${a.name}: ${a.label}`}
+            >
+              <img src={a.avatar} alt="" draggable={false} />
+              <span className={styles.badge} aria-hidden="true" />
+            </button>
+          ))}
+          {agents.length > 0 && <span className={styles.sep} aria-hidden="true" />}
+          <button
+            type="button"
+            className={styles.add}
+            onClick={() => act({ kind: 'new' })}
+            onMouseEnter={() => setHoverId(null)}
+            title="Novo Claude"
+            aria-label="Novo Claude"
+          >
+            <Icon name="plus" size={18} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

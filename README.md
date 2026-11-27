@@ -15,7 +15,8 @@ Ele é leve (feito com Tauri, Rust e React), tem cara de app de Mac e roda no Wi
 - **Resposta por voz.** Se você ligar, o Claude responde em voz alta, com emoção, usando o Fish Audio. Uma janela de conversa por voz abre quando o áudio vai sair.
 - **Texto em tempo real.** A resposta aparece enquanto o Claude escreve, e o card do Quadro mostra "Respondendo".
 - **Anexar arquivos**, pelo clipe ao lado do microfone.
-- **Ilha no topo da tela.** Uma pílula flutuante, centralizada no topo do monitor principal, mostra o que os Claudes estão fazendo, mesmo com o app minimizado. Ao passar o mouse ela abre a lista de Claudes, com botões para pausar e abrir a conversa, e abre sozinha quando um Claude precisa de você. Dá para desligar em Configurações > Comportamento.
+- **Ilha no topo da tela.** Uma pílula flutuante, centralizada no topo do monitor principal, mostra o que os Claudes estão fazendo, mesmo com o app minimizado. Ao passar o mouse ela se expande com uma animação e mostra a lista de Claudes, com botões para pausar e abrir a conversa; também abre sozinha quando um Claude precisa de você. Dá para desligar em Configurações > Comportamento.
+- **Dock lateral.** Uma barra presa na borda direita da tela com o avatar de cada Claude e uma bolinha de status. Ao passar o mouse num Claude, aparece um cartão com o que ele está fazendo e os botões Pausar e Abrir conversa; o botão + cria um Claude novo. Dá para desligar em Configurações > Comportamento.
 - **Notificações do sistema** quando um Claude termina, precisa de você ou dá erro (só com a janela fora de foco).
 - **Configurações por Claude:** modelo (Opus, Sonnet ou Haiku), esforço, voz própria e botão para compactar o contexto.
 - **Tema claro e escuro**, animações e um boneco que reage ao que o Claude está fazendo. Quando ele precisa de você, aparece um sininho na etiqueta de status.
@@ -130,7 +131,7 @@ A voz é opcional e funciona em duas partes.
 
 No Linux não existe o programa de voz pronto para baixar, então na primeira vez o app baixa o código do `whisper.cpp` e compila no seu computador. Isso leva alguns minutos a mais e precisa do `cmake` e do `g++` instalados.
 
-**O Claude falando com você.** Clique na engrenagem ⚙️ no topo do Quadro para abrir as Configurações. Lá você escolhe a voz (dá para testar cada uma antes), cola a chave do [Fish Audio](https://fish.audio) e usa o botão "Testar conexão". A chave fica salva só no seu computador, em `%LOCALAPPDATA%\Claudios\config.json` (no Linux, `~/.local/share/Claudios/config.json`). Depois, na conversa de cada Claude, ligue **Responder por voz** no painel Voz. O app usa o modelo gratuito `s2.1-pro-free` do Fish Audio. Em Configurações você também escolhe se o Claude fala um resumo no fim ou frase por frase enquanto escreve.
+**O Claude falando com você.** Clique na engrenagem ⚙️ no topo do Quadro para abrir as Configurações e, em Integrações, cole a chave do [Fish Audio](https://fish.audio) e use o botão "Testar conexão". A chave fica salva só no seu computador, em `%LOCALAPPDATA%\Claudios\config.json` (no Linux, `~/.local/share/Claudios/config.json`). A voz é de cada Claude: escolha em **Configurações do Claude > Voz** (dá para testar cada uma antes); todo Claude novo já começa com uma. Depois, na conversa de cada Claude, ligue **Responder por voz** no painel Voz. O app usa o modelo gratuito `s2.1-pro-free` do Fish Audio. Em Configurações você também escolhe se o Claude fala um resumo no fim ou frase por frase enquanto escreve.
 
 Se o seu Windows estiver numa Área de Trabalho Remota (RDP), lembre de ativar a gravação de áudio local nas opções da conexão, senão o microfone não aparece.
 

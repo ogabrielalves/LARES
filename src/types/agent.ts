@@ -107,7 +107,7 @@ export type Agent = {
   totalTokens: number;
   costUsd: number;
   /** Resposta por voz (Fish Audio): ligada/desligada e qual voz. */
-  voice: { enabled: boolean; voiceId: string | null };
+  voice: { enabled: boolean; voiceId: string };
   /** Texto que o Claude está escrevendo agora (antes de a mensagem ficar pronta). */
   streaming: string;
   /** Compactando a conversa agora. */

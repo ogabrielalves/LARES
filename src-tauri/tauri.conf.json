@@ -40,6 +40,23 @@
         "skipTaskbar": true,
         "focus": false,
         "dragDropEnabled": false
+      },
+      {
+        "label": "dock",
+        "title": "Claudios - dock",
+        "width": 76,
+        "height": 200,
+        "x": -32000,
+        "y": -32000,
+        "visible": true,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "dragDropEnabled": false
       }
     ],
     "security": { "csp": null }

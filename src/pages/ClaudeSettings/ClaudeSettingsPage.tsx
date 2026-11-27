@@ -7,7 +7,7 @@ import { ModalLayout } from '@/components/templates/ModalLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { playPreview, stopPreview } from '@/services/speaker';
 import { useAgentsStore } from '@/stores/agentsStore';
-import { useSettingsStore } from '@/stores/settingsStore';
+import { voiceFor } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { Effort, ModelId, Personality } from '@/types/agent';
 import { modelName } from '@/utils/labels';
@@ -26,14 +26,13 @@ type Tab = 'modelo' | 'voz' | 'pers';
 export function ClaudeSettingsPage({ id }: { id: string }) {
   const agent = useAgentsStore((s) => s.agents[id]);
   const setVoice = useAgentsStore((s) => s.setVoice);
-  const defaultVoice = useSettingsStore((s) => s.voiceId);
   const closeModal = useUiStore((s) => s.closeModal);
   const { configure, applyPersonality } = useAgentActions();
 
   const [tab, setTab] = useState<Tab>('modelo');
   const [model, setModel] = useState<ModelId>(agent?.config.model ?? 'sonnet');
   const [effort, setEffort] = useState<Effort>(agent?.config.effort ?? 'high');
-  const [voice, setVoiceId] = useState<string | null>(agent?.voice.voiceId ?? null);
+  const [voice, setVoiceId] = useState<string>(voiceFor(agent?.voice.voiceId));
   const [pers, setPers] = useState<Personality | null>(agent?.personality ?? null);
   const [voiceError, setVoiceError] = useState('');
   const [persError, setPersError] = useState('');
@@ -77,7 +76,7 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
 
   const tabs: { id: Tab; label: string; note: string }[] = [
     { id: 'modelo', label: 'Modelo', note: modelName(model) },
-    { id: 'voz', label: 'Voz', note: voice === null ? 'Padrão' : voiceName(voice) },
+    { id: 'voz', label: 'Voz', note: voiceName(voice) },
     { id: 'pers', label: 'Personalidade', note: pers ? 'Ativa' : 'Nenhuma' },
   ];
 
@@ -115,7 +114,6 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
           {tab === 'voz' && (
             <VoiceTab
               voice={voice}
-              defaultVoiceName={voiceName(defaultVoice)}
               playing={playing}
               error={voiceError}
               onPick={setVoiceId}

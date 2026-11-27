@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { Agent, AgentConfig, AgentEnvelope, Personality } from '@/types/agent';
 import { nextId, reduceAgent } from './agentReducer';
+import { initialVoiceId } from './settingsStore';
 
 type AgentsState = {
   agents: Record<string, Agent>;
@@ -44,7 +45,7 @@ export const useAgentsStore = create<AgentsState>((set) => ({
           contextWindow: 200_000,
           totalTokens: 0,
           costUsd: 0,
-          voice: { enabled: false, voiceId: null },
+          voice: { enabled: false, voiceId: initialVoiceId() },
           streaming: '',
           compacting: false,
           looping: false,
