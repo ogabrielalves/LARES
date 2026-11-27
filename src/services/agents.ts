@@ -45,6 +45,8 @@ export const clearAgent = (id: string) => invoke<void>('clear_agent', { id });
 export const setScreenControl = (id: string, enabled: boolean) => invoke<void>('set_screen_control', { id, enabled });
 export const compactAgent = (id: string) => invoke<void>('compact_agent', { id });
 export const contextReport = (id: string) => invoke<void>('context_report', { id });
+/** Texto do `/usage` do Claude Code (cota da assinatura), sem precisar de agente. Local e sem custo. */
+export const claudeUsage = () => invoke<string>('claude_usage');
 
 export const deleteAgent = (id: string) => invoke<void>('delete_agent', { id });
 

@@ -8,6 +8,7 @@ import { endSpeechTurn, enqueueSpeech } from '@/services/speaker';
 import { useSettingsStore, voiceFor } from '@/stores/settingsStore';
 import { plainText } from '@/utils/labels';
 import { useQuotaStore } from '@/stores/quotaStore';
+import { metaOf, useUsageStore } from '@/stores/usageStore';
 import { useUiStore } from '@/stores/uiStore';
 import { useIslandBridge } from '@/hooks/useIslandBridge';
 import { AgentsPage } from '@/pages/Agents/AgentsPage';
@@ -41,9 +42,22 @@ export function App() {
         useQuotaStore.getState().set(ev.fiveHour, ev.sevenDay);
         return;
       }
+      // Custo do Claude: o total da sessão vem acumulado; o que conta é quanto subiu neste turno.
+      const prevCost = useAgentsStore.getState().agents[e.agentId]?.costUsd ?? 0;
       useAgentsStore.getState().applyEvent(e);
       const a = useAgentsStore.getState().agents[e.agentId];
       if (!a) return;
+      if (ev.type === 'turnUsage') {
+        const isClaude = a.config.engine !== 'deepseek';
+        const cost = isClaude && ev.costUsd != null ? (ev.costUsd >= prevCost ? ev.costUsd - prevCost : ev.costUsd) : 0;
+        useUsageStore.getState().add(e.agentId, metaOf(a), {
+          cost,
+          input: ev.input,
+          output: ev.output,
+          cacheRead: ev.cacheRead,
+          cacheCreation: ev.cacheCreation,
+        });
+      }
       const voice = voiceFor(a.voice.voiceId);
       const live = a.voice.enabled && useSettingsStore.getState().speechMode === 'live';
       switch (ev.type) {
@@ -63,10 +77,20 @@ export function App() {
           const spokeLive = live ? endTurnLive(e.agentId) : false;
           if (a.voice.enabled && ev.text && !spokeLive) enqueueSpeech(e.agentId, ev.text, voice);
           endSpeechTurn(e.agentId);
+          if (ev.ok) useUsageStore.getState().add(e.agentId, metaOf(a), { doneMsgs: 1 });
           // DeepSeek: mede o gasto da resposta pela queda do saldo (a conta leva um instante para atualizar).
           if (a.config.engine === 'deepseek') {
             const model = a.config.model;
-            window.setTimeout(() => void deepseekBalance(model).catch(() => undefined), 3000);
+            const meta = metaOf(a);
+            window.setTimeout(
+              () =>
+                void deepseekBalance(model)
+                  .then((b) => {
+                    if (b.spent && b.currency === 'USD') useUsageStore.getState().add(e.agentId, meta, { cost: b.spent });
+                  })
+                  .catch(() => undefined),
+              3000,
+            );
           }
           void notify(`${a.config.name} terminou`, plainText(a.lastText) || 'Tarefa concluída.');
           break;

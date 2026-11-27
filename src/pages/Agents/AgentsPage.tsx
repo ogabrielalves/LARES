@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/atoms/Button';
-import { Icon, type IconName } from '@/components/atoms/Icon';
-import { TrafficLights } from '@/components/molecules/TrafficLights';
+import { Icon } from '@/components/atoms/Icon';
+import { AppRail } from '@/components/organisms/AppRail';
 import { AgentChat } from '@/components/organisms/AgentChat';
 import { Bot } from '@/components/organisms/Bot';
 import { ScreenControlBanner } from '@/components/organisms/ScreenControlBanner';
@@ -15,25 +15,10 @@ import styles from './AgentsPage.module.css';
 type Tab = 'todos' | 'nao';
 type Row = { agent: Agent; at: number | null; unread: number; needs: boolean; preview: string };
 
-function RailLink({ icon, label, active = false, onClick, className }: { icon: IconName; label: string; active?: boolean; onClick: () => void; className?: string }) {
-  return (
-    <button
-      type="button"
-      className={`${styles.railBtn} ${active ? styles.railOn : ''} ${className ?? ''}`}
-      aria-label={label}
-      aria-current={active ? 'page' : undefined}
-      title={label}
-      onClick={onClick}
-    >
-      <Icon name={icon} size={20} />
-    </button>
-  );
-}
-
 /** Tela de Agentes: lista de conversas à esquerda e o chat do agente escolhido. */
 export function AgentsPage() {
   const agents = useAgentList();
-  const { selected, select, seen, openModal, openUsage, openConversation } = useUiStore();
+  const { selected, select, seen, openModal, openConversation } = useUiStore();
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab>('todos');
 
@@ -80,14 +65,7 @@ export function AgentsPage() {
 
   return (
     <div className={styles.window}>
-      <nav className={styles.rail} aria-label="Navegação" data-tauri-drag-region>
-        <div className={styles.lights}>
-          <TrafficLights />
-        </div>
-        <RailLink icon="chat" label="Agentes" active onClick={() => undefined} />
-        <RailLink icon="chart" label="Uso" onClick={openUsage} />
-        <RailLink icon="gear" label="Configurações" onClick={() => openModal({ name: 'settings' })} className={styles.railBottom} />
-      </nav>
+      <AppRail active="agents" />
 
       <aside className={styles.side} aria-label="Conversas com agentes">
         <div className={styles.searchRow} data-tauri-drag-region>

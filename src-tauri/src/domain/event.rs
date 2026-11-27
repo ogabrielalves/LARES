@@ -29,7 +29,16 @@ pub enum AgentEvent {
     /// Contexto ocupado na última chamada à API.
     Context { used: u64 },
     /// Tokens novos gastos no turno, janela do modelo e custo.
-    TurnUsage { tokens: u64, context_window: Option<u64>, cost_usd: Option<f64> },
+    /// `input`, `output`, `cache_read` e `cache_creation`: o detalhe dos tokens do turno (para a tela de Uso).
+    TurnUsage {
+        tokens: u64,
+        context_window: Option<u64>,
+        cost_usd: Option<f64>,
+        input: u64,
+        output: u64,
+        cache_read: u64,
+        cache_creation: u64,
+    },
     /// Pedaço de texto que o Claude acabou de escrever (a mensagem completa vem depois).
     TextDelta { text: String },
     /// A conversa foi compactada.

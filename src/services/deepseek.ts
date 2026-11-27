@@ -24,7 +24,7 @@ export const setDeepseekKey = (key: string) => invoke<void>('deepseek_set_key', 
 /** Testa a chave digitada (ou a salva, se vazia). */
 export const testDeepseek = (key: string) => invoke<string>('deepseek_test', { key: key.trim() || null });
 
-export type DeepseekBalance = { available: boolean; total: string; currency: string };
+export type DeepseekBalance = { available: boolean; total: string; currency: string; /** Queda do saldo registrada nesta leitura. */ spent?: number };
 
 /** Saldo da conta (consultar não gasta crédito). */
 /** Data local AAAA-MM-DD (o gasto é contado no dia do computador). */

@@ -3,6 +3,7 @@ import * as api from '@/services/agents';
 import { forgetSpeech, stopSpeech } from '@/services/speaker';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { metaOf, useUsageStore } from '@/stores/usageStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { AgentConfig, Personality, ToolInput } from '@/types/agent';
 import { isBusy } from '@/utils/labels';
@@ -15,6 +16,7 @@ export function useAgentActions() {
     const targets = ids.filter((id) => agents[id]?.alive);
     if (targets.length === 0) return;
     pushUser(targets, text);
+    for (const id of targets) useUsageStore.getState().add(id, metaOf(agents[id]), { userMsgs: 1 });
     try {
       // Cada Claude recebe as regras de voz só se a voz dele estiver ligada.
       const withVoice = targets.filter((id) => agents[id].voice.enabled);

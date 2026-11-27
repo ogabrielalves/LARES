@@ -52,6 +52,10 @@
   --new-line: #f3c3a8; --new-fg: #b4501f;
   --file-bg: #dce9fb;  --file-fg: #1f4e8c;
   --read-tick: #3a73d9;
+  /* Tela de Uso: cores das séries do gráfico e linhas de grade */
+  --grid: #e9ebf0;
+  --series-1: #2fa3c4; --series-2: #a77be6; --series-3: #d3487e; --series-4: #e5784c;
+  --series-5: #3e9e4f; --series-6: #c99a12; --series-7: #3a73d9; --series-8: #8a8f98;
   color-scheme: light;
 }
 
@@ -105,6 +109,9 @@
   --new-line: #3a3a3a; --new-fg: #74b9ff;
   --file-bg: #2f3943;  --file-fg: #74b9ff;
   --read-tick: #74b9ff;
+  --grid: #2a2a2a;
+  --series-1: #5cc4de; --series-2: #c7a4ef; --series-3: #e0568c; --series-4: #ee8a5e;
+  --series-5: #7bd88f; --series-6: #f0c75e; --series-7: #74b9ff; --series-8: #a6a4ac;
   color-scheme: dark;
 }
 

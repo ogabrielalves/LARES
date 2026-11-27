@@ -1,0 +1,28 @@
+.rail {
+  flex: none;
+  width: 72px;
+  padding: 16px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: var(--rail);
+  border-right: 1px solid var(--border);
+}
+.lights { margin-bottom: 14px; }
+.lights > div { gap: 7px; }
+.btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+.btn:hover { background: var(--hover); color: var(--text); }
+.on, .on:hover { background: var(--card); border-color: var(--border); color: var(--text); cursor: default; }
+.bottom { margin-top: auto; }

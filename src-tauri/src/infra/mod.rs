@@ -10,3 +10,4 @@ pub mod whisper_setup;
 pub mod fish;
 pub mod vault;
 pub mod deepseek_usage;
+pub mod claude_usage;

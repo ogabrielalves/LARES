@@ -1,35 +1,5 @@
 .window { height: 100%; display: flex; background: var(--win); color: var(--text); animation: 0.25s ease-out both var(--k-fade); }
 
-/* ---- Trilho de navegação ---- */
-.rail {
-  flex: none;
-  width: 72px;
-  padding: 16px 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  background: var(--rail);
-  border-right: 1px solid var(--border);
-}
-.lights { margin-bottom: 14px; }
-.lights > div { gap: 7px; }
-.railBtn {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s, color 0.15s;
-}
-.railBtn:hover { background: var(--hover); color: var(--text); }
-.railOn, .railOn:hover { background: var(--card); border-color: var(--border); color: var(--text); cursor: default; }
-.railBottom { margin-top: auto; }
-
 /* ---- Lista de conversas ---- */
 .side { flex: none; width: 340px; display: flex; flex-direction: column; min-height: 0; background: var(--win); border-right: 1px solid var(--border); }
 .searchRow { display: flex; align-items: center; gap: 10px; padding: 16px 16px 8px; }

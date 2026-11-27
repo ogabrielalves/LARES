@@ -64,7 +64,16 @@ export type AgentEvent =
   | { type: 'cleared' }
   | { type: 'contextReport'; text: string }
   | { type: 'compacted'; preTokens: number; postTokens: number }
-  | { type: 'turnUsage'; tokens: number; contextWindow: number | null; costUsd: number | null }
+  | {
+      type: 'turnUsage';
+      tokens: number;
+      contextWindow: number | null;
+      costUsd: number | null;
+      input: number;
+      output: number;
+      cacheRead: number;
+      cacheCreation: number;
+    }
   | { type: 'rateLimits'; fiveHour: QuotaWindow | null; sevenDay: QuotaWindow | null };
 
 export type QuotaWindow = { utilization: number; resetsAt: number };

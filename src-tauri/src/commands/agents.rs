@@ -6,6 +6,12 @@ use crate::error::AppResult;
 use crate::infra::claude_process::Cmd;
 use crate::services::agent_manager::AgentManager;
 
+/// Cota da assinatura do Claude (texto do `/usage`), sem precisar de um agente conversando.
+#[tauri::command]
+pub async fn claude_usage() -> AppResult<String> {
+    crate::infra::claude_usage::usage_text().await
+}
+
 /// Claude Code instalado? Chave da DeepSeek salva?
 #[tauri::command]
 pub fn engines_status() -> crate::infra::engines::EnginesStatus {

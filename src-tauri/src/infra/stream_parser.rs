@@ -161,15 +161,23 @@ fn parse_result(v: &Value) -> Vec<AgentEvent> {
         ];
     }
     let u = &v["usage"];
-    let tokens = ["input_tokens", "output_tokens", "cache_creation_input_tokens"]
-        .iter()
-        .map(|k| u[*k].as_u64().unwrap_or(0))
-        .sum::<u64>();
+    let n = |k: &str| u[k].as_u64().unwrap_or(0);
+    let (input, output, cache_read, cache_creation) =
+        (n("input_tokens"), n("output_tokens"), n("cache_read_input_tokens"), n("cache_creation_input_tokens"));
+    let tokens = input + output + cache_creation;
     let context_window = v["modelUsage"]
         .as_object()
         .and_then(|m| m.values().filter_map(|x| x["contextWindow"].as_u64()).max());
     vec![
-        AgentEvent::TurnUsage { tokens, context_window, cost_usd: v["total_cost_usd"].as_f64() },
+        AgentEvent::TurnUsage {
+            tokens,
+            context_window,
+            cost_usd: v["total_cost_usd"].as_f64(),
+            input,
+            output,
+            cache_read,
+            cache_creation,
+        },
         AgentEvent::TurnDone { ok: true, text: v["result"].as_str().unwrap_or("").to_string() },
         AgentEvent::Status { status: AgentStatus::Done, tool: None },
     ]

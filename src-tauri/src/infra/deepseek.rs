@@ -130,6 +130,9 @@ pub struct Balance {
     pub total: String,
     /// Moeda, ex.: "USD" ou "CNY".
     pub currency: String,
+    /// Quanto o saldo caiu desde a leitura anterior (só quando a leitura foi registrada como gasto).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spent: Option<f64>,
 }
 
 /// Lê a resposta de /user/balance (prefere dólar quando há mais de uma moeda).
@@ -140,6 +143,7 @@ pub fn parse_balance(v: &Value) -> Option<Balance> {
         available: v["is_available"].as_bool().unwrap_or(false),
         total: pick["total_balance"].as_str().unwrap_or("0").to_string(),
         currency: pick["currency"].as_str().unwrap_or("").to_string(),
+        spent: None,
     })
 }
 
@@ -179,7 +183,7 @@ mod tests {
             {"currency": "USD", "total_balance": "4.87", "granted_balance": "0.00", "topped_up_balance": "4.87"}
         ]});
         let b = parse_balance(&v).unwrap();
-        assert_eq!(b, Balance { available: true, total: "4.87".into(), currency: "USD".into() });
+        assert_eq!(b, Balance { available: true, total: "4.87".into(), currency: "USD".into(), spent: None });
         assert!(parse_balance(&serde_json::json!({})).is_none());
     }
 

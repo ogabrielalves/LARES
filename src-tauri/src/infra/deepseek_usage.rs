@@ -77,14 +77,16 @@ fn valid_day(day: &str) -> AppResult<()> {
     }
 }
 
-/// Aplica um saldo novo ao registro: quedas viram gasto no dia/modelo.
-fn apply(l: &mut Ledger, total: f64, currency: &str, model: Option<&str>, day: &str) {
+/// Aplica um saldo novo ao registro: quedas viram gasto no dia/modelo. Devolve a queda registrada.
+fn apply(l: &mut Ledger, total: f64, currency: &str, model: Option<&str>, day: &str) -> f64 {
+    let mut spent = 0.0;
     if l.currency == currency {
         if let Some(last) = l.last {
             let drop = last - total;
             if drop > 0.000_001 {
                 let key = model.and_then(deepseek::valid_model).unwrap_or(OTHER).to_string();
                 *l.days.entry(day.to_string()).or_default().entry(key).or_default() += drop;
+                spent = drop;
             }
         }
     } else {
@@ -98,17 +100,21 @@ fn apply(l: &mut Ledger, total: f64, currency: &str, model: Option<&str>, day: &
             l.days.remove(&k);
         }
     }
+    spent
 }
 
 /// Consulta o saldo e registra a variação. `model`: o agente que acabou de responder (se houver).
 pub async fn record(model: Option<&str>, day: &str) -> AppResult<Balance> {
     valid_day(day)?;
-    let b = deepseek::balance().await?;
+    let mut b = deepseek::balance().await?;
     if let Ok(total) = b.total.parse::<f64>() {
         let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let mut l = load();
-        apply(&mut l, total, &b.currency, model, day);
+        let spent = apply(&mut l, total, &b.currency, model, day);
         save(&l);
+        if spent > 0.0 {
+            b.spent = Some(spent);
+        }
     }
     Ok(b)
 }
@@ -157,7 +163,7 @@ mod tests {
         apply(&mut l, 20.0, "USD", None, "2026-11-02"); // recarga
         apply(&mut l, 19.0, "USD", Some("deepseek-v4-pro"), "2026-11-02");
         apply(&mut l, 18.9, "USD", Some("x; rm"), "2026-10-31");
-        let b = Balance { available: true, total: "18.9".into(), currency: "USD".into() };
+        let b = Balance { available: true, total: "18.9".into(), currency: "USD".into(), spent: None };
         let u = summarize(&l, b, "2026-11-02");
         assert!((u.spent_month - 1.5).abs() < 1e-9);
         assert!((u.spent_today - 1.0).abs() < 1e-9);
