@@ -28,7 +28,8 @@ export function shortPath(path: string, project: string): string {
 
 type Todo = { content: string; status: string; activeForm?: string };
 
-export function PlanCard({ input }: { input: ToolInput }) {
+/** `active`: o agente está trabalhando agora (senão a tarefa em andamento não gira). */
+export function PlanCard({ input, active = true }: { input: ToolInput; active?: boolean }) {
   const todos = (Array.isArray(input.todos) ? input.todos : []).filter((t): t is Todo => !!t && typeof (t as Todo).content === 'string');
   if (todos.length === 0) return null;
   const done = todos.filter((t) => t.status === 'completed').length;
@@ -46,7 +47,7 @@ export function PlanCard({ input }: { input: ToolInput }) {
           return (
             <li key={i} data-state={st}>
               {st === 'done' && <Icon name="check" size={16} strokeWidth={2.8} />}
-              {st === 'run' && <span className={styles.spin} aria-label="Em andamento" />}
+              {st === 'run' && (active ? <span className={styles.spin} aria-label="Em andamento" /> : <span className={`${styles.ring} ${styles.ringHalf}`} aria-label="Em andamento" />)}
               {st === 'todo' && <span className={styles.ring} aria-hidden="true" />}
               <span>{st === 'run' && t.activeForm ? t.activeForm : t.content}</span>
             </li>
@@ -313,6 +314,35 @@ function diffOf(tool: string, input: ToolInput): DiffLine[] {
 }
 
 const PREVIEW_LINES = 14;
+
+/** Quantas linhas uma edição adiciona e remove (para a linha da Atividade). */
+export function editStats(tool: string, input: ToolInput) {
+  return diffStats(diffOf(tool, input));
+}
+
+/** Só as linhas do diff, para abrir dentro da Atividade. */
+export function DiffPreview({ tool, input }: { tool: string; input: ToolInput }) {
+  const [all, setAll] = useState(false);
+  const lines = useMemo(() => diffOf(tool, input), [tool, input]);
+  const shown = all ? lines : lines.slice(0, PREVIEW_LINES);
+  return (
+    <div className={`${styles.diff} ${styles.diffInline}`}>
+      <div className={`${styles.diffBody} selectable`}>
+        {shown.map((l, i) => (
+          <div key={i} className={styles.diffLine} data-kind={l.kind}>
+            <span className={styles.diffSign}>{l.kind === 'add' ? '+' : l.kind === 'del' ? '−' : ' '}</span>
+            <span className={styles.diffText}>{l.text || ' '}</span>
+          </div>
+        ))}
+        {lines.length > PREVIEW_LINES && (
+          <button type="button" className={styles.diffMore} onClick={() => setAll((v) => !v)}>
+            {all ? 'Mostrar menos' : `Ver tudo (${lines.length} linhas)`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 type DiffCardProps = {
   tool: string;

@@ -24,6 +24,9 @@ import { AgentMenu } from './AgentMenu';
 import {
   DecisionRow,
   DiffCard,
+  DiffPreview,
+  editStats,
+  shortPath,
   EDIT_TOOLS,
   ErrorCard,
   FilesCard,
@@ -40,12 +43,18 @@ import styles from './AgentChat.module.css';
 
 type ToolItem = Extract<ChatItem, { kind: 'tool' }>;
 type DecisionItem = Extract<ChatItem, { kind: 'decision' }>;
+/**
+ * Estado de um passo da Atividade:
+ * run = rodando agora; wait = esperando sua permissão; ok/err = terminou; done = o agente já seguiu
+ * em frente sem mandar o resultado; none = a tarefa acabou (pausa/erro) sem resultado.
+ */
+type StepState = 'run' | 'wait' | 'ok' | 'err' | 'done' | 'none';
+type Step = { tool: ToolItem; state: StepState };
 
 type Block =
   | { t: 'text'; key: string; text: string }
-  | { t: 'steps'; key: string; tools: ToolItem[] }
+  | { t: 'steps'; key: string; tools: Step[] }
   | { t: 'plan'; key: string; tool: ToolItem }
-  | { t: 'diff'; key: string; tool: ToolItem }
   | { t: 'decision'; key: string; item: DecisionItem }
   | { t: 'files'; key: string; files: GeneratedFile[] }
   | { t: 'permission'; key: string }
@@ -69,6 +78,8 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
   let lastDay = '';
   let group: AgentRow | null = null;
   const busy = isBusy(agent.status);
+  /** Trabalhando agora (pensando ou usando uma ferramenta); esperando você não conta. */
+  const working = agent.status === 'thinking' || agent.status === 'runningTool';
   // Só o plano mais recente aparece (cada atualização do TodoWrite substitui a anterior).
   let lastPlan = '';
   for (const it of items) if (it.kind === 'tool' && it.name === 'TodoWrite') lastPlan = it.id;
@@ -121,15 +132,23 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
         g.tools.push(it);
         if (it.name === 'TodoWrite') {
           if (it.id === lastPlan) g.blocks.push({ t: 'plan', key: it.id, tool: it });
-        } else if (EDIT_TOOLS.has(it.name) && !(it.name === 'Write' && it.result !== undefined && !it.isError)) {
-          // Arquivo novo já gravado vai para "Arquivos gerados". O pedido pendente desta mesma edição
-          // aparece no cartão pendente (com Aplicar/Rejeitar), então não repete aqui.
-          if (!(agent.permission && it.result === undefined && agent.permission.toolName === it.name && agent.permission.input.file_path === it.input.file_path))
-            g.blocks.push({ t: 'diff', key: it.id, tool: it });
-        } else if (!HIDDEN_TOOLS.has(it.name) && it.name !== 'Write') {
+        } else if (!HIDDEN_TOOLS.has(it.name)) {
+          // Arquivo novo já gravado vai para "Arquivos gerados"; a edição que espera sua permissão
+          // aparece no cartão pendente (com Aplicar/Rejeitar). O resto é uma linha na Atividade.
+          const savedFile = it.name === 'Write' && it.result !== undefined && !it.isError;
+          const awaiting =
+            !!agent.permission && it.result === undefined && agent.permission.toolName === it.name && agent.permission.input.file_path === it.input.file_path;
+          if (savedFile || awaiting) break;
+          // Só gira enquanto ele trabalha de verdade nisso: se já veio algo depois (texto, outra
+          // ferramenta com resultado...), este passo terminou mesmo sem o resultado ter chegado.
+          const movedOn = items
+            .slice(i + 1)
+            .some((x) => x.kind === 'assistant' || x.kind === 'user' || x.kind === 'error' || x.kind === 'decision' || (x.kind === 'tool' && x.result !== undefined));
+          const state: StepState =
+            it.result !== undefined ? (it.isError ? 'err' : 'ok') : movedOn ? 'done' : agent.status === 'waitingUser' ? 'wait' : working ? 'run' : 'none';
           const prev = g.blocks[g.blocks.length - 1];
-          if (prev?.t === 'steps') prev.tools.push(it);
-          else g.blocks.push({ t: 'steps', key: it.id, tools: [it] });
+          if (prev?.t === 'steps') prev.tools.push({ tool: it, state });
+          else g.blocks.push({ t: 'steps', key: it.id, tools: [{ tool: it, state }] });
         }
         break;
       }
@@ -186,32 +205,90 @@ function ContextRing({ pct }: { pct: number }) {
   );
 }
 
-function Steps({ tools }: { tools: ToolItem[] }) {
+function StepIcon({ state }: { state: StepState }) {
+  switch (state) {
+    case 'run':
+      return <span className={styles.stepRun} aria-label="Rodando" />;
+    case 'wait':
+      return (
+        <span className={styles.stepWait} aria-label="Esperando você">
+          <Icon name="bell" size={14} strokeWidth={2.2} />
+        </span>
+      );
+    case 'err':
+      return (
+        <span className={styles.stepErr} aria-label="Erro">
+          <Icon name="alert" size={15} />
+        </span>
+      );
+    case 'none':
+      return (
+        <span className={styles.stepNone} aria-label="Sem resultado">
+          –
+        </span>
+      );
+    default:
+      return (
+        <span className={styles.stepOk} aria-label="Concluído">
+          <Icon name="check" size={15} strokeWidth={2.8} />
+        </span>
+      );
+  }
+}
+
+/** Atividade do agente: fica recolhida numa linha (o passo atual); abre a lista se você clicar. */
+function Steps({ tools, project }: { tools: Step[]; project: string }) {
+  const current = tools.find((s) => s.state === 'run' || s.state === 'wait') ?? tools[tools.length - 1];
+  const errors = tools.filter((s) => s.state === 'err').length;
+  const label = (s: Step) => `${toolName(s.tool.name)} ${shortPath(summarizeTool(s.tool.name, s.tool.input), project)}`.trim();
   return (
-    <div className={styles.steps}>
-      <div className={styles.stepsHead}>Atividade</div>
+    <details className={styles.steps}>
+      <summary className={styles.stepsHead}>
+        <Icon name="chevron" size={13} style={{ flex: 'none' }} />
+        <span className={styles.stepsKicker}>Atividade</span>
+        <span className={styles.stepsCount}>
+          {tools.length} {tools.length === 1 ? 'passo' : 'passos'}
+        </span>
+        {errors > 0 && (
+          <span className={styles.stepsErr}>
+            {errors} {errors === 1 ? 'erro' : 'erros'}
+          </span>
+        )}
+        <span className={styles.stepsNow}>
+          <StepIcon state={current.state} />
+          <span className={styles.stepsNowText}>{label(current)}</span>
+        </span>
+      </summary>
       <ul className={styles.stepList}>
-        {tools.map((tl) => {
-          const running = tl.result === undefined;
-          const summary = summarizeTool(tl.name, tl.input);
+        {tools.map(({ tool: tl, state }) => {
+          const isEdit = EDIT_TOOLS.has(tl.name);
+          const summary = shortPath(summarizeTool(tl.name, tl.input), project);
+          const stats = isEdit ? editStats(tl.name, tl.input) : null;
+          const canOpen = isEdit || tl.result !== undefined;
           return (
             <li key={tl.id}>
               <details className={styles.step}>
                 <summary className={styles.stepSum}>
-                  {running ? (
-                    <span className={styles.stepRun} aria-label="Rodando" />
-                  ) : tl.isError ? (
-                    <span className={styles.stepErr} aria-label="Erro"><Icon name="alert" size={15} /></span>
-                  ) : (
-                    <span className={styles.stepOk} aria-label="Concluído"><Icon name="check" size={15} strokeWidth={2.8} /></span>
-                  )}
+                  <StepIcon state={state} />
                   <span className={styles.stepKind}>{toolName(tl.name)}</span>
                   <span className={`${styles.stepText} selectable`}>{summary}</span>
-                  {!running && <Icon name="chevron" size={13} style={{ marginLeft: 'auto', flex: 'none' }} />}
+                  {stats && (
+                    <span className={styles.stepStats}>
+                      <span className={styles.statAdd}>+{stats.add}</span> <span className={styles.statDel}>−{stats.del}</span>
+                    </span>
+                  )}
+                  {canOpen && <Icon name="chevron" size={13} style={{ marginLeft: stats ? 0 : 'auto', flex: 'none' }} />}
                 </summary>
-                {!running && (
+                {canOpen && (
                   <div className={styles.stepResult}>
-                    <CodeBlock code={tl.result || '(sem saída)'} maxHeight={220} />
+                    {isEdit ? (
+                      <>
+                        <DiffPreview tool={tl.name} input={tl.input} />
+                        {tl.isError && tl.result && <CodeBlock code={tl.result} maxHeight={120} />}
+                      </>
+                    ) : (
+                      <CodeBlock code={tl.result || '(sem saída)'} maxHeight={220} />
+                    )}
                   </div>
                 )}
               </details>
@@ -219,7 +296,7 @@ function Steps({ tools }: { tools: ToolItem[] }) {
           );
         })}
       </ul>
-    </div>
+    </details>
   );
 }
 
@@ -479,11 +556,9 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
                               </div>
                             );
                           case 'steps':
-                            return <Steps key={b.key} tools={b.tools} />;
+                            return <Steps key={b.key} tools={b.tools} project={config.projectPath} />;
                           case 'plan':
-                            return <PlanCard key={b.key} input={b.tool.input} />;
-                          case 'diff':
-                            return <DiffCard key={b.key} tool={b.tool.name} input={b.tool.input} project={config.projectPath} result={b.tool.result} isError={b.tool.isError} />;
+                            return <PlanCard key={b.key} input={b.tool.input} active={agent.status === 'thinking' || agent.status === 'runningTool'} />;
                           case 'decision':
                             return <DecisionRow key={b.key} d={b.item} />;
                           case 'files':

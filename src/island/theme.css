@@ -1,12 +1,13 @@
 /* Cores da ilha e do dock: seguem o tema (claro/escuro) escolhido no app. */
 :root[data-theme='dark'] {
-  --ov-bg: #0b0b0d;
-  --ov-fg: #f3f2ef;
-  --ov-muted: #a6a4ac;
-  --ov-sub: #8b8992;
-  --ov-border: rgba(255, 255, 255, 0.08);
-  --ov-shadow: rgba(0, 0, 0, 0.35);
-  --ov-shadow-strong: rgba(0, 0, 0, 0.45);
+  --ov-bg: #171717;
+  --ov-fg: #ececec;
+  --ov-muted: #9b9b9b;
+  --ov-sub: #9b9b9b;
+  --ov-border: #303030;
+  --ov-chip: #262626;
+  --ov-shadow: rgba(0, 0, 0, 0.55);
+  --ov-shadow-strong: rgba(0, 0, 0, 0.7);
   --ov-hover: rgba(255, 255, 255, 0.06);
   --ov-btn: rgba(255, 255, 255, 0.07);
   --ov-btn-hover: rgba(255, 255, 255, 0.16);
@@ -28,13 +29,14 @@
 }
 
 :root[data-theme='light'] {
-  --ov-bg: #fbfaf7;
-  --ov-fg: #17171a;
-  --ov-muted: #5e5c56;
-  --ov-sub: #77746d;
-  --ov-border: rgba(0, 0, 0, 0.09);
-  --ov-shadow: rgba(0, 0, 0, 0.14);
-  --ov-shadow-strong: rgba(0, 0, 0, 0.2);
+  --ov-bg: #ffffff;
+  --ov-fg: #14161b;
+  --ov-muted: #5a6272;
+  --ov-sub: #5a6272;
+  --ov-border: #e3e6ec;
+  --ov-chip: #e1e4ea;
+  --ov-shadow: rgba(20, 20, 19, 0.22);
+  --ov-shadow-strong: rgba(20, 20, 19, 0.3);
   --ov-hover: rgba(0, 0, 0, 0.05);
   --ov-btn: rgba(0, 0, 0, 0.06);
   --ov-btn-hover: rgba(0, 0, 0, 0.12);
@@ -53,4 +55,16 @@
   --ov-cta-hover: #000000;
   --ov-add: #5e5c56;
   --ov-add-hover: #17171a;
+}
+
+/* Cartão do dock: sempre escuro, nos dois temas (como na referência). */
+:root {
+  --dk-card-bg: #111111;
+  --dk-card-bd: #2a2a2a;
+  --dk-card-fg: #f2f2f2;
+  --dk-card-muted: #9b9b9b;
+  --dk-live: #74b9ff;
+  --dk-done: #5bd17a;
+  --dk-wait: #ffcf70;
+  --dk-err: #ff8a98;
 }

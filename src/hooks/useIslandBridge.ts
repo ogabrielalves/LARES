@@ -54,6 +54,7 @@ export function islandAgent(a: Agent): IslandAgent {
     id: a.id,
     name: a.config.name,
     color: a.config.color,
+    engine: a.config.engine ?? 'claude',
     avatar: avatarSrc(a.config.accessory, a.config.color),
     status: a.status,
     label,

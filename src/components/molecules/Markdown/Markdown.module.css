@@ -3,3 +3,12 @@
 .md ul, .md ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 4px; }
 .md code { font: 13px var(--font-mono); background: var(--chip); padding: 1px 5px; border-radius: 4px; }
 .h { font-weight: 700; font-family: var(--font-display); font-size: 16px; }
+
+/* Tabelas: rolam para o lado quando não cabem na bolha */
+.tableWrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+.table { border-collapse: collapse; font-size: 13.5px; line-height: 1.45; min-width: 100%; }
+.table th, .table td { padding: 8px 12px; vertical-align: top; overflow-wrap: normal; word-break: normal; min-width: 90px; max-width: 360px; }
+.table th { background: var(--chip); font-weight: 600; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.table tbody tr + tr td { border-top: 1px solid var(--border); }
+.table tbody tr:hover td { background: var(--hover); }
+.table code { font-size: 12px; white-space: nowrap; }

@@ -40,7 +40,30 @@ pub fn place_overlay(window: WebviewWindow, x: i32, y: i32, width: u32, height: 
             .map_err(|e| AppError::Computer(e.to_string()))?;
         }
     }
-    #[cfg(not(windows))]
+    // Linux (X11): tamanho e posição na mesma passada do GTK, que manda os dois juntos para o
+    // servidor gráfico. Em duas chamadas separadas a janela aparecia um instante no lugar errado.
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::*;
+        let scale = window.scale_factor().unwrap_or(1.0).max(0.1);
+        let lx = (x as f64 / scale).round() as i32;
+        let ly = (y as f64 / scale).round() as i32;
+        let lw = (width as f64 / scale).round().max(1.0) as i32;
+        let lh = (height as f64 / scale).round().max(1.0) as i32;
+        let w = window.clone();
+        window
+            .run_on_main_thread(move || {
+                let Ok(gw) = w.gtk_window() else { return };
+                gw.set_size_request(lw, lh);
+                gw.resize(lw, lh);
+                gw.move_(lx, ly);
+                if let Some(gdk) = gw.window() {
+                    gdk.move_resize(lx, ly, lw, lh);
+                }
+            })
+            .map_err(|e| AppError::Computer(e.to_string()))?;
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         window
             .set_size(tauri::PhysicalSize::new(width, height))

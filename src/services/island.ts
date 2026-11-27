@@ -1,7 +1,7 @@
 // Ilha de status e dock lateral: conversa entre a janela principal e as janelinhas flutuantes.
 import { invoke } from '@tauri-apps/api/core';
 import { emitTo, listen, type UnlistenFn } from '@tauri-apps/api/event';
-import type { AgentColor, AgentStatus } from '@/types/agent';
+import type { AgentColor, AgentStatus, Engine } from '@/types/agent';
 
 export const ISLAND_LABEL = 'island';
 export const DOCK_LABEL = 'dock';
@@ -11,6 +11,8 @@ export type IslandAgent = {
   id: string;
   name: string;
   color: AgentColor;
+  /** Programa que roda o agente (Claude ou DeepSeek). */
+  engine: Engine;
   avatar: string;
   status: AgentStatus;
   /** Rótulo curto do status ("Usando terminal", "Precisa de você"...). */

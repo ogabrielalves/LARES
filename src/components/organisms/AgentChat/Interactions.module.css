@@ -137,3 +137,5 @@
 .msgBtn { width: 34px; height: 34px; border-radius: 9px; border: none; background: transparent; color: inherit; display: inline-flex; align-items: center; justify-content: center; opacity: 1; }
 .msgBtn:hover:not(:disabled) { background: var(--hover); color: var(--text); }
 .msgBtn:disabled { opacity: 0.4; }
+.diffInline { animation: none; border-radius: 10px; }
+.ringHalf { border-color: var(--link); border-right-color: var(--border); border-bottom-color: var(--border); }

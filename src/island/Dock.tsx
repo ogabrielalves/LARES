@@ -15,15 +15,19 @@ import './theme.css';
 import styles from './Dock.module.css';
 
 /** Largura da barra, do cartão e o espaço entre eles (iguais ao CSS). */
-const BAR_W = 60;
-const CARD_W = 270;
-const GAP = 10;
-/** Margem para a sombra e para as curvas de cima e de baixo. */
-const PAD = 14;
-const CARD_MIN_H = 170;
+const BAR_W = 66;
+const CARD_W = 300;
+const GAP = 16;
+/** Distância da barra até a borda da tela. */
+const EDGE = 12;
+/** Margem para a sombra. */
+const PAD = 18;
+const CARD_MIN_H = 180;
+/** "Agente" em que o mouse está quando é o botão de novo agente. */
+const NEW = '__novo__';
 const SETTLE_MS = 220;
 
-/** Dock de Claudes preso na borda direita da tela, como um "lançador" de agentes. */
+/** Dock de agentes flutuando na borda direita da tela (referência V2). */
 export function Dock() {
   const [state, setState] = useState<IslandState>({ enabled: false, dock: false, theme: 'dark', agents: [] });
 
@@ -34,6 +38,8 @@ export function Dock() {
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [inside, setInside] = useState(false);
   const [wide, setWide] = useState(false);
+  /** A janela já está larga (o cartão só aparece depois disso, para não sair cortado). */
+  const [sizedWide, setSizedWide] = useState(false);
   const [barH, setBarH] = useState(0);
   const [cardTop, setCardTop] = useState(0);
   const barRef = useRef<HTMLDivElement>(null);
@@ -45,7 +51,7 @@ export function Dock() {
   const { agents, dock } = state;
   const visible = dock;
   const hovered = agents.find((a) => a.id === hoverId) ?? null;
-  const showCard = inside && hovered !== null;
+  const showCard = inside && (hovered !== null || hoverId === NEW);
 
   useEffect(() => {
     document.documentElement.style.background = 'transparent';
@@ -93,7 +99,7 @@ export function Dock() {
     return () => clearTimeout(settleTimer.current);
   }, [showCard]);
 
-  const winW = BAR_W + PAD + (wide ? CARD_W + GAP : 0);
+  const winW = PAD + BAR_W + EDGE + (wide ? CARD_W + GAP : 0);
   const winH = Math.max(barH + PAD * 2, wide ? CARD_MIN_H : 0);
 
   // Presa à borda direita, no meio da altura do monitor principal.
@@ -110,11 +116,12 @@ export function Dock() {
       const x = mon.position.x + mon.size.width - winW * k;
       const y = mon.position.y + (mon.size.height - winH * k) / 2;
       await placeOverlay(x, y, winW * k, winH * k).catch(() => undefined);
+      if (!cancelled) requestAnimationFrame(() => !cancelled && setSizedWide(wide));
     })();
     return () => {
       cancelled = true;
     };
-  }, [visible, winW, winH, barH]);
+  }, [visible, winW, winH, barH, wide]);
 
   // O cartão fica na altura do Claude em que o mouse está.
   useLayoutEffect(() => {
@@ -125,7 +132,7 @@ export function Dock() {
     const h = cardRef.current?.offsetHeight ?? 120;
     const center = r.top + r.height / 2;
     setCardTop(Math.max(8, Math.min(center - h / 2, winH - h - 8)));
-  }, [hoverId, winH, hovered?.detail, hovered?.label]);
+  }, [hoverId, winH, hovered?.detail, hovered?.label, showCard]);
 
   const enter = () => {
     clearTimeout(leaveTimer.current);
@@ -143,41 +150,44 @@ export function Dock() {
 
   if (!visible) return null;
 
+  const cardStatus = (a: NonNullable<typeof hovered>) => {
+    if (a.status === 'done') return { tone: 'done', text: 'Terminou' };
+    if (a.status === 'waitingUser') return { tone: 'wait', text: 'Aguardando você' };
+    if (a.status === 'error') return { tone: 'err', text: 'Erro' };
+    if (isBusy(a)) return { tone: 'live', text: a.label };
+    return { tone: 'quiet', text: a.label };
+  };
+
   return (
     <div className={styles.stage} style={{ width: winW, height: winH }} onMouseEnter={enter} onMouseLeave={leave}>
-      {hovered && (
-        <div
-          ref={cardRef}
-          className={`${styles.card} ${showCard ? styles.cardOn : ''}`}
-          style={{ top: cardTop, right: BAR_W + GAP }}
-          data-hue={hovered.color}
-          role="status"
-        >
-          <div className={styles.cardHead}>
-            <span className={styles.cardName}>{hovered.name}</span>
-            <span className={`${styles.cardLabel} ${toneClass(hovered, styles)}`}>
-              {isBusy(hovered) && <span className={styles.dot} />}
-              {hovered.status === 'waitingUser' && <Icon name="bell" size={12} />}
-              {hovered.status === 'done' && <Icon name="check" size={12} />}
-              {hovered.label}
-            </span>
-          </div>
-          {hovered.detail && <p className={styles.cardDetail}>{hovered.detail}</p>}
-          <div className={styles.cardActions}>
-            {isBusy(hovered) && (
-              <button type="button" className={styles.cardBtn} onClick={() => act({ kind: 'pause', id: hovered.id })}>
-                <Icon name="pause" size={13} /> Pausar
-              </button>
-            )}
-            <button type="button" className={`${styles.cardBtn} ${styles.cardPrimary}`} onClick={() => act({ kind: 'open', id: hovered.id })}>
-              Abrir conversa <Icon name="arrowRight" size={13} />
-            </button>
-          </div>
+      {(hovered || hoverId === NEW) && (
+        <div ref={cardRef} className={`${styles.card} ${showCard && sizedWide ? styles.cardOn : ''}`} style={{ top: cardTop, right: BAR_W + EDGE + GAP }} role="status">
+          {hovered ? (
+            <div className={styles.cardBox}>
+              <div className={styles.cardHead}>
+                <span className={styles.cardName}>{hovered.name}</span>
+                <span className={styles.cardStatus} data-tone={cardStatus(hovered).tone}>
+                  {cardStatus(hovered).tone === 'done' && <Icon name="check" size={13} strokeWidth={3} />}
+                  {cardStatus(hovered).tone === 'live' && <span className={styles.dot} />}
+                  {cardStatus(hovered).tone === 'wait' && <Icon name="bell" size={13} />}
+                  {cardStatus(hovered).text}
+                </span>
+              </div>
+              {hovered.detail && <p className={styles.cardDetail}>{hovered.detail}</p>}
+              <div className={styles.cardActions}>
+                <button type="button" className={styles.cardCta} onClick={() => act({ kind: 'open', id: hovered.id })}>
+                  Abrir conversa <Icon name="arrowRight" size={14} strokeWidth={2.4} />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className={styles.tip}>Novo agente</div>
+          )}
         </div>
       )}
 
-      <div className={styles.barWrap} style={{ top: (winH - barH) / 2 }}>
-        <div ref={barRef} className={styles.bar} role="toolbar" aria-label="Agentes" aria-orientation="vertical">
+      <div className={styles.barWrap} style={{ top: (winH - barH) / 2, right: EDGE }}>
+        <div ref={barRef} className={styles.bar} role="toolbar" aria-label="Dock dos agentes" aria-orientation="vertical">
           {agents.map((a, i) => (
             <button
               key={a.id}
@@ -195,7 +205,7 @@ export function Dock() {
                 setHoverId(a.id);
               }}
               onClick={() => act({ kind: 'open', id: a.id })}
-              aria-label={`${a.name}: ${a.label}`}
+              aria-label={`${a.name}, ${a.label}`}
             >
               <img src={a.avatar} alt="" draggable={false} />
               <span className={styles.badge} aria-hidden="true" />
@@ -204,13 +214,20 @@ export function Dock() {
           {agents.length > 0 && <span className={styles.sep} aria-hidden="true" />}
           <button
             type="button"
-            className={styles.add}
+            ref={(el) => {
+              if (el) itemRefs.current.set(NEW, el);
+              else itemRefs.current.delete(NEW);
+            }}
+            className={`${styles.add} ${hoverId === NEW ? styles.itemOn : ''}`}
             onClick={() => act({ kind: 'new' })}
-            onMouseEnter={() => setHoverId(null)}
-            title="Novo agente"
+            onMouseEnter={() => setHoverId(NEW)}
+            onFocus={() => {
+              enter();
+              setHoverId(NEW);
+            }}
             aria-label="Novo agente"
           >
-            <Icon name="plus" size={18} />
+            <Icon name="plus" size={20} strokeWidth={2.2} />
           </button>
         </div>
       </div>
