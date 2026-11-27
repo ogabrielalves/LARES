@@ -49,6 +49,13 @@ pub fn run() {
             commands::deepseek::deepseek_balance,
             commands::deepseek::deepseek_open_site,
             commands::overlay::overlay_cursor_inside,
+            commands::components::components_check,
+            commands::components::components_install,
+            commands::components::components_remove,
+            commands::components::components_build_log,
+            commands::components::components_open_link,
+            commands::components::whisper_set_choice,
+            commands::components::whisper_benchmark,
         ])
         .build(tauri::generate_context!())
         .expect("erro ao iniciar o app");

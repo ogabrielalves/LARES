@@ -43,6 +43,7 @@ const PATHS = {
   fileUp: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 18v-6M9 15l3-3 3 3',
   expand: 'M5 9V5h4M19 15v4h-4M5 5l5 5M19 19l-5-5',
   replay: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
+  chip: 'M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3M7 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM9.500 9.500h5v5h-5z',
 } as const;
 
 export type IconName = keyof typeof PATHS;

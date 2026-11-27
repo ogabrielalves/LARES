@@ -13,14 +13,18 @@ import { DEFAULT_VOICE_ID } from '@/utils/voices';
 import { DisplayTab } from './parts/DisplayTab';
 import { BehaviorTab } from './parts/BehaviorTab';
 import { IntegrationsTab, type KeyStatus } from './parts/IntegrationsTab';
+import { ComponentsTab } from './parts/components/ComponentsTab';
+import { summary } from './parts/components/logic';
+import { useComponentsStore } from '@/stores/componentsStore';
 import styles from './SettingsPage.module.css';
 
-type Tab = 'exibicao' | 'comportamento' | 'integracoes';
+type Tab = 'exibicao' | 'comportamento' | 'integracoes' | 'componentes';
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'exibicao', label: 'Exibição', icon: 'eye' },
   { id: 'comportamento', label: 'Comportamento', icon: 'sliders' },
   { id: 'integracoes', label: 'Integrações', icon: 'key' },
+  { id: 'componentes', label: 'Componentes', icon: 'chip' },
 ];
 
 /** Configurações do app. A voz fica na configuração de cada Claude. Tudo é rascunho até clicar em Salvar. */
@@ -100,6 +104,8 @@ export function SettingsPage() {
   };
 
   const missingKey = !hasSavedKey && status.kind !== 'ok';
+  const compReport = useComponentsStore((s) => s.report);
+  const compProblems = compReport ? summary(compReport).problems : 0;
 
   return (
     <ModalLayout titleId="cfg-titulo" maxWidth={880} onClose={closeModal}>
@@ -126,6 +132,9 @@ export function SettingsPage() {
                 {t.id === 'integracoes' && missingKey && (
                   <span className={styles.warn} title="Falta a chave da API" aria-label="Falta configurar" />
                 )}
+                {t.id === 'componentes' && compProblems > 0 && (
+                  <span className={styles.warn} title="Há componentes com problema" aria-label="Há problemas" />
+                )}
               </button>
             ))}
           </nav>
@@ -133,6 +142,7 @@ export function SettingsPage() {
           <div className={styles.content} key={tab}>
             {tab === 'exibicao' && <DisplayTab island={island} dock={dock} onIsland={setIsland} onDock={setDock} />}
             {tab === 'comportamento' && <BehaviorTab mode={mode} notify={notify} onMode={setMode} onNotify={setNotify} />}
+            {tab === 'componentes' && <ComponentsTab onGoTo={setTab} />}
             {tab === 'integracoes' && (
               <IntegrationsTab
                 keyValue={key}

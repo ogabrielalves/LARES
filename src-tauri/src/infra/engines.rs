@@ -14,7 +14,7 @@ pub struct EnginesStatus {
     pub deepseek_key: bool,
 }
 
-fn home() -> Option<PathBuf> {
+pub fn home() -> Option<PathBuf> {
     std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from)
 }
 
@@ -29,7 +29,7 @@ fn exe_names(base: &str) -> Vec<String> {
 
 /// Pastas do PATH do processo e também do PATH do usuário salvo no registro
 /// (assim um programa instalado com o app aberto também é achado).
-fn search_dirs() -> Vec<PathBuf> {
+pub fn search_dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
     #[cfg(windows)]
     if let Some(user_path) = user_path_from_registry() {
@@ -67,7 +67,7 @@ fn user_path_from_registry() -> Option<String> {
     Some(String::from_utf16_lossy(&out[..(n as usize).saturating_sub(1)]))
 }
 
-fn find_in(dirs: &[PathBuf], base: &str) -> Option<PathBuf> {
+pub fn find_in(dirs: &[PathBuf], base: &str) -> Option<PathBuf> {
     let names = exe_names(base);
     dirs.iter().flat_map(|d| names.iter().map(move |n| d.join(n))).find(|p| p.is_file())
 }
@@ -84,4 +84,44 @@ pub fn find_claude() -> Option<PathBuf> {
 
 pub fn status() -> EnginesStatus {
     EnginesStatus { claude: find_claude().is_some(), deepseek_key: super::deepseek::has_key() }
+}
+
+/// Estado do Claude Code para a aba Componentes: achado, versão e login (verificados rodando o programa).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClaudeCheck {
+    pub path: Option<String>,
+    pub version: Option<String>,
+    /// `None` quando não deu para saber.
+    pub logged_in: Option<bool>,
+    /// Como entrou: "claude.ai", "console", "apiKey"…
+    pub auth_method: Option<String>,
+}
+
+pub async fn claude_check() -> ClaudeCheck {
+    use crate::infra::toolchain::first_line;
+    let Some(path) = find_claude() else {
+        return ClaudeCheck { path: None, version: None, logged_in: None, auth_method: None };
+    };
+    let version = first_line(&path, &["--version"])
+        .await
+        .map(|v| v.split_whitespace().next().unwrap_or(&v).to_string());
+    // `claude auth status` responde em JSON; guardamos só se entrou e como (nada de e-mail).
+    let mut cmd = tokio::process::Command::new(&path);
+    cmd.args(["auth", "status"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .kill_on_drop(true);
+    crate::config::hide_console(&mut cmd);
+    let status = match tokio::time::timeout(std::time::Duration::from_secs(20), cmd.output()).await {
+        Ok(Ok(out)) => serde_json::from_slice::<serde_json::Value>(&out.stdout).ok(),
+        _ => None,
+    };
+    let (logged_in, auth_method) = match status {
+        Some(v) => (v["loggedIn"].as_bool(), v["authMethod"].as_str().map(str::to_string)),
+        // Versões antigas sem `auth status`: olha se há credenciais salvas.
+        None => (home().map(|h| h.join(".claude").join(".credentials.json").is_file()).filter(|b| *b), None),
+    };
+    ClaudeCheck { path: Some(path.to_string_lossy().to_string()), version, logged_in, auth_method }
 }

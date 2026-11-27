@@ -14,6 +14,42 @@ pub fn data_dir() -> std::path::PathBuf {
     root.unwrap_or_else(std::env::temp_dir).join("Claudios")
 }
 
+fn settings_path() -> std::path::PathBuf {
+    data_dir().join("config.json")
+}
+
+/// Lê o `config.json` do app (vazio se não existir).
+pub fn read_settings() -> serde_json::Value {
+    std::fs::read_to_string(settings_path())
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .filter(serde_json::Value::is_object)
+        .unwrap_or_else(|| serde_json::json!({}))
+}
+
+/// Grava (ou, com `None`, apaga) uma opção no `config.json`, sem mexer nas outras.
+pub fn write_setting(key: &str, value: Option<serde_json::Value>) -> std::io::Result<()> {
+    let mut cfg = read_settings();
+    if let Some(obj) = cfg.as_object_mut() {
+        match value {
+            Some(v) => obj.insert(key.to_string(), v),
+            None => obj.remove(key),
+        };
+    }
+    let path = settings_path();
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    std::fs::write(path, cfg.to_string())
+}
+
+/// Esconde a janela preta do console ao rodar um programa no Windows.
+pub fn hide_console(cmd: &mut tokio::process::Command) -> &mut tokio::process::Command {
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    cmd
+}
+
 #[cfg(windows)]
 pub const CURL: &str = "curl.exe";
 #[cfg(not(windows))]

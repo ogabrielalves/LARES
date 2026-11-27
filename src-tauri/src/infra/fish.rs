@@ -19,7 +19,7 @@ const TTS_URL: &str = "https://api.fish.audio/v1/tts";
 /// Cuidado: um nome desconhecido NÃO dá erro, cai no `s2.1-pro` (pago). Por isso confira a grafia.
 /// `s2.1-pro-free` é o modelo gratuito para desenvolvimento e testes (mesma qualidade, sem garantia de latência).
 /// Entende tags de emoção entre colchetes, como [excited] e [sighing].
-const TTS_MODEL: &str = "s2.1-pro-free";
+pub const TTS_MODEL: &str = "s2.1-pro-free";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
 /// Limite de segurança (o front já resume o texto antes de pedir).
 const MAX_CHARS: usize = 1500;
@@ -132,6 +132,52 @@ pub async fn synthesize(text: &str, voice_id: &str, key_override: Option<&str>) 
         return Ok(data);
     }
     Err(AppError::Voice(http_error(status, &data)))
+}
+
+/// Estado da conexão com o Fish Audio, para a aba Componentes.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FishStatus {
+    pub has_key: bool,
+    /// "ok", "missing" (sem chave), "rejected" (chave recusada), "offline" ou "error".
+    pub state: &'static str,
+    pub message: Option<String>,
+    pub model: &'static str,
+}
+
+const CREDIT_URL: &str = "https://api.fish.audio/wallet/self/api-credit";
+
+/// Confere a chave salva consultando o saldo (não gera áudio nem gasta crédito).
+pub async fn check() -> FishStatus {
+    let base = |state, message: Option<String>, has_key| FishStatus { has_key, state, message, model: TTS_MODEL };
+    let Some(key) = api_key() else { return base("missing", None, false) };
+    if check_key(&key).is_err() {
+        return base("rejected", Some("A chave salva tem caracteres inválidos.".into()), true);
+    }
+    let config = format!(
+        "url = \"{CREDIT_URL}\"\nheader = \"Authorization: Bearer {key}\"\nsilent\noutput = \"{}\"\nwrite-out = \"%{{http_code}}\"\n",
+        if cfg!(windows) { "NUL" } else { "/dev/null" }
+    );
+    let mut cmd = Command::new(crate::config::CURL);
+    cmd.args(["-K", "-"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
+    crate::config::hide_console(&mut cmd);
+    let run = async {
+        let mut child = cmd.spawn().ok()?;
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(config.as_bytes()).await;
+        }
+        child.wait_with_output().await.ok()
+    };
+    let Ok(Some(out)) = timeout(Duration::from_secs(15), run).await else {
+        return base("offline", Some("O Fish Audio não respondeu.".into()), true);
+    };
+    let code: u16 = String::from_utf8_lossy(&out.stdout).trim().parse().unwrap_or(0);
+    match code {
+        200 => base("ok", None, true),
+        401 | 403 => base("rejected", Some(http_error(code, b"")), true),
+        0 => base("offline", Some("Sem conexão com o Fish Audio.".into()), true),
+        _ => base("error", Some(http_error(code, b"")), true),
+    }
 }
 
 /// Traduz o erro HTTP do Fish Audio para algo que o usuário entenda.

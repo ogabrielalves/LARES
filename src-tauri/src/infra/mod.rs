@@ -3,5 +3,8 @@ pub mod deepseek;
 pub mod engines;
 pub mod job_object;
 pub mod stream_parser;
+pub mod sysinfo;
+pub mod toolchain;
 pub mod whisper;
+pub mod whisper_setup;
 pub mod fish;

@@ -136,6 +136,21 @@ No Linux não existe o programa de voz pronto para baixar, então na primeira ve
 
 Se o seu Windows estiver numa Área de Trabalho Remota (RDP), lembre de ativar a gravação de áudio local nas opções da conexão, senão o microfone não aparece.
 
+## Componentes
+
+Em **Configurações › Componentes** fica tudo o que o Claudios usa no seu PC, se está funcionando e o que dá para melhorar. A verificação roda ao abrir a aba e no botão **Verificar de novo**, e cada item é testado de verdade (o programa é executado), não só procurado no disco.
+
+- **Seu computador:** sistema, processador, memória e placa de vídeo, base para as recomendações. Se o driver de vídeo tiver mais de um ano, aparece o link do site do fabricante (o app nunca instala driver).
+- **Essencial:** o Claude Code, com versão, caminho e se o login está feito.
+- **Voz · ouvir você:** o motor de transcrição, a aceleração por GPU e os modelos (Small, 190 MB, ou Turbo, 574 MB, mais preciso). Com placa AMD ou NVIDIA, a GPU é recomendada: primeiro instala o Vulkan SDK (o Windows pede permissão de administrador), depois **Ativar GPU** compila o `whisper.cpp` com Vulkan (~3 min, usa o Build Tools e o CMake). Placas NVIDIA no Windows também podem baixar o motor CUDA pronto. **Testar velocidade no meu PC** transcreve uma frase de exemplo com cada combinação instalada e sugere a melhor. Motor e modelo são escolhas separadas e ficam em `config.json`.
+- **Voz · Claude falando:** o estado da chave do Fish Audio (a conferência consulta o saldo e não gera áudio).
+- **Controle de tela:** o controle próprio (Windows) e o cua-driver.
+- **Para compilar o Claudios:** Node.js, Rust, Build Tools e WebView2.
+
+Nada é instalado sem clique: antes de cada instalação aparecem tamanho, licença, origem e se vai pedir administrador. O que o Claudios baixou (modelos e motores) tem **Remover** no menu ⋯ da linha. No Linux, o que precisa de `sudo` aparece como comando para copiar. A saída da última compilação com GPU fica em `%LOCALAPPDATA%\Claudios\logs\whisper-vulkan.log`.
+
+Para ver o relatório deste PC pelo terminal: `cd src-tauri && cargo test --lib relatorio -- --ignored --nocapture`.
+
 ## Controle da máquina (cua-driver)
 
 O Claudios usa o **[cua-driver](https://github.com/trycua/cua)**, da Cua, para os Claudes mexerem no computador: ver as janelas, abrir programas, clicar, rolar e digitar. Ele é gratuito e de código aberto (licença MIT), funciona no Windows e no Linux e, na maioria dos programas, age nas janelas sem tirar o seu mouse do lugar.
