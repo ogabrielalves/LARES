@@ -45,9 +45,12 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("erro ao iniciar o app");
 
-    app.run(|handle, event| {
-        if let RunEvent::Exit = event {
-            handle.state::<AgentManager>().shutdown_all();
+    app.run(|handle, event| match event {
+        // A ilha fica aberta escondida; fechar a janela principal encerra o app.
+        RunEvent::WindowEvent { label, event: tauri::WindowEvent::Destroyed, .. } if label == "main" => {
+            handle.exit(0);
         }
+        RunEvent::Exit => handle.state::<AgentManager>().shutdown_all(),
+        _ => {}
     });
 }

@@ -31,11 +31,14 @@ export function SettingsPage() {
   const setSavedVoice = useSettingsStore((s) => s.setVoiceId);
   const setSavedMode = useSettingsStore((s) => s.setSpeechMode);
   const setSavedNotify = useSettingsStore((s) => s.setNotifications);
+  const savedIsland = useSettingsStore((s) => s.island);
+  const setSavedIsland = useSettingsStore((s) => s.setIsland);
 
   const [tab, setTab] = useState<Tab>('voz');
   const [voice, setVoice] = useState(savedVoice);
   const [mode, setMode] = useState<SpeechMode>(savedMode);
   const [notify, setNotify] = useState(savedNotify);
+  const [island, setIsland] = useState(savedIsland);
   const [playing, setPlaying] = useState<string | null>(null);
   const [voiceError, setVoiceError] = useState('');
   const [key, setKey] = useState('');
@@ -82,6 +85,7 @@ export function SettingsPage() {
       setSavedVoice(voice);
       setSavedMode(mode);
       setSavedNotify(notify);
+      setSavedIsland(island);
       closeModal();
     } catch (e) {
       setStatus({ kind: 'err', text: errorMessage(e) });
@@ -123,7 +127,7 @@ export function SettingsPage() {
 
           <div className={styles.content} key={tab}>
             {tab === 'voz' && <VoiceTab voice={voice} playing={playing} error={voiceError} onPick={setVoice} onTest={(v) => void testVoice(v)} />}
-            {tab === 'comportamento' && <BehaviorTab mode={mode} notify={notify} onMode={setMode} onNotify={setNotify} />}
+            {tab === 'comportamento' && <BehaviorTab mode={mode} notify={notify} island={island} onMode={setMode} onNotify={setNotify} onIsland={setIsland} />}
             {tab === 'integracoes' && (
               <IntegrationsTab
                 keyValue={key}

@@ -8,6 +8,7 @@ import { useSettingsStore, voiceFor } from '@/stores/settingsStore';
 import { plainText } from '@/utils/labels';
 import { useQuotaStore } from '@/stores/quotaStore';
 import { useUiStore } from '@/stores/uiStore';
+import { useIslandBridge } from '@/hooks/useIslandBridge';
 import { BoardPage } from '@/pages/Board/BoardPage';
 import { ConversationPage } from '@/pages/Conversation/ConversationPage';
 import { DeleteAgentDialog } from '@/pages/DeleteAgent/DeleteAgentDialog';
@@ -21,6 +22,7 @@ export function App() {
   const theme = useUiStore((s) => s.theme);
   const view = useUiStore((s) => s.view);
   const modal = useUiStore((s) => s.modal);
+  useIslandBridge();
 
   // Tema no <html>
   useEffect(() => {

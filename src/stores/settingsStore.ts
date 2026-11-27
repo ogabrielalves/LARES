@@ -4,6 +4,7 @@ import { DEFAULT_VOICE_ID, VOICES } from '@/utils/voices';
 const VOICE_KEY = 'claudios-voice';
 const MODE_KEY = 'claudios-speech-mode';
 const NOTIFY_KEY = 'claudios-notifications';
+const ISLAND_KEY = 'claudios-island';
 
 /** "summary": fala um resumo no fim. "live": fala frase por frase enquanto o Claude escreve. */
 export type SpeechMode = 'summary' | 'live';
@@ -28,6 +29,9 @@ type SettingsState = {
   voiceId: string;
   speechMode: SpeechMode;
   notifications: boolean;
+  /** Ilha de status no topo da tela. */
+  island: boolean;
+  setIsland: (on: boolean) => void;
   setVoiceId: (id: string) => void;
   setSpeechMode: (m: SpeechMode) => void;
   setNotifications: (on: boolean) => void;
@@ -37,6 +41,11 @@ export const useSettingsStore = create<SettingsState>((set) => ({
   voiceId: ((v) => (v && VOICES.some((x) => x.id === v) ? v : DEFAULT_VOICE_ID))(read(VOICE_KEY)),
   speechMode: read(MODE_KEY) === 'live' ? 'live' : 'summary',
   notifications: read(NOTIFY_KEY) !== 'off',
+  island: read(ISLAND_KEY) !== 'off',
+  setIsland: (island) => {
+    write(ISLAND_KEY, island ? 'on' : 'off');
+    set({ island });
+  },
   setVoiceId: (voiceId) => {
     write(VOICE_KEY, voiceId);
     set({ voiceId });

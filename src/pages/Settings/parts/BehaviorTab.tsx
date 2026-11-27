@@ -6,12 +6,14 @@ import styles from '../SettingsPage.module.css';
 type BehaviorTabProps = {
   mode: SpeechMode;
   notify: boolean;
+  island: boolean;
   onMode: (m: SpeechMode) => void;
   onNotify: (on: boolean) => void;
+  onIsland: (on: boolean) => void;
 };
 
 /** Como os Claudes falam e avisam. */
-export function BehaviorTab({ mode, notify, onMode, onNotify }: BehaviorTabProps) {
+export function BehaviorTab({ mode, notify, island, onMode, onNotify, onIsland }: BehaviorTabProps) {
   return (
     <section className={styles.section} aria-labelledby="sec-comp">
       <div>
@@ -42,6 +44,13 @@ export function BehaviorTab({ mode, notify, onMode, onNotify }: BehaviorTabProps
             <div className={styles.prefHint}>Avisa quando um Claude termina ou está aguardando você.</div>
           </div>
           <Switch checked={notify} onChange={onNotify} label="Notificações do sistema" />
+        </div>
+        <div className={`${styles.prefRow} ${styles.prefDivider}`}>
+          <div className={styles.prefText}>
+            <div className={styles.prefTitle}>Ilha no topo da tela</div>
+            <div className={styles.prefHint}>Uma pílula flutuante mostra o que cada Claude está fazendo, mesmo com o app minimizado.</div>
+          </div>
+          <Switch checked={island} onChange={onIsland} label="Ilha no topo da tela" />
         </div>
       </div>
     </section>

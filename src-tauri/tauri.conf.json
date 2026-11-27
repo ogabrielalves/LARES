@@ -12,6 +12,7 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Claudios",
         "width": 1280,
         "height": 860,
@@ -22,6 +23,23 @@
         "dragDropEnabled": false,
         "shadow": true,
         "resizable": true
+      },
+      {
+        "label": "island",
+        "title": "Claudios - ilha",
+        "width": 340,
+        "height": 52,
+        "x": -32000,
+        "y": -32000,
+        "visible": true,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "dragDropEnabled": false
       }
     ],
     "security": { "csp": null }

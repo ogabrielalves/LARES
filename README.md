@@ -15,6 +15,7 @@ Ele é leve (feito com Tauri, Rust e React), tem cara de app de Mac e roda no Wi
 - **Resposta por voz.** Se você ligar, o Claude responde em voz alta, com emoção, usando o Fish Audio. Uma janela de conversa por voz abre quando o áudio vai sair.
 - **Texto em tempo real.** A resposta aparece enquanto o Claude escreve, e o card do Quadro mostra "Respondendo".
 - **Anexar arquivos**, pelo clipe ao lado do microfone.
+- **Ilha no topo da tela.** Uma pílula flutuante, centralizada no topo do monitor principal, mostra o que os Claudes estão fazendo, mesmo com o app minimizado. Ao passar o mouse ela abre a lista de Claudes, com botões para pausar e abrir a conversa, e abre sozinha quando um Claude precisa de você. Dá para desligar em Configurações > Comportamento.
 - **Notificações do sistema** quando um Claude termina, precisa de você ou dá erro (só com a janela fora de foco).
 - **Configurações por Claude:** modelo (Opus, Sonnet ou Haiku), esforço, voz própria e botão para compactar o contexto.
 - **Tema claro e escuro**, animações e um boneco que reage ao que o Claude está fazendo. Quando ele precisa de você, aparece um sininho na etiqueta de status.
