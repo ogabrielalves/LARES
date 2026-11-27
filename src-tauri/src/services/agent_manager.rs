@@ -7,7 +7,6 @@ use tauri::async_runtime::JoinHandle;
 use tauri::AppHandle;
 use tokio::sync::mpsc;
 
-use crate::config::MAX_AGENTS;
 use crate::domain::agent::AgentConfig;
 use crate::error::{AppError, AppResult};
 use crate::infra::claude_process::{self, Cmd};
@@ -40,9 +39,6 @@ impl AgentManager {
             return Err(AppError::InvalidFolder(cfg.project_path));
         }
         let mut agents = self.agents.lock().unwrap();
-        if agents.len() >= MAX_AGENTS {
-            return Err(AppError::AgentLimitReached(MAX_AGENTS));
-        }
         let (tx, rx) = mpsc::channel(64);
         // Claude e DeepSeek rodam no mesmo Claude Code (a DeepSeek só troca o endereço da API).
         let join = tauri::async_runtime::spawn(claude_process::run(app, id.clone(), cfg, rx));

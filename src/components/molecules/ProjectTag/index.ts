@@ -1,1 +1,0 @@
-﻿export { ProjectTag } from './ProjectTag';

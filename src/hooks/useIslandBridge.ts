@@ -17,7 +17,7 @@ function lastTool(a: Agent) {
   return null;
 }
 
-/** Resumo de um Claude para a ilha (o mesmo que o card do quadro mostra, em uma linha). */
+/** Resumo de um Claude para a ilha (o que ele está fazendo, em uma linha). */
 export function islandAgent(a: Agent): IslandAgent {
   const tool = lastTool(a);
   let label = statusLabel(a.status, a.tool);

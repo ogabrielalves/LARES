@@ -1,7 +1,4 @@
-//! Flags e limites do app.
-
-/// Quantidade máxima de Claudes ao mesmo tempo.
-pub const MAX_AGENTS: usize = 4;
+//! Flags e configurações do app.
 
 /// Pasta de dados do app: `%LOCALAPPDATA%\Claudios` no Windows, `~/.local/share/Claudios` no Linux.
 pub fn data_dir() -> std::path::PathBuf {

@@ -70,8 +70,6 @@ export type QuotaWindow = { utilization: number; resetsAt: number };
 
 export type AgentEnvelope = { agentId: string; event: AgentEvent };
 
-export type AppSettings = { maxAgents: number };
-
 export type AppError = { kind: string; message: string };
 
 // ---- Estado da interface ----

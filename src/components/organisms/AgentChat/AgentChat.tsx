@@ -11,6 +11,7 @@ import { ChatComposer } from '@/components/organisms/ChatComposer';
 import { PermissionPrompt } from '@/components/organisms/PermissionPrompt';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { stopSpeech } from '@/services/speaker';
+import { voiceKeyReady } from '@/services/voice';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useSpeechStore } from '@/stores/speechStore';
 import { useUiStore } from '@/stores/uiStore';
@@ -178,7 +179,16 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
   const openModal = useUiStore((s) => s.openModal);
   const markSeen = useUiStore((s) => s.markSeen);
   const speaking = useSpeechStore((s) => s.speakingId === id);
+  const modal = useUiStore((s) => s.modal);
   const { sendTo, pause } = useAgentActions();
+  const [hasVoiceKey, setHasVoiceKey] = useState<boolean | null>(null);
+  const voiceOn = agent?.voice.enabled ?? false;
+
+  // Confere a chave do Fish Audio ao ligar a voz e sempre que um modal fecha (pode ter sido Configurações).
+  useEffect(() => {
+    if (!voiceOn || modal) return;
+    void voiceKeyReady().then(setHasVoiceKey).catch(() => setHasVoiceKey(false));
+  }, [voiceOn, modal]);
   const endRef = useRef<HTMLDivElement>(null);
 
   // Onde começam as mensagens novas: foto do "visto" no momento em que a conversa abre
@@ -404,6 +414,8 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
           }}
           speaking={speaking}
           onStopSpeaking={() => stopSpeech()}
+          missingVoiceKey={hasVoiceKey === false}
+          onOpenSettings={() => openModal({ name: 'settings' })}
         />
       </div>
     </main>

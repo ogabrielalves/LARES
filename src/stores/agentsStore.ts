@@ -7,8 +7,6 @@ import { initialVoiceId } from './settingsStore';
 type AgentsState = {
   agents: Record<string, Agent>;
   order: string[];
-  maxAgents: number;
-  setMaxAgents: (n: number) => void;
   addAgent: (id: string, config: AgentConfig) => void;
   removeAgent: (id: string) => void;
   applyEvent: (e: AgentEnvelope) => void;
@@ -23,10 +21,6 @@ type AgentsState = {
 export const useAgentsStore = create<AgentsState>((set) => ({
   agents: {},
   order: [],
-  maxAgents: 4,
-
-  setMaxAgents: (maxAgents) => set({ maxAgents }),
-
   addAgent: (id, config) =>
     set((s) => ({
       agents: {

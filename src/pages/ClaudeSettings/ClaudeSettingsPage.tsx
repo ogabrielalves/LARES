@@ -15,6 +15,7 @@ import { voiceName, type Voice } from '@/utils/voices';
 import { ModelTab } from './parts/ModelTab';
 import { DEEPSEEK_EFFORTS, DEEPSEEK_MODELS, deepseekEffort, deepseekModelName, isDeepseekModel } from '@/services/deepseek';
 import { GeneralTab } from './parts/GeneralTab';
+import { PermissionsTab } from './parts/PermissionsTab';
 import { PersonalityTab } from './parts/PersonalityTab';
 import { VoiceTab } from './parts/VoiceTab';
 import styles from './ClaudeSettingsPage.module.css';
@@ -22,9 +23,9 @@ import styles from './ClaudeSettingsPage.module.css';
 const MAX_CHARS = 20000;
 const isMarkdown = (f: File) => /\.(md|markdown)$/i.test(f.name) || f.type === 'text/markdown';
 
-type Tab = 'geral' | 'modelo' | 'voz' | 'pers';
+type Tab = 'geral' | 'modelo' | 'voz' | 'pers' | 'perm';
 
-/** Configurações do agente (Claude ou DeepSeek). Geral vale na hora; modelo, voz e personalidade só ao clicar em Salvar. */
+/** Configurações do agente (Claude ou DeepSeek). Permissões valem na hora; modelo, voz e personalidade só ao clicar em Salvar. */
 export function ClaudeSettingsPage({ id }: { id: string }) {
   const agent = useAgentsStore((s) => s.agents[id]);
   const setVoice = useAgentsStore((s) => s.setVoice);
@@ -86,6 +87,7 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
     { id: 'modelo', label: 'Modelo', note: isDs ? deepseekModelName(dsModel) : modelName(model) },
     { id: 'voz', label: 'Voz', note: voiceName(voice) },
     { id: 'pers', label: 'Personalidade', note: pers ? 'Ativa' : 'Nenhuma' },
+    { id: 'perm', label: 'Permissões', note: '' },
   ];
 
   return (
@@ -137,6 +139,7 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
               onTest={(v) => void testVoice(v)}
             />
           )}
+          {tab === 'perm' && <PermissionsTab agent={agent} />}
           {tab === 'pers' && <PersonalityTab personality={pers} error={persError} onFile={(e) => void onFile(e)} onRemove={() => setPers(null)} />}
         </div>
 

@@ -24,7 +24,7 @@ export function DeleteAgentDialog({ id }: { id: string }) {
         </div>
         <h1 id="apagar-titulo" className={styles.title}>Apagar o {name}?</h1>
         <p className={styles.desc}>
-          Ele vai parar o que está fazendo em <span className={styles.mono}>{folderName(projectPath)}</span> e sair do quadro. A conversa será perdida.
+          Ele vai parar o que está fazendo em <span className={styles.mono}>{folderName(projectPath)}</span> e sair da lista de agentes. A conversa será perdida.
         </p>
         <div className={styles.actions}>
           <Button size="lg" style={{ flex: 1 }} onClick={closeModal} autoFocus>

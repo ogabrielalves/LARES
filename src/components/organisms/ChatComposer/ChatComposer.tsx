@@ -19,12 +19,15 @@ type ChatComposerProps = {
   /** O agente está falando agora: mostra "Parar de falar". */
   speaking?: boolean;
   onStopSpeaking?: () => void;
+  /** Voz ligada mas sem a chave do Fish Audio: mostra o aviso com o atalho. */
+  missingVoiceKey?: boolean;
+  onOpenSettings?: () => void;
 };
 
 const MAX_HEIGHT = 180;
 
 /** Caixa de mensagem do chat: anexar, texto, voz, microfone e enviar (estilo mensageiro). */
-export function ChatComposer({ id, name, onSend, disabled = false, voice, onToggleVoice, speaking = false, onStopSpeaking }: ChatComposerProps) {
+export function ChatComposer({ id, name, onSend, disabled = false, voice, onToggleVoice, speaking = false, onStopSpeaking, missingVoiceKey = false, onOpenSettings }: ChatComposerProps) {
   const [text, setText] = useState('');
   const [files, setFiles] = useState<string[]>([]);
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -79,6 +82,16 @@ export function ChatComposer({ id, name, onSend, disabled = false, voice, onTogg
         onInstall={() => void dictation.install()}
         onCancel={dictation.cancel}
       />
+      {voice && missingVoiceKey && (
+        <div className={styles.keyNote} role="status">
+          Falta a chave do Fish Audio para o agente falar.
+          {onOpenSettings && (
+            <button type="button" className={styles.keyLink} onClick={onOpenSettings}>
+              Abrir configurações
+            </button>
+          )}
+        </div>
+      )}
       {speaking && onStopSpeaking && (
         <button type="button" className={styles.stop} onClick={onStopSpeaking}>
           <Icon name="close" size={13} />

@@ -198,7 +198,7 @@ export function Island() {
           {busy.length > 0 ? `${busy.length} trabalhando` : needs.length > 0 ? 'precisa de você' : 'tudo em dia'}
         </span>
         <button type="button" className={styles.link} onClick={() => open()} tabIndex={expanded ? 0 : -1}>
-          Abrir quadro
+          Abrir agentes
         </button>
       </div>
       <ul className={styles.list}>

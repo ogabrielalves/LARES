@@ -3,11 +3,10 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import type { AgentConfig, AgentEnvelope, AppSettings, EnginesStatus, ToolInput } from '@/types/agent';
+import type { AgentConfig, AgentEnvelope, EnginesStatus, ToolInput } from '@/types/agent';
 
 export const EVENT_CHANNEL = 'agent://event';
 
-export const getSettings = () => invoke<AppSettings>('get_settings');
 
 /** Quais programas de agente estão instalados neste computador. */
 export const enginesStatus = () => invoke<EnginesStatus>('engines_status');

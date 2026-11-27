@@ -9,7 +9,7 @@ type Phase = 'checking' | 'missing' | 'installing' | 'done' | 'error' | 'hidden'
 const errorText = (e: unknown) =>
   typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e);
 
-/** Aviso no topo do quadro quando o cua-driver (controle de tela) não está instalado. */
+/** Aviso no topo da tela quando o cua-driver (controle de tela) não está instalado. */
 export function ScreenControlBanner() {
   const [phase, setPhase] = useState<Phase>('checking');
   const [status, setStatus] = useState<CuaStatus | null>(null);

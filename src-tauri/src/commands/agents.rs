@@ -1,23 +1,10 @@
-use serde::Serialize;
 use serde_json::Value;
 use tauri::{AppHandle, State};
 
-use crate::config::MAX_AGENTS;
 use crate::domain::agent::AgentConfig;
 use crate::error::AppResult;
 use crate::infra::claude_process::Cmd;
 use crate::services::agent_manager::AgentManager;
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Settings {
-    pub max_agents: usize,
-}
-
-#[tauri::command]
-pub fn get_settings() -> Settings {
-    Settings { max_agents: MAX_AGENTS }
-}
 
 /// Claude Code instalado? Chave da DeepSeek salva?
 #[tauri::command]

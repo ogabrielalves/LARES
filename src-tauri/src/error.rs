@@ -2,8 +2,6 @@ use serde::{ser::SerializeStruct, Serialize, Serializer};
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
-    #[error("Limite de {0} Claudes atingido")]
-    AgentLimitReached(usize),
     #[error("Claude não encontrado")]
     AgentNotFound,
     #[error("A pasta não existe: {0}")]
@@ -21,7 +19,6 @@ pub enum AppError {
 impl AppError {
     fn kind(&self) -> &'static str {
         match self {
-            Self::AgentLimitReached(_) => "agentLimitReached",
             Self::AgentNotFound => "agentNotFound",
             Self::InvalidFolder(_) => "invalidFolder",
             Self::SpawnFailed(_) => "spawnFailed",

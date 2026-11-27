@@ -1,14 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Button } from '@/components/atoms/Button';
 import { Icon } from '@/components/atoms/Icon';
-import { Switch } from '@/components/atoms/Switch';
 import { useAgentActions } from '@/hooks/useAgentActions';
-import { setScreenControl } from '@/services/agents';
 import { deepseekBalance, formatBalance } from '@/services/deepseek';
-import { stopSpeech } from '@/services/speaker';
-import { voiceKeyReady } from '@/services/voice';
-import { useAgentsStore } from '@/stores/agentsStore';
-import { useUiStore } from '@/stores/uiStore';
 import type { Agent } from '@/types/agent';
 import { fileBaseName } from '@/utils/attachments';
 import { folderName, isBusy } from '@/utils/labels';
@@ -57,25 +50,16 @@ type GeneralTabProps = {
   modelLabel: string;
 };
 
-/** Aba Geral: detalhes, contexto e comportamento (estes valem na hora, sem Salvar). */
+/** Aba Geral: detalhes e contexto do agente. */
 export function GeneralTab({ agent, modelLabel }: GeneralTabProps) {
   const { id, config } = agent;
-  const setConfig = useAgentsStore((s) => s.setConfig);
-  const setVoice = useAgentsStore((s) => s.setVoice);
-  const openModal = useUiStore((s) => s.openModal);
   const { compact } = useAgentActions();
   const isDs = config.engine === 'deepseek';
   const balance = useDeepseekBalance(isDs, config.model, agent.totalTokens);
-  const [hasKey, setHasKey] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    void voiceKeyReady().then(setHasKey).catch(() => setHasKey(false));
-  }, []);
 
   const files = touchedFiles(agent);
   const pct = toPct(agent.contextUsed / agent.contextWindow);
   const canCompact = agent.alive && !isBusy(agent.status) && !agent.compacting && agent.contextUsed > 0;
-  const voiceOn = agent.voice.enabled;
 
   const rows: { k: string; v: string; mono?: boolean; danger?: boolean }[] = [
     { k: 'Programa', v: isDs ? 'DeepSeek' : 'Claude Code' },
@@ -121,52 +105,6 @@ export function GeneralTab({ agent, modelLabel }: GeneralTabProps) {
         </div>
       </section>
 
-      <section className={styles.group}>
-        <h3 className={styles.groupTitle}>Comportamento</h3>
-        <div className={styles.behRow}>
-          <span className={styles.behIcon} aria-hidden="true">
-            <Icon name="monitor" size={18} />
-          </span>
-          <div className={styles.behText}>
-            <div className={styles.behTitle}>Liberar controle da máquina</div>
-            <div className={styles.behHint}>{config.screenControl ? 'Pode ver a tela e usar mouse e teclado.' : 'Não mexe na tela; usa outros meios.'}</div>
-          </div>
-          <Switch
-            label="Liberar controle da máquina"
-            checked={config.screenControl}
-            disabled={!agent.alive}
-            onChange={(v) => {
-              setConfig(id, { screenControl: v });
-              void setScreenControl(id, v).catch(() => setConfig(id, { screenControl: !v }));
-            }}
-          />
-        </div>
-        <div className={styles.behRow}>
-          <span className={styles.behIcon} aria-hidden="true">
-            <Icon name="volume" size={18} />
-          </span>
-          <div className={styles.behText}>
-            <div className={styles.behTitle}>Responder por voz</div>
-            <div className={styles.behHint}>{voiceOn ? 'Respostas por voz ligadas' : 'Respostas por voz desligadas'}</div>
-          </div>
-          <Switch
-            label="Responder por voz"
-            checked={voiceOn}
-            onChange={(v) => {
-              setVoice(id, { enabled: v });
-              if (!v) stopSpeech(id);
-            }}
-          />
-        </div>
-        {voiceOn && hasKey === false && (
-          <div className={styles.keyNote}>
-            <span>Falta a chave do Fish Audio para o agente falar.</span>
-            <Button size="sm" variant="primary" onClick={() => openModal({ name: 'settings' })} icon={<Icon name="gear" size={14} />}>
-              Abrir configurações
-            </Button>
-          </div>
-        )}
-      </section>
     </div>
   );
 }

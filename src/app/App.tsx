@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { getSettings, onAgentEvent } from '@/services/agents';
+import { onAgentEvent } from '@/services/agents';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { endTurnLive, feedLive, flushLive } from '@/services/liveSpeech';
 import { notify } from '@/services/notify';
@@ -11,7 +11,6 @@ import { useQuotaStore } from '@/stores/quotaStore';
 import { useUiStore } from '@/stores/uiStore';
 import { useIslandBridge } from '@/hooks/useIslandBridge';
 import { AgentsPage } from '@/pages/Agents/AgentsPage';
-import { BoardPage } from '@/pages/Board/BoardPage';
 import { UsagePage } from '@/pages/Usage/UsagePage';
 import { ConversationPage } from '@/pages/Conversation/ConversationPage';
 import { DeleteAgentDialog } from '@/pages/DeleteAgent/DeleteAgentDialog';
@@ -32,7 +31,7 @@ export function App() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  // Eventos dos Claudes + limite de agentes vindo do backend
+  // Eventos dos agentes vindos do backend
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     let cancelled = false;
@@ -83,9 +82,6 @@ export function App() {
       if (cancelled) fn();
       else unlisten = fn;
     });
-    void getSettings()
-      .then((s) => useAgentsStore.getState().setMaxAgents(s.maxAgents))
-      .catch(() => undefined);
     return () => {
       cancelled = true;
       unlisten?.();
@@ -95,7 +91,6 @@ export function App() {
   return (
     <>
       {view.name === 'agents' && <AgentsPage />}
-      {view.name === 'board' && <BoardPage />}
       {view.name === 'usage' && <UsagePage />}
       {view.name === 'conversation' && <ConversationPage id={view.id} />}
       {modal?.name === 'new' && <NewAgentPage />}

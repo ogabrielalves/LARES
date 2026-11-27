@@ -1,19 +1,19 @@
 # Claudios 🤖
 
-O Claudios é um programa de desktop para você abrir vários Claude Code ao mesmo tempo, cada um na sua pasta, e conversar com todos num lugar só. Pense num quadro com até quatro bonequinhos, cada um trabalhando num projeto diferente, enquanto você acompanha, responde e dá ordens para um ou para todos de uma vez.
+O Claudios é um programa de desktop para você abrir vários Claude Code ao mesmo tempo, cada um na sua pasta, e conversar com todos num lugar só. Pense num mensageiro em que cada contato é um agente trabalhando num projeto diferente, enquanto você acompanha e responde cada um.
 
 Ele é leve (feito com Tauri, Rust e React), tem cara de app de Mac e roda no Windows e no Linux (testado no Ubuntu 24.04).
 
 ## O que ele faz
 
 - **Vários Claudes ao mesmo tempo.** Cada um tem nome, cor, acessório, pasta de trabalho e um modo de permissão: Planejar, Perguntar antes, Automático ou Só leitura.
-- **Quadro e conversa.** No quadro você vê o que cada Claude está fazendo. Na conversa, você acompanha as respostas, as ferramentas usadas e responde aos pedidos de permissão.
-- **Orquestração.** Mande uma mensagem para todos ou só para um. O botão Pausar interrompe o que o Claude está fazendo naquele momento, sem fechá-lo.
+- **Agentes e conversa.** Na tela de Agentes você vê a lista de conversas, com quem precisa de você e as mensagens não lidas. Na conversa, você acompanha as respostas, as ferramentas usadas e responde aos pedidos de permissão.
+- **Orquestração.** Abra quantos agentes quiser. O botão Pausar interrompe o que o Claude está fazendo naquele momento, sem fechá-lo.
 - **Personalidade.** Carregue um arquivo `.md` que diz ao Claude quem ele é e como deve trabalhar, por exemplo "especialista em backend com Java".
 - **Uso e contexto.** Barras mostram o uso da sua cota (janela de 5 horas e semanal) e quanto do contexto cada Claude já gastou.
 - **Falar em vez de digitar.** O microfone grava, entende quando você para de falar, transcreve no seu próprio computador e envia a mensagem.
 - **Resposta por voz.** Se você ligar, o Claude responde em voz alta, com emoção, usando o Fish Audio. Uma janela de conversa por voz abre quando o áudio vai sair.
-- **Texto em tempo real.** A resposta aparece enquanto o Claude escreve, e o card do Quadro mostra "Respondendo".
+- **Texto em tempo real.** A resposta aparece enquanto o Claude escreve, e a lista de agentes mostra a prévia.
 - **Anexar arquivos**, pelo clipe ao lado do microfone.
 - **Ilha no topo da tela.** Uma pílula flutuante, centralizada no topo do monitor principal, mostra o que os Claudes estão fazendo, mesmo com o app minimizado. Ao passar o mouse ela se expande com uma animação e mostra a lista de Claudes, com botões para pausar e abrir a conversa; também abre sozinha quando um Claude precisa de você. Dá para desligar em Configurações > Aparência.
 - **Dock lateral.** Uma barra presa na borda direita da tela com o avatar de cada Claude e uma bolinha de status. Ao passar o mouse num Claude, aparece um cartão com o que ele está fazendo e os botões Pausar e Abrir conversa; o botão + cria um Claude novo. Dá para desligar em Configurações > Aparência.
@@ -132,7 +132,7 @@ A voz é opcional e funciona em duas partes.
 
 No Linux não existe o programa de voz pronto para baixar, então na primeira vez o app baixa o código do `whisper.cpp` e compila no seu computador. Isso leva alguns minutos a mais e precisa do `cmake` e do `g++` instalados.
 
-**O Claude falando com você.** Clique na engrenagem ⚙️ no topo do Quadro para abrir as Configurações e, em Integrações, cole a chave do [Fish Audio](https://fish.audio) e use o botão "Testar conexão". A chave fica salva só no seu computador, em `%LOCALAPPDATA%\Claudios\config.json` (no Linux, `~/.local/share/Claudios/config.json`). A voz é de cada Claude: escolha em **Configurações do Claude > Voz** (dá para testar cada uma antes); todo Claude novo já começa com uma. Depois, na conversa de cada Claude, ligue **Responder por voz** no painel Voz. O app usa o modelo gratuito `s2.1-pro-free` do Fish Audio. Em Configurações você também escolhe se o Claude fala um resumo no fim ou frase por frase enquanto escreve.
+**O Claude falando com você.** Clique na engrenagem ⚙️ na barra lateral para abrir as Configurações e, em Integrações, cole a chave do [Fish Audio](https://fish.audio) e use o botão "Testar conexão". A chave fica salva só no seu computador, em `%LOCALAPPDATA%\Claudios\config.json` (no Linux, `~/.local/share/Claudios/config.json`). A voz é de cada Claude: escolha em **Configurações do Claude > Voz** (dá para testar cada uma antes); todo Claude novo já começa com uma. Depois, na conversa de cada Claude, ligue **Responder por voz** no painel Voz. O app usa o modelo gratuito `s2.1-pro-free` do Fish Audio. Em Configurações você também escolhe se o Claude fala um resumo no fim ou frase por frase enquanto escreve.
 
 Se o seu Windows estiver numa Área de Trabalho Remota (RDP), lembre de ativar a gravação de áudio local nas opções da conexão, senão o microfone não aparece.
 
@@ -155,7 +155,7 @@ Para ver o relatório deste PC pelo terminal: `cd src-tauri && cargo test --lib 
 
 O Claudios usa o **[cua-driver](https://github.com/trycua/cua)**, da Cua, para os Claudes mexerem no computador: ver as janelas, abrir programas, clicar, rolar e digitar. Ele é gratuito e de código aberto (licença MIT), funciona no Windows e no Linux e, na maioria dos programas, age nas janelas sem tirar o seu mouse do lugar.
 
-**Instalando.** Se o cua-driver não estiver instalado, o Quadro mostra um aviso com o botão **Instalar**. Ele roda o instalador oficial (PowerShell no Windows, bash no Linux) sem ligar nada a mais: não inicia com o sistema, não se conecta a outros agentes (Claude Code, Codex, Cursor) e fica com as estatísticas de uso desligadas. O programa vai para `%LOCALAPPDATA%\Programs\Cua\cua-driver\bin` (no Linux, `~/.local/bin`). Para instalar na mão:
+**Instalando.** Se o cua-driver não estiver instalado, a tela de Agentes mostra um aviso com o botão **Instalar**. Ele roda o instalador oficial (PowerShell no Windows, bash no Linux) sem ligar nada a mais: não inicia com o sistema, não se conecta a outros agentes (Claude Code, Codex, Cursor) e fica com as estatísticas de uso desligadas. O programa vai para `%LOCALAPPDATA%\Programs\Cua\cua-driver\bin` (no Linux, `~/.local/bin`). Para instalar na mão:
 
 ```bash
 # Windows (PowerShell)
@@ -180,7 +180,6 @@ A borda e a vinheta azul por enquanto só existem no Windows. A extensão opcion
 
 ## Ajustes rápidos
 
-- **Quantos Claudes ao mesmo tempo:** `MAX_AGENTS` em `src-tauri/src/config.rs` (hoje são 4). A tela se adapta ao número.
 - **Voz e emoção:** o modelo de voz e as regras de fala ficam em `src-tauri/src/infra/fish.rs` e `src/utils/voiceStyle.ts`.
 
 ## Como o código está organizado
@@ -188,7 +187,7 @@ A borda e a vinheta azul por enquanto só existem no Windows. A extensão opcion
 ```
 src/            interface em React + TypeScript
   components/     atoms, molecules, organisms e templates (Atomic Design)
-  pages/          Quadro, Conversa, Novo Claude, Personalidade, Voz...
+  pages/          Agentes, Conversa, Novo Claude, Personalidade, Voz...
   stores/         estado com Zustand
   services/       a única camada que conversa com o backend
 src-tauri/      backend em Rust (Tauri)

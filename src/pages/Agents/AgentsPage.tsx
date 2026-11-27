@@ -5,7 +5,7 @@ import { TrafficLights } from '@/components/molecules/TrafficLights';
 import { AgentChat } from '@/components/organisms/AgentChat';
 import { Bot } from '@/components/organisms/Bot';
 import { ScreenControlBanner } from '@/components/organisms/ScreenControlBanner';
-import { useAgentList, useAgentsStore } from '@/stores/agentsStore';
+import { useAgentList } from '@/stores/agentsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { Agent } from '@/types/agent';
 import { lastAt, listTime, previewOf, statusTone, unreadCount } from '@/utils/chat';
@@ -33,11 +33,9 @@ function RailLink({ icon, label, active = false, onClick, className }: { icon: I
 /** Tela de Agentes: lista de conversas à esquerda e o chat do agente escolhido. */
 export function AgentsPage() {
   const agents = useAgentList();
-  const maxAgents = useAgentsStore((s) => s.maxAgents);
-  const { selected, select, seen, openModal, openUsage, openBoard, openConversation } = useUiStore();
+  const { selected, select, seen, openModal, openUsage, openConversation } = useUiStore();
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab>('todos');
-  const atLimit = agents.length >= maxAgents;
 
   // Sempre tem um agente aberto quando existe algum.
   const current = agents.find((a) => a.id === selected) ?? null;
@@ -88,7 +86,6 @@ export function AgentsPage() {
         </div>
         <RailLink icon="chat" label="Agentes" active onClick={() => undefined} />
         <RailLink icon="chart" label="Uso" onClick={openUsage} />
-        <RailLink icon="grid" label="Quadro de agentes" onClick={openBoard} />
         <RailLink icon="gear" label="Configurações" onClick={() => openModal({ name: 'settings' })} className={styles.railBottom} />
       </nav>
 
@@ -105,8 +102,7 @@ export function AgentsPage() {
             type="button"
             className={styles.newBtn}
             aria-label="Novo agente"
-            title={atLimit ? `Limite de ${maxAgents} agentes atingido` : 'Novo agente'}
-            disabled={atLimit}
+            title="Novo agente"
             onClick={newAgent}
           >
             <Icon name="plus" size={20} strokeWidth={2.2} />

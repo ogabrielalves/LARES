@@ -48,11 +48,10 @@ export function useAgentActions() {
     const ui = useUiStore.getState();
     if (ui.view.name === 'conversation' && ui.view.id === id) ui.openAgents();
     if (ui.selected === id) ui.select(null);
-    if (ui.target === id) ui.setTarget('all');
     try {
       await api.deleteAgent(id);
     } catch {
-      /* já foi removido do quadro; o backend encerra o processo de qualquer forma */
+      /* já foi removido da lista; o backend encerra o processo de qualquer forma */
     }
   }, []);
 
