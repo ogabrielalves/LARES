@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { EngineIcon, engineName } from '@/components/atoms/EngineIcon';
+import { CharacterImg } from '@/components/atoms/CharacterImg';
 import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { Bot } from '@/components/organisms/Bot';
@@ -13,7 +14,7 @@ import { DEEPSEEK_EFFORTS, DEEPSEEK_MODELS, deepseekEffort, deepseekModelName } 
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { DeepseekModelId, Effort, Engine, EnginesStatus, ModelId, PermissionMode } from '@/types/agent';
-import { CHARACTERS, MODES, avatarSrc, characterOf, effortName, folderName, modeLabel, modelName } from '@/utils/labels';
+import { CHARACTERS, MODES, avatarBlinkSrc, avatarSrc, characterOf, effortName, folderName, modeLabel, modelName } from '@/utils/labels';
 import styles from './NewAgentPage.module.css';
 
 const STEPS = ['Programa', 'Nome e modo', 'Projeto', 'Visual e modelo'];
@@ -231,7 +232,7 @@ export function NewAgentPage() {
                 <div role="radiogroup" aria-label="Avatar" className={styles.avatars}>
                   {CHARACTERS.map(({ id: n, name: who }) => (
                     <button key={n} type="button" role="radio" aria-checked={n === accessory} aria-label={who} title={who} onClick={() => { setAccessory(n); if (!nameEdited) setName(who); }} className={styles.avatarBtn} style={{ borderColor: n === accessory ? 'var(--text)' : 'transparent' }}>
-                      <img src={avatarSrc(n, color)} alt="" draggable={false} />
+                      <CharacterImg src={avatarSrc(n, color)} blinkSrc={avatarBlinkSrc(n, color)} />
                     </button>
                   ))}
                 </div>

@@ -9,7 +9,10 @@ export const MODES: { id: PermissionMode; label: string; glyph: string; desc: st
 
 export const modeLabel = (m: PermissionMode) => MODES.find((x) => x.id === m)?.label ?? m;
 
-/** Personagens ("1" a "12"): nome e cor do card vêm do fundo de cada imagem. Ficam em public/avatars. */
+/**
+ * Personagens ("1" a "12"): nome e cor do card vêm do fundo de cada imagem. Ficam em public/avatars,
+ * cada um com a versão de olhos fechados (`N-piscando.jpg`) para piscar ao passar o mouse.
+ */
 export const CHARACTERS: { id: string; name: string; color: AgentColor }[] = [
   { id: '1', name: 'Lucas', color: 'azul' },
   { id: '2', name: 'Helena', color: 'roxo' },
@@ -27,10 +30,18 @@ export const CHARACTERS: { id: string; name: string; color: AgentColor }[] = [
 
 export const characterOf = (id: string | undefined) => CHARACTERS.find((c) => c.id === id);
 
-/** Caminho da imagem; valores antigos (ex: "nenhum") usam um personagem da cor. */
+/** Personagem da imagem; valores antigos (ex: "nenhum") usam um personagem da cor. */
+const avatarId = (avatar: string | undefined, color: AgentColor) =>
+  characterOf(avatar)?.id ?? CHARACTERS.find((c) => c.color === color)?.id ?? '7';
+
+/** Caminho da imagem do personagem. */
 export function avatarSrc(avatar: string | undefined, color: AgentColor): string {
-  const n = characterOf(avatar)?.id ?? CHARACTERS.find((c) => c.color === color)?.id ?? '7';
-  return `${import.meta.env.BASE_URL}avatars/${n}.jpg`;
+  return `${import.meta.env.BASE_URL}avatars/${avatarId(avatar, color)}.jpg`;
+}
+
+/** Caminho da mesma imagem com os olhos fechados (para piscar). */
+export function avatarBlinkSrc(avatar: string | undefined, color: AgentColor): string {
+  return `${import.meta.env.BASE_URL}avatars/${avatarId(avatar, color)}-piscando.jpg`;
 }
 
 export function statusLabel(status: AgentStatus, tool: string | null): string {

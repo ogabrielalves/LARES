@@ -6,7 +6,7 @@ import { useAgentsStore } from '@/stores/agentsStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { Agent } from '@/types/agent';
-import { avatarSrc, plainText, statusLabel, summarizeTool, toolName } from '@/utils/labels';
+import { avatarBlinkSrc, avatarSrc, plainText, statusLabel, summarizeTool, toolName } from '@/utils/labels';
 import { liveDisplay } from '@/utils/voiceStyle';
 
 function lastTool(a: Agent) {
@@ -56,6 +56,7 @@ export function islandAgent(a: Agent): IslandAgent {
     color: a.config.color,
     engine: a.config.engine ?? 'claude',
     avatar: avatarSrc(a.config.accessory, a.config.color),
+    avatarBlink: avatarBlinkSrc(a.config.accessory, a.config.color),
     status: a.status,
     label,
     detail: detail.replace(/\s+/g, ' ').trim().slice(0, 160),

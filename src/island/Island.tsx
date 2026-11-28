@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { primaryMonitor } from '@tauri-apps/api/window';
 import { EngineIcon, engineName } from '@/components/atoms/EngineIcon';
+import { CharacterImg } from '@/components/atoms/CharacterImg';
 import { Icon } from '@/components/atoms/Icon';
 import {
   hideOverlay,
@@ -36,7 +37,7 @@ export function toneClass(a: IslandAgent, s: Record<string, string>) {
 function Avatar({ a, size = 30 }: { a: IslandAgent; size?: number }) {
   return (
     <span className={`${styles.avatar} ${toneClass(a, styles)}`} data-hue={a.color} style={{ width: size, height: size }}>
-      <img src={a.avatar} alt="" draggable={false} />
+      <CharacterImg src={a.avatar} blinkSrc={a.avatarBlink} />
       <span className={styles.badge} aria-hidden="true" />
     </span>
   );

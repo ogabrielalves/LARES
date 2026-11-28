@@ -1,0 +1,1 @@
+export { CharacterImg } from './CharacterImg';

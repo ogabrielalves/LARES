@@ -14,6 +14,8 @@ export type IslandAgent = {
   /** Programa que roda o agente (Claude ou DeepSeek). */
   engine: Engine;
   avatar: string;
+  /** Mesma imagem com os olhos fechados: pisca ao passar o mouse. */
+  avatarBlink: string;
   status: AgentStatus;
   /** Rótulo curto do status ("Usando terminal", "Precisa de você"...). */
   label: string;

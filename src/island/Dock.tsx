@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { primaryMonitor } from '@tauri-apps/api/window';
+import { CharacterImg } from '@/components/atoms/CharacterImg';
 import { Icon } from '@/components/atoms/Icon';
 import {
   hideOverlay,
@@ -208,7 +209,7 @@ export function Dock() {
               onClick={() => act({ kind: 'open', id: a.id })}
               aria-label={`${a.name}, ${a.label}`}
             >
-              <img src={a.avatar} alt="" draggable={false} />
+              <CharacterImg src={a.avatar} blinkSrc={a.avatarBlink} />
               <span className={styles.badge} aria-hidden="true" />
             </button>
           ))}
