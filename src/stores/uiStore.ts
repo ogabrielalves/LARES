@@ -4,7 +4,7 @@ export type Theme = 'light' | 'dark';
 /** Abas das Configurações do app (o modal pode abrir direto numa delas). */
 export type SettingsTab = 'aparencia' | 'comportamento' | 'integracoes' | 'componentes' | 'cofre';
 /** Seções das Configurações do agente (o modal pode abrir direto numa delas). */
-export type AgentSettingsTab = 'geral' | 'modelo' | 'voz' | 'instr' | 'skills' | 'perm' | 'mem';
+export type AgentSettingsTab = 'geral' | 'modelo' | 'voz' | 'instr' | 'skills' | 'uso' | 'perm' | 'mem';
 export type View = { name: 'agents' } | { name: 'usage' } | { name: 'conversation'; id: string };
 export type Modal = null | { name: 'new' } | { name: 'delete'; id: string } | { name: 'instructions'; id: string } | { name: 'voice'; id: string } | { name: 'settings'; tab?: SettingsTab } | { name: 'claudeSettings'; id: string; tab?: AgentSettingsTab };
 

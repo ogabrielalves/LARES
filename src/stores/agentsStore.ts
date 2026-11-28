@@ -21,7 +21,7 @@ type AgentsState = {
   addDecision: (id: string, d: Decision) => void;
   setInstructions: (id: string, p: Instructions | null) => void;
   setVoice: (id: string, patch: Partial<Agent['voice']>) => void;
-  setConfig: (id: string, patch: Partial<Pick<AgentConfig, 'model' | 'effort' | 'screenControl' | 'disabledSkills'>>) => void;
+  setConfig: (id: string, patch: Partial<Pick<AgentConfig, 'name' | 'model' | 'effort' | 'screenControl' | 'disabledSkills'>>) => void;
   setCompacting: (id: string, compacting: boolean) => void;
   setContextLoading: (id: string, loading: boolean) => void;
 };

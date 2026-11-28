@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import type { Agent } from '@/types/agent';
@@ -29,6 +29,41 @@ function fmt(n: number): string {
 }
 const pctText = (p: number) => `${p.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 
+/** Número que sobe contando até `value` (e anima de novo quando muda). */
+function useCountUp(value: number, ms = 650): number {
+  const [shown, setShown] = useState(0);
+  const from = useRef(0);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setShown(value);
+      from.current = value;
+      return;
+    }
+    const start = performance.now();
+    const a = from.current;
+    let raf = 0;
+    const step = (t: number) => {
+      const k = Math.min(1, (t - start) / ms);
+      setShown(a + (value - a) * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) raf = requestAnimationFrame(step);
+      else from.current = value;
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return shown;
+}
+
+/** Fica `true` um quadro depois de montar: a barra começa vazia e cresce. */
+function useMounted(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setOn(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return on;
+}
+
 /** Contexto detalhado, como no Cursor: o que ocupa espaço (prompt, ferramentas, skills, memória, mensagens). */
 export function ContextCard({ agent }: { agent: Agent }) {
   const { id } = agent;
@@ -49,6 +84,9 @@ export function ContextCard({ agent }: { agent: Agent }) {
   const total = report?.total || agent.contextWindow;
   const pct = report ? report.pct : toPct(agent.contextUsed / agent.contextWindow);
   const usedTokens = report ? report.used : agent.contextUsed;
+  const grown = useMounted();
+  const bigNumber = useCountUp(usedTokens);
+  const basis = (tokens: number) => (grown ? `${(tokens / total) * 100}%` : '0%');
 
   let status = '';
   if (agent.contextLoading) status = 'Atualizando…';
@@ -59,9 +97,15 @@ export function ContextCard({ agent }: { agent: Agent }) {
   return (
     <section className={styles.ctxCard} aria-labelledby="ctx-title">
       <div className={styles.ctxHead}>
-        <span id="ctx-title" className={styles.groupTitle}>Contexto</span>
-        <span className={styles.ctxTotal}>
-          {fmt(usedTokens)} de {fmt(total)} · <strong>{pctText(pct)}</strong>
+        <div>
+          <div id="ctx-title" className={styles.ctxKicker}>Contexto</div>
+          <div className={styles.ctxBig}>
+            <span className={styles.ctxBigNum}>{fmt(Math.round(bigNumber))}</span>
+            <span className={styles.ctxBigOf}>de {fmt(total)} tokens</span>
+          </div>
+        </div>
+        <span className={styles.ctxPill} style={{ ['--pill' as string]: contextColor(pct) }}>
+          {pctText(pct)} usado
         </span>
       </div>
 
@@ -73,36 +117,36 @@ export function ContextCard({ agent }: { agent: Agent }) {
         {report ? (
           <>
             {used.map((c) => (
-              <span key={c.key} className={styles.seg} style={{ flexBasis: `${(c.tokens / total) * 100}%`, background: colorOf(c) }} title={`${c.label}: ${fmt(c.tokens)}`} />
+              <span key={c.key} className={styles.seg} style={{ flexBasis: basis(c.tokens), background: colorOf(c) }} title={`${c.label}: ${fmt(c.tokens)}`} />
             ))}
             <span className={styles.segGap} />
             {reserve && reserve.tokens > 0 && (
-              <span className={`${styles.seg} ${styles.segReserve}`} style={{ flexBasis: `${(reserve.tokens / total) * 100}%` }} title={`${reserve.label}: ${fmt(reserve.tokens)}`} />
+              <span className={`${styles.seg} ${styles.segReserve}`} style={{ flexBasis: basis(reserve.tokens) }} title={`${reserve.label}: ${fmt(reserve.tokens)}`} />
             )}
           </>
         ) : (
-          <span className={styles.seg} style={{ flexBasis: `${pct}%`, background: contextColor(pct) }} />
+          <span className={styles.seg} style={{ flexBasis: grown ? `${pct}%` : '0%', background: contextColor(pct) }} />
         )}
       </div>
 
       {report ? (
-        <ul className={styles.legend}>
-          {used.map((c) => (
-            <li key={c.key}>
+        <ul className={styles.ctxLegend}>
+          {used.map((c, i) => (
+            <li key={c.key} style={{ animationDelay: `${i * 35}ms` }}>
               <span className={styles.swatch} style={{ background: colorOf(c) }} aria-hidden="true" />
               <span className={styles.legName}>{c.label}</span>
               <span className={styles.legNum}>{fmt(c.tokens)}</span>
             </li>
           ))}
           {reserve && reserve.tokens > 0 && (
-            <li title="Espaço guardado para o Claude Code compactar a conversa sozinho quando ela encher.">
+            <li style={{ animationDelay: `${used.length * 35}ms` }} title="Espaço guardado para o Claude Code compactar a conversa sozinho quando ela encher.">
               <span className={`${styles.swatch} ${styles.segReserve}`} aria-hidden="true" />
               <span className={styles.legName}>{reserve.label}</span>
               <span className={styles.legNum}>{fmt(reserve.tokens)}</span>
             </li>
           )}
           {free && (
-            <li>
+            <li style={{ animationDelay: `${(used.length + 1) * 35}ms` }}>
               <span className={`${styles.swatch} ${styles.swatchFree}`} aria-hidden="true" />
               <span className={styles.legName}>{free.label}</span>
               <span className={styles.legNum}>{fmt(free.tokens)}</span>
