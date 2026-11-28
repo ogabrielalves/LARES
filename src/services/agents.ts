@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import type { AgentConfig, AgentEnvelope, EnginesStatus, ToolInput } from '@/types/agent';
+import type { AgentConfig, AgentEnvelope, DenyReason, EnginesStatus, OutgoingMessage, ToolInput } from '@/types/agent';
 
 export const EVENT_CHANNEL = 'agent://event';
 
@@ -14,8 +14,9 @@ export const enginesStatus = () => invoke<EnginesStatus>('engines_status');
 export const createAgent = (id: string, config: AgentConfig) =>
   invoke<void>('create_agent', { id, config });
 
-export const sendMessage = (ids: string[], text: string) =>
-  invoke<void>('send_message', { ids, text });
+/** Manda a intenção (texto, anexos, voz); o backend escreve o que vai ao modelo (`src-tauri/src/prompts`). */
+export const sendMessage = (ids: string[], message: OutgoingMessage) =>
+  invoke<void>('send_message', { ids, message });
 
 export const interruptAgent = (id: string) => invoke<void>('interrupt_agent', { id });
 
@@ -27,7 +28,7 @@ export const respondPermission = (args: {
   allow: boolean;
   always?: boolean;
   updatedInput?: ToolInput;
-  message?: string;
+  reason?: DenyReason;
 }) =>
   invoke<void>('respond_permission', {
     id: args.id,
@@ -35,7 +36,7 @@ export const respondPermission = (args: {
     allow: args.allow,
     always: args.always ?? false,
     updatedInput: args.updatedInput ?? null,
-    message: args.message ?? null,
+    reason: args.reason ?? null,
   });
 
 export const configureAgent = (id: string, model: string, effort: string) =>

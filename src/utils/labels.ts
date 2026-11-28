@@ -112,8 +112,16 @@ const COMPUTER_NAMES: Record<string, string> = {
 };
 export const isComputerTool = (name: string) => name.startsWith(COMPUTER_PREFIX);
 
+/** Ferramentas do Cofre (servidor "claudios"). O valor do segredo nunca chega à tela. */
+const VAULT_NAMES: Record<string, string> = {
+  mcp__claudios__vault_list: 'cofre',
+  mcp__claudios__vault_save: 'guardar no cofre',
+};
+
 export const toolName = (name: string) =>
-  TOOL_NAMES[name] ?? (isComputerTool(name) ? COMPUTER_NAMES[name.slice(COMPUTER_PREFIX.length)] ?? 'tela' : name);
+  TOOL_NAMES[name] ??
+  VAULT_NAMES[name] ??
+  (isComputerTool(name) ? COMPUTER_NAMES[name.slice(COMPUTER_PREFIX.length)] ?? 'tela' : name);
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
@@ -137,6 +145,8 @@ export function summarizeTool(name: string, input: ToolInput): string {
       return str(input.query);
     case 'Task':
       return str(input.description);
+    case 'mcp__claudios__vault_save':
+      return str(input.name);
     default:
       if (isComputerTool(name)) {
         const xy = typeof input.x === 'number' && typeof input.y === 'number' ? `${input.x}, ${input.y}` : '';

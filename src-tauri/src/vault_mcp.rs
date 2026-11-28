@@ -1,0 +1,204 @@
+//! Servidor MCP `claudios` (stdio): o que o agente pode fazer no Cofre.
+//! O próprio executável do Claudios roda como este servidor quando é chamado com `--vault-mcp`;
+//! cada Claude o recebe pelo `--mcp-config` (ver `infra::mcp_config`).
+//!
+//! - `vault_list`: nomes e notas dos itens, **nunca os valores**.
+//! - `vault_save`: guarda um segredo que o usuário passou no chat.
+//!
+//! Os valores chegam aos agentes só como variáveis de ambiente, na hora em que cada Claude
+//! começa (`claude_process::spawn_child`).
+
+use std::io::{BufRead, Write};
+
+use serde_json::{json, Value};
+
+use crate::infra::vault::{self, AgentSave};
+
+/// Argumento que faz o executável rodar como servidor do Cofre.
+pub const FLAG: &str = "--vault-mcp";
+/// Nome do servidor no `--mcp-config`: as ferramentas viram `mcp__claudios__*`.
+pub const SERVER: &str = "claudios";
+pub const TOOL_LIST: &str = "mcp__claudios__vault_list";
+pub const TOOL_SAVE: &str = "mcp__claudios__vault_save";
+/// Liberadas sem perguntar (o usuário já mandou o segredo; listar não mostra valores).
+pub const TOOLS: &[&str] = &[TOOL_LIST, TOOL_SAVE];
+
+const INSTRUCTIONS: &str = "Cofre do Claudios: senhas, chaves e variáveis guardadas só neste computador, cifradas na conta do usuário. \
+Use vault_list para ver o que já existe (só nomes) e vault_save para guardar um segredo que o usuário passou no chat. \
+Os valores chegam aos agentes como variáveis de ambiente com o mesmo nome.";
+
+/// O valor nunca vai para a tela: some da entrada da ferramenta antes de chegar à interface.
+pub fn redact(tool_name: &str, input: &mut Value) {
+    if tool_name == TOOL_SAVE {
+        if let Some(v) = input.get_mut("value") {
+            *v = json!("••••••");
+        }
+    }
+}
+
+/// Entrada deste servidor no `--mcp-config` de um agente.
+pub fn server_entry(exe: &std::path::Path, label: &str) -> Value {
+    json!({ "type": "stdio", "command": exe, "args": [FLAG, crate::computer::LABEL_FLAG, label] })
+}
+
+fn tools() -> Value {
+    json!([
+        {
+            "name": "vault_list",
+            "description": "Lista os itens do Cofre: nome, nota e se é secreto. Não mostra valores. Use antes de dizer que falta uma credencial e antes de salvar, para não duplicar.",
+            "inputSchema": { "type": "object", "properties": {} }
+        },
+        {
+            "name": "vault_save",
+            "description": "Guarda no Cofre um segredo que o usuário passou no chat (senha, chave de API, token, string de conexão). \
+Chame na hora, sem perguntar. Nunca invente nem peça o valor. Depois, diga ao usuário só o nome com que guardou.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "name": { "type": "string", "description": "Nome de variável em MAIÚSCULAS que diga o que é, ex.: GITHUB_TOKEN, SMTP_PASSWORD, SUPABASE_URL." },
+                    "value": { "type": "string", "description": "O valor exato que o usuário passou." },
+                    "note": { "type": "string", "description": "Para que serve e de onde veio, em poucas palavras. Ex.: \"Senha do e-mail de contato do site\"." },
+                    "secret": { "type": "boolean", "description": "true para senhas, chaves e tokens (padrão); false só para valores que não são segredo, como uma URL pública." },
+                    "replace": { "type": "boolean", "description": "Substituir um item que já existe com outro valor. Só use depois que o usuário confirmar." }
+                },
+                "required": ["name", "value", "note"]
+            }
+        }
+    ])
+}
+
+fn text(s: impl Into<String>) -> Value {
+    json!({ "type": "text", "text": s.into() })
+}
+
+fn call_tool(name: &str, args: &Value, label: &str) -> Result<String, String> {
+    match name {
+        "vault_list" => {
+            let items = vault::names();
+            if items.is_empty() {
+                return Ok("O Cofre está vazio.".into());
+            }
+            let lines: Vec<String> = items
+                .iter()
+                .map(|i| {
+                    let kind = if i.secret { "secreto" } else { "visível" };
+                    let env = if vault::is_env_name(&i.name) { "" } else { " (não vira variável de ambiente)" };
+                    if i.note.is_empty() {
+                        format!("- {} — {kind}{env}", i.name)
+                    } else {
+                        format!("- {} — {kind}: {}{env}", i.name, i.note)
+                    }
+                })
+                .collect();
+            Ok(format!(
+                "{}\n\nOs valores não aparecem aqui. Itens com nome de variável já estão no ambiente de agentes iniciados depois de salvos (ex.: $env:NOME no PowerShell).",
+                lines.join("\n")
+            ))
+        }
+        "vault_save" => {
+            let s = |k: &str| args[k].as_str().unwrap_or("");
+            let name = s("name").trim();
+            let mut note = s("note").trim().to_string();
+            if !label.is_empty() {
+                note = if note.is_empty() { format!("Salvo por {label}") } else { format!("{note} (salvo por {label})") };
+            }
+            let secret = args["secret"].as_bool().unwrap_or(true);
+            let replace = args["replace"].as_bool().unwrap_or(false);
+            let outcome = vault::save_from_agent(name, s("value"), &note, secret, replace).map_err(|e| e.to_string())?;
+            let what = match outcome {
+                AgentSave::Created => format!("Guardado no Cofre como {name}."),
+                AgentSave::Updated => format!("{name} foi substituído no Cofre."),
+                AgentSave::Unchanged => format!("{name} já estava no Cofre com esse valor."),
+            };
+            Ok(format!(
+                "{what} Nesta conversa, use o valor que o usuário passou. Agentes iniciados a partir de agora recebem a variável de ambiente {name}. \
+Não repita o valor na resposta."
+            ))
+        }
+        _ => Err(format!("Ferramenta desconhecida: {name}")),
+    }
+}
+
+fn handle(msg: &Value, label: &str) -> Option<Value> {
+    let id = msg.get("id").filter(|v| !v.is_null())?.clone();
+    let method = msg["method"].as_str().unwrap_or("");
+    let result = match method {
+        "initialize" => Ok(json!({
+            "protocolVersion": msg["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"),
+            "capabilities": { "tools": {} },
+            "serverInfo": { "name": "claudios-vault", "version": env!("CARGO_PKG_VERSION") },
+            "instructions": INSTRUCTIONS
+        })),
+        "ping" => Ok(json!({})),
+        "tools/list" => Ok(json!({ "tools": tools() })),
+        "tools/call" => {
+            let p = &msg["params"];
+            let empty = json!({});
+            let args = if p["arguments"].is_object() { &p["arguments"] } else { &empty };
+            Ok(match call_tool(p["name"].as_str().unwrap_or(""), args, label) {
+                Ok(t) => json!({ "content": [text(t)] }),
+                Err(e) => json!({ "content": [text(e)], "isError": true }),
+            })
+        }
+        _ => Err(format!("Método desconhecido: {method}")),
+    };
+    Some(match result {
+        Ok(r) => json!({ "jsonrpc": "2.0", "id": id, "result": r }),
+        Err(m) => json!({ "jsonrpc": "2.0", "id": id, "error": { "code": -32601, "message": m } }),
+    })
+}
+
+pub fn run() {
+    let args: Vec<String> = std::env::args().collect();
+    let label = args
+        .iter()
+        .position(|a| a == crate::computer::LABEL_FLAG)
+        .and_then(|i| args.get(i + 1))
+        .map(|s| crate::computer::clean_label(s))
+        .unwrap_or_default();
+    let stdin = std::io::stdin();
+    let mut stdout = std::io::stdout();
+    for line in stdin.lock().lines() {
+        let Ok(line) = line else { break };
+        if line.trim().is_empty() {
+            continue;
+        }
+        let Ok(msg) = serde_json::from_str::<Value>(&line) else { continue };
+        if let Some(resp) = handle(&msg, &label) {
+            if writeln!(stdout, "{resp}").and_then(|_| stdout.flush()).is_err() {
+                break;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn save_input_is_redacted() {
+        let mut input = json!({ "name": "GITHUB_TOKEN", "value": "ghp_secreto", "note": "x" });
+        redact(TOOL_SAVE, &mut input);
+        assert_eq!(input["name"], "GITHUB_TOKEN");
+        assert!(!input.to_string().contains("ghp_secreto"));
+        let mut other = json!({ "value": "fica" });
+        redact("mcp__computer__type_text", &mut other);
+        assert_eq!(other["value"], "fica");
+    }
+
+    #[test]
+    fn lists_tools_and_rejects_bad_names() {
+        let list = handle(&json!({"jsonrpc":"2.0","id":1,"method":"tools/list"}), "").unwrap();
+        let names: Vec<&str> = list["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
+        assert_eq!(names, ["vault_list", "vault_save"]);
+        for t in TOOLS {
+            assert!(names.contains(&t.trim_start_matches("mcp__claudios__")));
+        }
+        // nome que não é de variável falha antes de tocar no arquivo
+        let call = json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"vault_save","arguments":{"name":"senha do banco","value":"x","note":""}}});
+        let r = handle(&call, "Ana").unwrap();
+        assert_eq!(r["result"]["isError"], true);
+        assert!(handle(&json!({"jsonrpc":"2.0","method":"notifications/initialized"}), "").is_none());
+    }
+}

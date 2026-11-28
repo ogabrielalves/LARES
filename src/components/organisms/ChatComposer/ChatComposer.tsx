@@ -4,14 +4,13 @@ import { AttachmentList } from '@/components/molecules/AttachmentList';
 import { DictationBar } from '@/components/molecules/DictationBar';
 import { useDictation } from '@/hooks/useDictation';
 import { pickFiles } from '@/services/agents';
-import { withAttachments } from '@/utils/attachments';
 import styles from './ChatComposer.module.css';
 
 type ChatComposerProps = {
   id: string;
   /** Nome do agente: vira o rótulo e o placeholder. */
   name: string;
-  onSend: (text: string) => void | Promise<void>;
+  onSend: (text: string, files: string[]) => void | Promise<void>;
   disabled?: boolean;
   /** Resposta por voz ligada. */
   voice: boolean;
@@ -45,11 +44,12 @@ export function ChatComposer({ id, name, onSend, disabled = false, voice, onTogg
   }, [text]);
 
   const send = (value: string) => {
-    const message = withAttachments(value, filesRef.current);
-    if (!message.trim()) return;
+    const message = value.trim();
+    const attached = filesRef.current;
+    if (!message && attached.length === 0) return;
     setText('');
     setFiles([]);
-    void onSend(message);
+    void onSend(message, attached);
     ref.current?.focus();
   };
 

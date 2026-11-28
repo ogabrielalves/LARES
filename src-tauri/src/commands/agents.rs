@@ -4,6 +4,7 @@ use tauri::{AppHandle, State};
 use crate::domain::agent::AgentConfig;
 use crate::error::AppResult;
 use crate::infra::claude_process::Cmd;
+use crate::prompts::{DenyReason, Outgoing};
 use crate::services::agent_manager::AgentManager;
 
 /// Cota da assinatura do Claude (texto do `/usage`), sem precisar de um agente conversando.
@@ -32,10 +33,10 @@ pub fn create_agent(
 pub async fn send_message(
     manager: State<'_, AgentManager>,
     ids: Vec<String>,
-    text: String,
+    message: Outgoing,
 ) -> AppResult<()> {
     for id in ids {
-        manager.send(&id, Cmd::Send(text.clone())).await?;
+        manager.send(&id, Cmd::Send(message.clone())).await?;
     }
     Ok(())
 }
@@ -59,9 +60,9 @@ pub async fn respond_permission(
     allow: bool,
     always: Option<bool>,
     updated_input: Option<Value>,
-    message: Option<String>,
+    reason: Option<DenyReason>,
 ) -> AppResult<()> {
-    manager.send(&id, Cmd::Respond { request_id, allow, always: always.unwrap_or(false), updated_input, message }).await
+    manager.send(&id, Cmd::Respond { request_id, allow, always: always.unwrap_or(false), updated_input, reason }).await
 }
 
 /// Abre um arquivo no programa padrão, ou (`reveal`) a pasta onde ele está. Só caminhos que existem.

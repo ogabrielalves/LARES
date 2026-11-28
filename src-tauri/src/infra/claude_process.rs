@@ -14,9 +14,10 @@ use tokio::sync::mpsc;
 
 use crate::domain::agent::{valid_effort, valid_model, AgentConfig, AgentStatus, Engine, PermissionMode};
 use crate::infra::deepseek;
-use crate::domain::event::{AgentEnvelope, AgentEvent};
+use crate::domain::event::{AgentEnvelope, AgentEvent, Block};
 use crate::error::{AppError, AppResult};
 use crate::infra::stream_parser;
+use crate::prompts::{self, DenyReason, Outgoing};
 
 pub const EVENT_CHANNEL: &str = "agent://event";
 
@@ -26,7 +27,7 @@ const READ_ONLY_TOOLS: &[&str] =
 
 #[derive(Debug)]
 pub enum Cmd {
-    Send(String),
+    Send(Outgoing),
     Interrupt,
     Respond {
         request_id: String,
@@ -34,7 +35,8 @@ pub enum Cmd {
         /// "Sempre permitir neste projeto": devolve as regras sugeridas pelo Claude Code.
         always: bool,
         updated_input: Option<Value>,
-        message: Option<String>,
+        /// Motivo da negação; o texto que vai ao modelo sai de `prompts`.
+        reason: Option<DenyReason>,
     },
     /// Troca o modelo no meio da conversa.
     SetModel(String),
@@ -51,39 +53,6 @@ pub enum Cmd {
     /// Liga ou desliga "Liberar controle da máquina" (vale na hora; o aviso vai com a próxima mensagem).
     SetScreenControl(bool),
     Shutdown,
-}
-
-/// Monta o texto enviado ao Claude, anexando a personalidade quando ela mudou.
-pub fn compose_message(text: &str, personality: &Option<String>, delivered: bool, dirty: bool) -> String {
-    if !dirty {
-        return text.to_string();
-    }
-    match personality {
-        Some(p) => format!(
-            "[PERSONALIDADE — a partir de agora, assuma este papel e jeito de trabalhar; isto substitui qualquer personalidade anterior]
-{p}
-[FIM DA PERSONALIDADE]
-
-{text}"
-        ),
-        None if delivered => format!(
-            "[A personalidade anterior foi removida; volte ao comportamento padrão.]
-
-{text}"
-        ),
-        None => text.to_string(),
-    }
-}
-
-/// Aviso sobre o controle da máquina, posto antes da mensagem quando a chave muda.
-pub fn screen_note(allowed: bool) -> &'static str {
-    if allowed {
-        "[Controle da máquina LIBERADO pelo usuário: você pode usar as ferramentas mcp__computer \
-(ver a tela, abrir programas, clicar e digitar) quando ajudar.]"
-    } else {
-        "[Controle da máquina DESLIGADO pelo usuário: não use as ferramentas mcp__computer (mouse, \
-teclado, prints). Faça por outros meios, como comandos no terminal ou abrindo programas pelo nome.]"
-    }
 }
 
 fn claude_binary() -> PathBuf {
@@ -122,6 +91,8 @@ pub fn build_args(engine: Engine, mode: PermissionMode, model: &str, effort: &st
         "--include-partial-messages",
         "--permission-prompt-tool",
         "stdio",
+        "--append-system-prompt",
+        prompts::SYSTEM,
     ];
     match mode {
         PermissionMode::Plan => args.extend(["--permission-mode", "plan"]),
@@ -146,12 +117,12 @@ fn spawn_child(id: &str, cfg: &AgentConfig) -> AppResult<Child> {
             cmd.env(k, v);
         }
     }
-    // Controle de tela: o Claude ganha o servidor "computer" (o próprio Claudios com --computer-mcp,
-    // que usa o cua-driver quando instalado). O nome do Claude aparece embaixo do cursor.
-    // Olhar a tela é liberado sem perguntar; clicar e digitar seguem o modo de permissão.
-    if let Some(mcp) = crate::computer::mcp_config_path(id, &cfg.name) {
-        cmd.arg("--mcp-config").arg(mcp);
-        cmd.arg("--allowedTools").arg(crate::computer::READ_ONLY_TOOLS.join(","));
+    // Servidores do próprio Claudios: "claudios" (Cofre: listar nomes e guardar segredos) e
+    // "computer" (tela, com o cua-driver quando instalado; o nome do Claude aparece no cursor).
+    // Liberados sem perguntar: o Cofre e olhar a tela. Clicar e digitar seguem o modo de permissão.
+    if let Some(mcp) = crate::infra::mcp_config::write(id, &cfg.name) {
+        cmd.arg("--mcp-config").arg(mcp.path);
+        cmd.arg("--allowedTools").arg(mcp.allowed.join(","));
     }
     cmd.current_dir(&cfg.project_path)
         .stdin(Stdio::piped())
@@ -181,6 +152,21 @@ async fn write_json(stdin: &mut ChildStdin, v: &Value) -> bool {
     let mut line = v.to_string();
     line.push('\n');
     stdin.write_all(line.as_bytes()).await.is_ok() && stdin.flush().await.is_ok()
+}
+
+/// Tira da entrada das ferramentas do Cofre o valor do segredo, antes de mandar o evento para a tela.
+fn hide_secrets(ev: &mut AgentEvent) {
+    match ev {
+        AgentEvent::Permission { tool_name, input, .. } => crate::vault_mcp::redact(tool_name, input),
+        AgentEvent::Assistant { blocks } => {
+            for b in blocks {
+                if let Block::ToolUse { name, input, .. } = b {
+                    crate::vault_mcp::redact(name, input);
+                }
+            }
+        }
+        _ => {}
+    }
 }
 
 fn permission_response(request_id: &str, body: Value) -> Value {
@@ -243,11 +229,13 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
         tokio::select! {
             cmd = rx.recv() => match cmd {
                 None | Some(Cmd::Shutdown) => { shutdown_requested = true; break; }
-                Some(Cmd::Send(text)) => {
-                    let mut content = compose_message(&text, &personality, persona_delivered, persona_dirty);
-                    if screen_pending {
-                        content = format!("{}\n\n{content}", screen_note(screen_on));
-                    }
+                Some(Cmd::Send(message)) => {
+                    let persona = if persona_dirty {
+                        prompts::personality_note(personality.as_deref(), persona_delivered)
+                    } else {
+                        None
+                    };
+                    let content = prompts::compose(&message, screen_pending.then_some(screen_on), persona);
                     let msg = json!({"type":"user","message":{"role":"user","content":content}});
                     if write_json(&mut stdin, &msg).await {
                         screen_pending = false;
@@ -323,7 +311,7 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                     });
                     write_json(&mut stdin, &req).await;
                 }
-                Some(Cmd::Respond { request_id, allow, always, updated_input, message }) => {
+                Some(Cmd::Respond { request_id, allow, always, updated_input, reason }) => {
                     let (original, suggestions) = pending.remove(&request_id).unwrap_or((Value::Null, None));
                     let body = if allow {
                         let mut b = json!({ "behavior": "allow", "updatedInput": updated_input.unwrap_or(original) });
@@ -332,7 +320,7 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                         }
                         b
                     } else {
-                        json!({ "behavior": "deny", "message": message.unwrap_or_else(|| "Negado pelo usuário".into()) })
+                        json!({ "behavior": "deny", "message": prompts::deny_message(reason) })
                     };
                     write_json(&mut stdin, &permission_response(&request_id, body)).await;
                     out.status(AgentStatus::Thinking);
@@ -340,16 +328,18 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
             },
             line = lines.next_line() => match line {
                 Ok(Some(l)) => {
-                    for ev in stream_parser::parse_line(&l) {
+                    for mut ev in stream_parser::parse_line(&l) {
                         if let AgentEvent::Permission { request_id, tool_name, input, suggestions, .. } = &ev {
                             // Modo "Só leitura": nega qualquer ferramenta que altere algo.
+                            // O Cofre passa: guardar o que o usuário mandou não mexe no projeto.
                             if cfg.permission_mode == PermissionMode::ReadOnly {
                                 let body = if READ_ONLY_TOOLS.contains(&tool_name.as_str())
                                     || crate::computer::READ_ONLY_TOOLS.contains(&tool_name.as_str())
+                                    || crate::vault_mcp::TOOLS.contains(&tool_name.as_str())
                                 {
                                     json!({ "behavior": "allow", "updatedInput": input })
                                 } else {
-                                    json!({ "behavior": "deny", "message": "Este Claude está no modo Só leitura e não pode alterar nada." })
+                                    json!({ "behavior": "deny", "message": prompts::READ_ONLY_DENIED })
                                 };
                                 write_json(&mut stdin, &permission_response(request_id, body)).await;
                                 continue;
@@ -364,6 +354,8 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                         ) {
                             crate::computer::signal_idle(&out.id);
                         }
+                        // Depois de guardar a entrada original (acima): a tela não vê valores do Cofre.
+                        hide_secrets(&mut ev);
                         out.emit(ev);
                         if waiting {
                             out.status(AgentStatus::WaitingUser);
@@ -416,12 +408,8 @@ mod tests {
     }
 
     #[test]
-    fn personality_is_prefixed_once() {
-        let p = Some("Dev Java".to_string());
-        let first = compose_message("oi", &p, false, true);
-        assert!(first.contains("Dev Java") && first.ends_with("oi"));
-        assert_eq!(compose_message("oi", &p, true, false), "oi");
-        assert_eq!(compose_message("oi", &None, false, true), "oi");
-        assert!(compose_message("oi", &None, true, true).contains("removida"));
+    fn system_prompt_goes_on_the_command_line() {
+        let a = build_args(Engine::Claude, PermissionMode::Ask, "sonnet", "high");
+        assert!(a.windows(2).any(|w| w == ["--append-system-prompt", prompts::SYSTEM]));
     }
 }

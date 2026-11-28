@@ -84,11 +84,20 @@ export type AgentEnvelope = { agentId: string; event: AgentEvent };
 
 export type AppError = { kind: string; message: string };
 
+/** Voz do agente quando a mensagem sai: desligada, frase no fim (`[FALA]`) ou leitura em tempo real. */
+export type VoiceMode = 'off' | 'summary' | 'live';
+
+/** O que a tela manda ao backend; as palavras que vão ao modelo saem de `src-tauri/src/prompts`. */
+export type OutgoingMessage = { text: string; files: string[]; voice: VoiceMode };
+
+/** Por que o usuário negou um pedido do agente (o backend escolhe a frase). */
+export type DenyReason = 'denied' | 'planChanges' | 'editsRejected';
+
 // ---- Estado da interface ----
 
 /** `at`: quando a mensagem apareceu (ms). Opcional para não quebrar itens antigos. */
 export type ChatItem = (
-  | { kind: 'user'; id: string; text: string }
+  | { kind: 'user'; id: string; text: string; files?: string[] }
   | { kind: 'assistant'; id: string; text: string }
   | {
       kind: 'tool';

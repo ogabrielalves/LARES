@@ -4,6 +4,8 @@ mod config;
 mod domain;
 mod error;
 mod infra;
+mod prompts;
+pub mod vault_mcp;
 mod services;
 
 use tauri::{Manager, RunEvent};

@@ -16,7 +16,7 @@ import { useSpeechStore } from '@/stores/speechStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { Agent, ChatItem } from '@/types/agent';
 import { clock, dayLabel, statusText, statusTone } from '@/utils/chat';
-import { fileBaseName, splitAttachments } from '@/utils/attachments';
+import { fileBaseName } from '@/utils/attachments';
 import { folderName, isBusy, summarizeTool, toolName } from '@/utils/labels';
 import { contextColor, toPct } from '@/utils/usage';
 import { liveDisplay } from '@/utils/voiceStyle';
@@ -109,8 +109,7 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
     switch (it.kind) {
       case 'user': {
         const answered = busy || items.slice(i + 1).some((x) => x.kind !== 'user');
-        const { text, files } = splitAttachments(it.text);
-        rows.push({ t: 'user', key: it.id, text, files, at: it.at, read: answered });
+        rows.push({ t: 'user', key: it.id, text: it.text, files: it.files ?? [], at: it.at, read: answered });
         group = null;
         break;
       }
@@ -179,12 +178,12 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
 }
 
 /** Última mensagem que você mandou (para "Tentar de novo" e "Gerar de novo"). */
-function lastUserText(agent: Agent): string {
+function lastUserMessage(agent: Agent): { text: string; files: string[] } | null {
   for (let i = agent.items.length - 1; i >= 0; i--) {
     const it = agent.items[i];
-    if (it.kind === 'user') return it.text;
+    if (it.kind === 'user') return { text: it.text, files: it.files ?? [] };
   }
-  return '';
+  return null;
 }
 
 function ContextRing({ pct }: { pct: number }) {
@@ -354,10 +353,10 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
   const engine = config.engine ?? 'claude';
 
   const avatar = (size: number) => <Bot color={config.color} accessory={config.accessory} size={size} round label="" />;
-  const canResend = agent.alive && !busy && !agent.permission && !!lastUserText(agent);
+  const last = lastUserMessage(agent);
+  const canResend = agent.alive && !busy && !agent.permission && !!last;
   const resend = () => {
-    const text = lastUserText(agent);
-    if (text && canResend) void sendTo([id], text);
+    if (last && canResend) void sendTo([id], last.text, last.files);
   };
 
   /** Cartão do pedido pendente, conforme o tipo: pergunta, plano, edição de arquivo ou permissão. */
@@ -589,7 +588,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
           id={`msg-${id}`}
           name={config.name}
           disabled={!agent.alive}
-          onSend={(text) => sendTo([id], text)}
+          onSend={(text, files) => sendTo([id], text, files)}
           voice={agent.voice.enabled}
           onToggleVoice={() => {
             const next = !agent.voice.enabled;

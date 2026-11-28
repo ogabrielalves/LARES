@@ -9,5 +9,6 @@ pub mod whisper;
 pub mod whisper_setup;
 pub mod fish;
 pub mod vault;
+pub mod mcp_config;
 pub mod deepseek_usage;
 pub mod claude_usage;

@@ -1,18 +1,50 @@
-//! Cofre: senhas, chaves e variáveis guardadas só neste computador (`vault.json` na pasta de dados).
+//! Cofre: senhas, chaves e variáveis guardadas só neste computador.
 //!
-//! Itens marcados como secretos nunca voltam para a interface na listagem: o valor só sai
-//! por `value()`, usado para copiar. Itens cujo nome é um nome de variável válido
-//! (ex.: `DATABASE_URL`) viram variáveis de ambiente dos Claudes iniciados depois.
+//! **Onde fica:** `vault.json` na pasta de dados (`%LOCALAPPDATA%\Claudios\vault.json` no Windows,
+//! `~/.local/share/Claudios/vault.json` no Linux).
+//!
+//! **Como fica gravado:** no Windows o valor de cada item é cifrado com o DPAPI na conta do
+//! usuário (`protected`, em hex): só esse usuário, neste computador, consegue abrir. Copiar o
+//! arquivo para outro PC ou outra conta não revela nada. Arquivos antigos, com o valor em texto,
+//! são convertidos na primeira leitura. Fora do Windows o valor fica em texto, num arquivo com
+//! permissão 600.
+//!
+//! **Quem acessa:**
+//! - A tela do Cofre (comandos `vault_*`): itens secretos nunca voltam na listagem; o valor só
+//!   sai por `value()`, para copiar.
+//! - Os agentes: itens cujo nome é um nome de variável válido (ex.: `DATABASE_URL`) viram
+//!   variáveis de ambiente dos Claudes iniciados depois (`env_vars`). Pelo servidor MCP
+//!   `claudios` (`crate::vault_mcp`) eles listam os nomes (`names`) e guardam o que o usuário
+//!   passa no chat (`save_from_agent`); nunca leem valores por ele.
+//!
+//! O app e o servidor MCP de cada agente são processos diferentes: toda gravação passa por
+//! `with_lock` (um `vault.lock` ao lado) e troca o arquivo de uma vez (`.tmp` + rename).
 
 use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppResult};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// O item já aberto, só em memória.
+#[derive(Debug, Clone)]
 struct Item {
     id: u64,
     name: String,
     value: String,
+    note: String,
+    secret: bool,
+}
+
+/// Como o item fica no arquivo.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+struct Stored {
+    id: u64,
+    name: String,
+    /// Valor em texto: arquivos antigos e sistemas sem DPAPI.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    value: Option<String>,
+    /// Valor cifrado com o DPAPI (hex).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    protected: Option<String>,
     #[serde(default)]
     note: String,
     secret: bool,
@@ -39,28 +71,170 @@ pub struct ItemInput {
     secret: bool,
 }
 
+/// O que o agente vê de um item: nunca o valor.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NameView {
+    pub name: String,
+    pub note: String,
+    pub secret: bool,
+}
+
+/// Resultado de `save_from_agent`.
+#[derive(Debug, PartialEq)]
+pub enum AgentSave {
+    Created,
+    Updated,
+    /// Já estava salvo com o mesmo valor.
+    Unchanged,
+}
+
+const MAX_VALUE: usize = 16 * 1024;
+const MAX_NOTE: usize = 300;
+
 fn err(msg: impl Into<String>) -> AppError {
     AppError::Computer(msg.into())
 }
 
-fn path() -> std::path::PathBuf {
-    crate::config::data_dir().join("vault.json")
+fn dir() -> std::path::PathBuf {
+    crate::config::data_dir()
 }
 
-fn load() -> Vec<Item> {
-    std::fs::read_to_string(path())
+fn path() -> std::path::PathBuf {
+    dir().join("vault.json")
+}
+
+// ---------- Cifra (DPAPI no Windows) ----------
+
+#[cfg(windows)]
+mod dpapi {
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::{LocalFree, HLOCAL};
+    use windows::Win32::Security::Cryptography::{
+        CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
+    };
+
+    /// Mistura própria do Claudios: outro programa da mesma conta não abre o valor sem ela.
+    const ENTROPY: &[u8] = b"Claudios/Cofre/v1";
+
+    fn blob(data: &[u8]) -> CRYPT_INTEGER_BLOB {
+        CRYPT_INTEGER_BLOB { cbData: data.len() as u32, pbData: data.as_ptr() as *mut u8 }
+    }
+
+    /// Copia o resultado do Windows e libera a memória dele.
+    unsafe fn take(out: CRYPT_INTEGER_BLOB) -> Vec<u8> {
+        let v = std::slice::from_raw_parts(out.pbData, out.cbData as usize).to_vec();
+        let _ = LocalFree(Some(HLOCAL(out.pbData as _)));
+        v
+    }
+
+    pub fn protect(data: &[u8]) -> Result<Vec<u8>, String> {
+        let (input, entropy) = (blob(data), blob(ENTROPY));
+        let mut out = CRYPT_INTEGER_BLOB::default();
+        unsafe {
+            CryptProtectData(&input, PCWSTR::null(), Some(&entropy), None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut out)
+                .map_err(|e| e.to_string())?;
+            Ok(take(out))
+        }
+    }
+
+    pub fn unprotect(data: &[u8]) -> Result<Vec<u8>, String> {
+        let (input, entropy) = (blob(data), blob(ENTROPY));
+        let mut out = CRYPT_INTEGER_BLOB::default();
+        unsafe {
+            CryptUnprotectData(&input, None, Some(&entropy), None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut out)
+                .map_err(|e| e.to_string())?;
+            Ok(take(out))
+        }
+    }
+}
+
+fn to_hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn from_hex(s: &str) -> Option<Vec<u8>> {
+    if s.len() % 2 != 0 {
+        return None;
+    }
+    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(s.get(i..i + 2)?, 16).ok()).collect()
+}
+
+#[cfg(windows)]
+fn seal(value: &str) -> AppResult<Stored> {
+    let enc = dpapi::protect(value.as_bytes()).map_err(|e| err(format!("Não consegui cifrar o valor: {e}")))?;
+    Ok(Stored { protected: Some(to_hex(&enc)), ..Default::default() })
+}
+
+#[cfg(not(windows))]
+fn seal(value: &str) -> AppResult<Stored> {
+    Ok(Stored { value: Some(value.to_string()), ..Default::default() })
+}
+
+/// Abre o valor gravado. `None` se não deu para decifrar (ex.: arquivo vindo de outra conta).
+fn open_value(s: &Stored) -> Option<String> {
+    if let Some(hex) = &s.protected {
+        #[cfg(windows)]
+        {
+            let raw = dpapi::unprotect(&from_hex(hex)?).ok()?;
+            return String::from_utf8(raw).ok();
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = hex;
+            return None;
+        }
+    }
+    s.value.clone()
+}
+
+// ---------- Arquivo ----------
+
+/// Lê o arquivo. Devolve os itens abertos e se todos abriram e algum ainda está em texto
+/// (precisa ser cifrado). Itens que não abrem (outra conta/PC) ficam de fora, sem apagar nada.
+fn read_file() -> (Vec<Item>, bool) {
+    let stored: Vec<Stored> = std::fs::read_to_string(path())
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    let plain = cfg!(windows) && stored.iter().any(|s| s.protected.is_none() && s.value.is_some());
+    let items: Vec<Item> = stored
+        .iter()
+        .filter_map(|s| {
+            Some(Item { id: s.id, name: s.name.clone(), value: open_value(s)?, note: s.note.clone(), secret: s.secret })
+        })
+        .collect();
+    let upgrade = plain && items.len() == stored.len();
+    (items, upgrade)
+}
+
+/// Leitura dentro de `with_lock` (quem chama já grava depois, e a gravação já cifra).
+fn load_locked() -> Vec<Item> {
+    read_file().0
+}
+
+/// Leitura fora da trava. Itens antigos em texto são cifrados na hora.
+fn load() -> Vec<Item> {
+    let (items, upgrade) = read_file();
+    if upgrade {
+        let _ = with_lock(|| store(&load_locked()));
+    }
+    items
 }
 
 fn store(items: &[Item]) -> AppResult<()> {
-    let p = path();
-    if let Some(dir) = p.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| err(e.to_string()))?;
+    let mut out = Vec::with_capacity(items.len());
+    for it in items {
+        let mut s = seal(&it.value)?;
+        s.id = it.id;
+        s.name = it.name.clone();
+        s.note = it.note.clone();
+        s.secret = it.secret;
+        out.push(s);
     }
-    let json = serde_json::to_string_pretty(items).map_err(|e| err(e.to_string()))?;
-    let tmp = p.with_extension("json.tmp");
+    let p = path();
+    std::fs::create_dir_all(dir()).map_err(|e| err(e.to_string()))?;
+    let json = serde_json::to_string_pretty(&out).map_err(|e| err(e.to_string()))?;
+    let tmp = p.with_extension(format!("json.{}.tmp", std::process::id()));
     write_private(&tmp, json.as_bytes())?;
     std::fs::rename(&tmp, &p).map_err(|e| err(e.to_string()))
 }
@@ -79,6 +253,41 @@ fn write_private(p: &std::path::Path, bytes: &[u8]) -> AppResult<()> {
     f.write_all(bytes).map_err(|e| err(e.to_string()))
 }
 
+/// Trava entre processos (app + servidores MCP dos agentes) para ler-alterar-gravar sem perder nada.
+fn with_lock<R>(f: impl FnOnce() -> R) -> R {
+    let lock = dir().join("vault.lock");
+    let _ = std::fs::create_dir_all(dir());
+    let mut held = false;
+    for _ in 0..150 {
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&lock) {
+            Ok(_) => {
+                held = true;
+                break;
+            }
+            Err(_) => {
+                // Trava esquecida por um processo que morreu: depois de 5 s, vale tomar.
+                let stale = std::fs::metadata(&lock)
+                    .and_then(|m| m.modified())
+                    .ok()
+                    .and_then(|t| t.elapsed().ok())
+                    .is_some_and(|d| d > std::time::Duration::from_secs(5));
+                if stale {
+                    let _ = std::fs::remove_file(&lock);
+                    continue;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+        }
+    }
+    let r = f();
+    if held {
+        let _ = std::fs::remove_file(&lock);
+    }
+    r
+}
+
+// ---------- Usado pela tela ----------
+
 pub fn list() -> Vec<ItemView> {
     load()
         .into_iter()
@@ -92,50 +301,63 @@ pub fn list() -> Vec<ItemView> {
         .collect()
 }
 
-pub fn save(input: ItemInput) -> AppResult<u64> {
-    let name = input.name.trim().to_string();
-    let note = input.note.trim().to_string();
+fn check_name(name: &str) -> AppResult<()> {
     if name.is_empty() {
         return Err(err("Informe um nome."));
     }
     if name.chars().count() > 120 || name.chars().any(char::is_control) {
         return Err(err("O nome tem caracteres inválidos."));
     }
-    if input.value.len() > 16 * 1024 {
+    Ok(())
+}
+
+pub fn save(input: ItemInput) -> AppResult<u64> {
+    let name = input.name.trim().to_string();
+    let note = input.note.trim().to_string();
+    check_name(&name)?;
+    if input.value.len() > MAX_VALUE {
         return Err(err("O valor é grande demais."));
     }
-    let mut items = load();
-    if items.iter().any(|x| x.name == name && Some(x.id) != input.id) {
-        return Err(err("Já existe um item com esse nome."));
-    }
-    match input.id {
-        Some(id) => {
-            let it = items.iter_mut().find(|x| x.id == id).ok_or_else(|| err("Item não encontrado."))?;
-            if !input.value.is_empty() {
-                it.value = input.value;
-            }
-            it.name = name;
-            it.note = note;
-            it.secret = input.secret;
-            store(&items)?;
-            Ok(id)
+    with_lock(|| {
+        let mut items = load_locked();
+        if items.iter().any(|x| x.name == name && Some(x.id) != input.id) {
+            return Err(err("Já existe um item com esse nome."));
         }
-        None => {
-            if input.value.is_empty() {
-                return Err(err("Informe um valor."));
+        match input.id {
+            Some(id) => {
+                let it = items.iter_mut().find(|x| x.id == id).ok_or_else(|| err("Item não encontrado."))?;
+                if !input.value.is_empty() {
+                    it.value = input.value;
+                }
+                it.name = name;
+                it.note = note;
+                it.secret = input.secret;
+                store(&items)?;
+                Ok(id)
             }
-            let id = items.iter().map(|x| x.id).max().unwrap_or(0) + 1;
-            items.push(Item { id, name, value: input.value, note, secret: input.secret });
-            store(&items)?;
-            Ok(id)
+            None => {
+                if input.value.is_empty() {
+                    return Err(err("Informe um valor."));
+                }
+                let id = next_id(&items);
+                items.push(Item { id, name, value: input.value, note, secret: input.secret });
+                store(&items)?;
+                Ok(id)
+            }
         }
-    }
+    })
+}
+
+fn next_id(items: &[Item]) -> u64 {
+    items.iter().map(|x| x.id).max().unwrap_or(0) + 1
 }
 
 pub fn delete(id: u64) -> AppResult<()> {
-    let mut items = load();
-    items.retain(|x| x.id != id);
-    store(&items)
+    with_lock(|| {
+        let mut items = load_locked();
+        items.retain(|x| x.id != id);
+        store(&items)
+    })
 }
 
 /// O valor de um item (para copiar).
@@ -143,8 +365,10 @@ pub fn value(id: u64) -> AppResult<String> {
     load().into_iter().find(|x| x.id == id).map(|x| x.value).ok_or_else(|| err("Item não encontrado."))
 }
 
+// ---------- Usado pelos agentes ----------
+
 /// Nome de variável de ambiente aceito: letra ou `_`, depois letras, dígitos ou `_`.
-fn is_env_name(name: &str) -> bool {
+pub fn is_env_name(name: &str) -> bool {
     let mut chars = name.chars();
     matches!(chars.next(), Some(c) if c.is_ascii_alphabetic() || c == '_')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
@@ -159,9 +383,56 @@ pub fn env_vars() -> Vec<(String, String)> {
         .collect()
 }
 
+/// Nomes e notas, sem valores (o que o agente pode ver).
+pub fn names() -> Vec<NameView> {
+    load().into_iter().map(|x| NameView { name: x.name, note: x.note, secret: x.secret }).collect()
+}
+
+/// Guarda um valor que o usuário passou no chat. O nome precisa ser de variável (vira
+/// variável de ambiente). Se o nome já existe com outro valor, só substitui com `replace`.
+pub fn save_from_agent(name: &str, value: &str, note: &str, secret: bool, replace: bool) -> AppResult<AgentSave> {
+    let name = name.trim();
+    check_name(name)?;
+    if !is_env_name(name) {
+        return Err(err("Use um nome de variável: letras, números e _, começando por letra (ex.: GITHUB_TOKEN)."));
+    }
+    if value.is_empty() {
+        return Err(err("O valor está vazio."));
+    }
+    if value.len() > MAX_VALUE || value.contains('\0') {
+        return Err(err("O valor é grande demais ou tem caracteres inválidos."));
+    }
+    let note: String = note.trim().chars().take(MAX_NOTE).collect();
+    with_lock(|| {
+        let mut items = load_locked();
+        if let Some(it) = items.iter_mut().find(|x| x.name == name) {
+            if it.value == value {
+                return Ok(AgentSave::Unchanged);
+            }
+            if !replace {
+                return Err(err(format!(
+                    "Já existe {name} no Cofre com outro valor. Pergunte ao usuário se é para substituir \
+(chame de novo com replace=true) ou salvar com outro nome."
+                )));
+            }
+            it.value = value.to_string();
+            if !note.is_empty() {
+                it.note = note;
+            }
+            it.secret = secret;
+            store(&items)?;
+            return Ok(AgentSave::Updated);
+        }
+        let id = next_id(&items);
+        items.push(Item { id, name: name.to_string(), value: value.to_string(), note, secret });
+        store(&items)?;
+        Ok(AgentSave::Created)
+    })
+}
+
 #[cfg(test)]
 mod tests {
-    use super::is_env_name;
+    use super::*;
 
     #[test]
     fn env_names() {
@@ -170,5 +441,30 @@ mod tests {
         assert!(!is_env_name("1ABC"));
         assert!(!is_env_name("senha do banco"));
         assert!(!is_env_name(""));
+    }
+
+    #[test]
+    fn hex_round_trip() {
+        let b = [0u8, 1, 127, 128, 255];
+        assert_eq!(from_hex(&to_hex(&b)).unwrap(), b);
+        assert!(from_hex("abc").is_none());
+        assert!(from_hex("zz").is_none());
+    }
+
+    #[test]
+    fn sealed_value_opens_again_and_is_not_plain() {
+        let s = seal("minha-senha-123").unwrap();
+        assert_eq!(open_value(&s).as_deref(), Some("minha-senha-123"));
+        if cfg!(windows) {
+            assert!(s.value.is_none());
+            let json = serde_json::to_string(&s).unwrap();
+            assert!(!json.contains("minha-senha-123"));
+        }
+    }
+
+    #[test]
+    fn old_plain_items_still_open() {
+        let s = Stored { value: Some("antigo".into()), ..Default::default() };
+        assert_eq!(open_value(&s).as_deref(), Some("antigo"));
     }
 }

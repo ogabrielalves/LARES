@@ -107,7 +107,7 @@ export function PermissionCard({ agentId, name, permission, project }: CardProps
       decision: allow
         ? { tone: 'allow', title: always ? 'Sempre permitido neste projeto.' : 'Permitido uma vez.', note: `${toolName(tool)}${what ? `: ${what}` : ''}` }
         : { tone: 'deny', title: 'Negado.', note: `${name} vai tentar outro caminho.` },
-      message: allow ? undefined : 'O usuário negou. Tente outro caminho ou pergunte como prefere seguir.',
+      reason: allow ? undefined : 'denied',
     });
   return (
     <div className={`${styles.card} ${styles.pending}`}>
@@ -178,7 +178,7 @@ export function PlanApprovalCard({ agentId, permission }: { agentId: string; per
           className={styles.btn}
           onClick={() =>
             void respond(agentId, permission.requestId, false, {
-              message: 'O usuário pediu ajustes no plano. Pergunte o que mudar.',
+              reason: 'planChanges',
               decision: { tone: 'deny', title: 'Ajustes pedidos.', note: 'O plano não foi executado.' },
             })
           }
@@ -369,7 +369,7 @@ export function DiffCard({ tool, input, project, pending, result, isError }: Dif
       decision: allow
         ? { tone: 'allow', title: always ? 'Edições sempre permitidas neste projeto.' : 'Mudanças aplicadas.', note: fileBaseName(path) }
         : { tone: 'deny', title: 'Mudanças rejeitadas.', note: 'Nada foi alterado.' },
-      message: allow ? undefined : 'O usuário rejeitou estas mudanças. Pergunte o que ajustar.',
+      reason: allow ? undefined : 'editsRejected',
     });
 
   return (

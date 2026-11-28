@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { Agent, AgentConfig, AgentEnvelope, Decision, Personality } from '@/types/agent';
+import { fileBaseName } from '@/utils/attachments';
 import { nextId, reduceAgent } from './agentReducer';
 import { initialVoiceId } from './settingsStore';
 
@@ -10,7 +11,7 @@ type AgentsState = {
   addAgent: (id: string, config: AgentConfig) => void;
   removeAgent: (id: string) => void;
   applyEvent: (e: AgentEnvelope) => void;
-  pushUser: (ids: string[], text: string) => void;
+  pushUser: (ids: string[], text: string, files?: string[]) => void;
   clearPermission: (id: string) => void;
   /** Guarda no chat como você respondeu a um pedido do agente. */
   addDecision: (id: string, d: Decision) => void;
@@ -68,7 +69,7 @@ export const useAgentsStore = create<AgentsState>((set) => ({
       return { agents: { ...s.agents, [agentId]: reduceAgent(agent, event) } };
     }),
 
-  pushUser: (ids, text) =>
+  pushUser: (ids, text, files = []) =>
     set((s) => {
       const agents = { ...s.agents };
       for (const id of ids) {
@@ -76,8 +77,8 @@ export const useAgentsStore = create<AgentsState>((set) => ({
         if (!a) continue;
         agents[id] = {
           ...a,
-          task: text,
-          items: [...a.items, { kind: 'user', id: nextId('u'), text, at: Date.now() }],
+          task: text || files.map(fileBaseName).join(', '),
+          items: [...a.items, { kind: 'user', id: nextId('u'), text, files, at: Date.now() }],
         };
       }
       return { agents };

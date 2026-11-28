@@ -69,7 +69,7 @@ pub fn find_cua_driver() -> Option<PathBuf> {
 /// Id do Claude, para o servidor de tela saber quando a tarefa dele terminou.
 pub const AGENT_FLAG: &str = "--agent";
 
-fn clean_id(agent_id: &str) -> String {
+pub fn clean_id(agent_id: &str) -> String {
     agent_id.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(64).collect()
 }
 
@@ -156,25 +156,17 @@ são as do screenshot. Teclado (type_text, press_key) vai para a janela em foco:
 action=focus antes de digitar. Depois de agir, tire outro screenshot para conferir o resultado. \
 Um cursor azul mostra ao usuário onde você está agindo.";
 
-/// Escreve o arquivo de configuração MCP (um por Claude) que aponta para este executável.
+/// Entrada do servidor "computer" no `--mcp-config` de um Claude (ver `infra::mcp_config`).
 /// No Windows sempre existe; nos outros sistemas só com o cua-driver instalado.
-pub fn mcp_config_path(agent_id: &str, name: &str) -> Option<PathBuf> {
+pub fn server_entry(exe: &std::path::Path, agent_id: &str, name: &str) -> Option<Value> {
     if !cfg!(windows) && find_cua_driver().is_none() {
         return None;
     }
-    let exe = std::env::current_exe().ok()?;
-    let cfg = json!({
-        "mcpServers": {
-            "computer": {
-                "type": "stdio",
-                "command": exe,
-                "args": [MCP_FLAG, LABEL_FLAG, clean_label(name), AGENT_FLAG, clean_id(agent_id)]
-            }
-        }
-    });
-    let path = std::env::temp_dir().join(format!("claudios-computer-mcp-{}.json", clean_id(agent_id)));
-    std::fs::write(&path, cfg.to_string()).ok()?;
-    Some(path)
+    Some(json!({
+        "type": "stdio",
+        "command": exe,
+        "args": [MCP_FLAG, LABEL_FLAG, clean_label(name), AGENT_FLAG, clean_id(agent_id)]
+    }))
 }
 
 // ---------- Geometria: coordenadas do print <-> pixels reais da tela ----------

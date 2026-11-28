@@ -5,25 +5,24 @@ import { useAgentsStore } from '@/stores/agentsStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { metaOf, useUsageStore } from '@/stores/usageStore';
 import { useUiStore } from '@/stores/uiStore';
-import type { AgentConfig, Decision, Personality, ToolInput } from '@/types/agent';
+import type { AgentConfig, Decision, DenyReason, Personality, ToolInput, VoiceMode } from '@/types/agent';
 import { isBusy } from '@/utils/labels';
-import { VOICE_RULES, VOICE_RULES_LIVE } from '@/utils/voiceStyle';
 
 /** Ações que juntam backend + store. Os componentes usam só isto. */
 export function useAgentActions() {
-  const sendTo = useCallback(async (ids: string[], text: string) => {
+  const sendTo = useCallback(async (ids: string[], text: string, files: string[] = []) => {
     const { agents, pushUser, applyEvent } = useAgentsStore.getState();
     const targets = ids.filter((id) => agents[id]?.alive);
     if (targets.length === 0) return;
-    pushUser(targets, text);
+    pushUser(targets, text, files);
     for (const id of targets) useUsageStore.getState().add(id, metaOf(agents[id]), { userMsgs: 1 });
     try {
-      // Cada Claude recebe as regras de voz só se a voz dele estiver ligada.
+      // Cada Claude recebe as regras de voz só se a voz dele estiver ligada (o backend escreve as regras).
+      const on: VoiceMode = useSettingsStore.getState().speechMode === 'live' ? 'live' : 'summary';
       const withVoice = targets.filter((id) => agents[id].voice.enabled);
       const plain = targets.filter((id) => !agents[id].voice.enabled);
-      if (plain.length) await api.sendMessage(plain, text);
-      const rules = useSettingsStore.getState().speechMode === 'live' ? VOICE_RULES_LIVE : VOICE_RULES;
-      if (withVoice.length) await api.sendMessage(withVoice, text + rules);
+      if (plain.length) await api.sendMessage(plain, { text, files, voice: 'off' });
+      if (withVoice.length) await api.sendMessage(withVoice, { text, files, voice: on });
     } catch (e) {
       for (const id of targets) {
         applyEvent({ agentId: id, event: { type: 'error', message: api.errorMessage(e) } });
@@ -72,7 +71,7 @@ export function useAgentActions() {
       id: string,
       requestId: string,
       allow: boolean,
-      opts?: { updatedInput?: ToolInput; message?: string; always?: boolean; decision?: Decision },
+      opts?: { updatedInput?: ToolInput; reason?: DenyReason; always?: boolean; decision?: Decision },
     ) => {
       const { clearPermission, addDecision } = useAgentsStore.getState();
       clearPermission(id);

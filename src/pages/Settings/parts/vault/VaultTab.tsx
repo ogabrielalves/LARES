@@ -32,7 +32,17 @@ export function VaultTab() {
 
   useEffect(() => {
     void reload();
-    return () => window.clearTimeout(timer.current);
+    // Os agentes também guardam itens (servidor "claudios"): recarrega ao voltar para a janela e a cada pouco.
+    const onFocus = () => void reload();
+    window.addEventListener('focus', onFocus);
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void reload();
+    }, 4000);
+    return () => {
+      window.clearTimeout(timer.current);
+      window.removeEventListener('focus', onFocus);
+      window.clearInterval(poll);
+    };
   }, []);
 
   // Fecha o menu "..." ao clicar fora dele.
@@ -212,7 +222,8 @@ export function VaultTab() {
 
       <p className={styles.hint}>
         Itens com nome no formato de variável (ex.: <code>DATABASE_URL</code>) viram variáveis de ambiente dos Claudes
-        criados depois de salvar.
+        criados depois de salvar. Quando você passa uma senha ou chave no chat, o Claude guarda aqui sozinho. Os valores
+        ficam cifrados na sua conta do Windows, só neste computador.
       </p>
 
       {form && (
