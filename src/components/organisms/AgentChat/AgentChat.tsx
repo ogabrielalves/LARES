@@ -31,6 +31,7 @@ import {
   ErrorCard,
   FilesCard,
   generatedFiles,
+  isDeliverable,
   HIDDEN_TOOLS,
   MessageActions,
   PermissionCard,
@@ -133,9 +134,9 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
         if (it.name === 'TodoWrite') {
           if (it.id === lastPlan) g.blocks.push({ t: 'plan', key: it.id, tool: it });
         } else if (!HIDDEN_TOOLS.has(it.name)) {
-          // Arquivo novo já gravado vai para "Arquivos gerados"; a edição que espera sua permissão
+          // Arquivo para entregar (PDF, TXT, imagem...) vai para "Arquivos gerados"; a edição que espera sua permissão
           // aparece no cartão pendente (com Aplicar/Rejeitar). O resto é uma linha na Atividade.
-          const savedFile = it.name === 'Write' && it.result !== undefined && !it.isError;
+          const savedFile = it.name === 'Write' && it.result !== undefined && !it.isError && isDeliverable(String(it.input.file_path ?? ''));
           const awaiting =
             !!agent.permission && it.result === undefined && agent.permission.toolName === it.name && agent.permission.input.file_path === it.input.file_path;
           if (savedFile || awaiting) break;

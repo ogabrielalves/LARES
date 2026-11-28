@@ -528,11 +528,29 @@ export function FilesCard({ files, project }: { files: GeneratedFile[]; project:
   );
 }
 
-/** Arquivos que o agente criou com sucesso num bloco de respostas (o último conteúdo de cada um). */
+/**
+ * Extensões de arquivo "para entregar" (documentos, planilhas, imagens, mídia, pacotes).
+ * Código e configuração do projeto (.ts, .rs, .json, .md, .html...) ficam de fora: são
+ * mudanças de trabalho e aparecem só na Atividade.
+ */
+const DELIVERABLE_EXT = new Set([
+  'pdf', 'txt', 'rtf', 'doc', 'docx', 'odt', 'xls', 'xlsx', 'ods', 'csv', 'ppt', 'pptx', 'odp', 'epub',
+  'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'svg',
+  'mp3', 'wav', 'ogg', 'm4a', 'flac', 'mp4', 'mov', 'webm', 'mkv', 'avi',
+  'zip', '7z', 'rar', 'tar', 'gz',
+]);
+
+/** Arquivo que vale mostrar como "gerado" (algo que você pediu para receber, não código mexido). */
+export function isDeliverable(path: string): boolean {
+  const ext = fileBaseName(path).split('.').pop()?.toLowerCase() ?? '';
+  return DELIVERABLE_EXT.has(ext);
+}
+
+/** Arquivos para entregar que o agente criou com sucesso num bloco de respostas (o último conteúdo de cada um). */
 export function generatedFiles(tools: ToolItem[]): GeneratedFile[] {
   const out = new Map<string, number>();
   for (const t of tools) {
-    if (t.name !== 'Write' || t.result === undefined || t.isError) continue;
+    if (t.name !== 'Write' || t.result === undefined || t.isError || !isDeliverable(str(t.input.file_path))) continue;
     const path = str(t.input.file_path);
     if (path) out.set(path, new Blob([str(t.input.content)]).size);
   }
