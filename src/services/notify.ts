@@ -1,4 +1,4 @@
-// Notificações do sistema (só quando a janela do Claudios não está em foco).
+// Notificações do sistema (só quando a janela do Lares não está em foco).
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification';
 import { useSettingsStore } from '@/stores/settingsStore';
 

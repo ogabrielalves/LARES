@@ -74,7 +74,7 @@ fn installer_command() -> Command {
     {
         // Baixa o script para um arquivo e roda com as opções (irm | iex não aceita opções).
         let script = format!(
-            "$ErrorActionPreference='Stop'; $p = Join-Path $env:TEMP 'claudios-cua-install.ps1'; \
+            "$ErrorActionPreference='Stop'; $p = Join-Path $env:TEMP 'lares-cua-install.ps1'; \
              Invoke-RestMethod '{WINDOWS_INSTALLER}' -OutFile $p; \
              & powershell -NoProfile -ExecutionPolicy Bypass -File $p -NoAutoStart -NoConnect; \
              $code = $LASTEXITCODE; Remove-Item $p -ErrorAction SilentlyContinue; exit $code"

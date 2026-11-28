@@ -74,7 +74,7 @@ mod tests {
 
     #[test]
     fn saves_overwrites_loads_and_deletes() {
-        let dir = std::env::temp_dir().join(format!("claudios-history-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("lares-history-{}", uuid::Uuid::new_v4()));
         assert!(load_in(&dir).is_empty());
         save_in(&dir, "a-1", &json!({ "n": 1 })).unwrap();
         save_in(&dir, "a-1", &json!({ "n": 2 })).unwrap();

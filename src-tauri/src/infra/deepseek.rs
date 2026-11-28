@@ -1,7 +1,7 @@
 //! DeepSeek: os agentes rodam no próprio Claude Code, apontado para a API da DeepSeek compatível
 //! com a da Anthropic (https://api.deepseek.com/anthropic). Assim terminal, arquivos, permissões,
 //! compactar e controle de tela funcionam igual ao Claude.
-//! A chave fica em `%LOCALAPPDATA%\Claudios\config.json` e só vai para o processo do agente por
+//! A chave fica em `%LOCALAPPDATA%\Lares\config.json` e só vai para o processo do agente por
 //! variável de ambiente (nunca pela linha de comando).
 
 use std::process::Stdio;
@@ -18,7 +18,7 @@ pub const ANTHROPIC_URL: &str = "https://api.deepseek.com/anthropic";
 const MODELS_URL: &str = "https://api.deepseek.com/models";
 const BALANCE_URL: &str = "https://api.deepseek.com/user/balance";
 
-/// Modelos oferecidos no Claudios: (id na API, nome curto).
+/// Modelos oferecidos no Lares: (id na API, nome curto).
 pub const MODELS: &[(&str, &str)] = &[("deepseek-flash", "V4 Flash"), ("deepseek-v4-pro", "V4 Pro")];
 /// Modelo usado quando nenhum foi escolhido e para as tarefas rápidas internas do Claude Code.
 pub const DEFAULT_MODEL: &str = "deepseek-flash";

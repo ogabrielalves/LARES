@@ -2,7 +2,7 @@
 //! - uma borda azul em volta da janela em que o Claude está mexendo, e uma vinheta azul por cima
 //!   dela (forte nas beiradas, transparente no meio); as duas acompanham a janela se ela mudar de lugar e somem
 //!   quando a janela fecha ou minimiza;
-//! - um cursor azul com o nome "Claudios" (só nas ferramentas próprias; com o cua-driver,
+//! - um cursor azul com o nome "Lares" (só nas ferramentas próprias; com o cua-driver,
 //!   o cursor é o dele).
 //! As janelas deixam o clique passar, nunca pegam o foco e ficam fora dos prints.
 //! Tudo some sozinho depois de um tempo sem ação.
@@ -19,7 +19,7 @@ use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-/// Azul do Claudios (RGB 37, 99, 235). COLORREF é 0x00BBGGRR.
+/// Azul do Lares (RGB 37, 99, 235). COLORREF é 0x00BBGGRR.
 const BLUE: COLORREF = COLORREF(0x00EB_6325);
 /// Cor "transparente" da janela do cursor.
 const KEY: COLORREF = COLORREF(0x00FF_00FF);
@@ -238,7 +238,7 @@ unsafe fn ui_thread(ready: std::sync::mpsc::Sender<()>) {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             lpfnWndProc: Some(pointer_proc),
             hInstance: inst,
-            lpszClassName: w!("ClaudiosPointer"),
+            lpszClassName: w!("LaresPointer"),
             ..Default::default()
         };
         let edge_class = WNDCLASSEXW {
@@ -246,7 +246,7 @@ unsafe fn ui_thread(ready: std::sync::mpsc::Sender<()>) {
             lpfnWndProc: Some(edge_proc),
             hInstance: inst,
             hbrBackground: CreateSolidBrush(BLUE),
-            lpszClassName: w!("ClaudiosEdge"),
+            lpszClassName: w!("LaresEdge"),
             ..Default::default()
         };
         RegisterClassExW(&pointer_class);
@@ -254,22 +254,22 @@ unsafe fn ui_thread(ready: std::sync::mpsc::Sender<()>) {
 
         let ex = WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
         let make = |class: PCWSTR, w: i32, h: i32| {
-            CreateWindowExW(ex, class, w!("Claudios"), WS_POPUP, 0, 0, w, h, None, None, Some(inst), None).ok()
+            CreateWindowExW(ex, class, w!("Lares"), WS_POPUP, 0, 0, w, h, None, None, Some(inst), None).ok()
         };
 
-        if let Some(p) = make(w!("ClaudiosPointer"), PW, PH) {
+        if let Some(p) = make(w!("LaresPointer"), PW, PH) {
             let _ = SetLayeredWindowAttributes(p, KEY, 0, LWA_COLORKEY);
             let _ = SetWindowDisplayAffinity(p, WDA_EXCLUDEFROMCAPTURE);
             POINTER.store(p.0 as isize, Ordering::SeqCst);
         }
         for slot in &EDGES {
-            if let Some(e) = make(w!("ClaudiosEdge"), 1, 1) {
+            if let Some(e) = make(w!("LaresEdge"), 1, 1) {
                 let _ = SetLayeredWindowAttributes(e, COLORREF(0), 235, LWA_ALPHA);
                 let _ = SetWindowDisplayAffinity(e, WDA_EXCLUDEFROMCAPTURE);
                 slot.store(e.0 as isize, Ordering::SeqCst);
             }
         }
-        if let Some(f) = make(w!("ClaudiosEdge"), 1, 1) {
+        if let Some(f) = make(w!("LaresEdge"), 1, 1) {
             // a vinheta usa transparência por pixel (UpdateLayeredWindow), sem SetLayeredWindowAttributes
             let _ = SetWindowDisplayAffinity(f, WDA_EXCLUDEFROMCAPTURE);
             FILL.store(f.0 as isize, Ordering::SeqCst);
@@ -373,7 +373,7 @@ unsafe fn paint(h: HWND) {
         // ponto no meio
         SelectObject(dc, blue.into());
         let _ = Ellipse(dc, TIP - 4, TIP - 4, TIP + 5, TIP + 5);
-        // etiqueta "Claudios"
+        // etiqueta "Lares"
         let label = RECT { left: TIP + 12, top: TIP + 6, right: PW - 2, bottom: PH - 2 };
         let _ = RoundRect(dc, label.left, label.top, label.right, label.bottom, 14, 14);
         let font = CreateFontW(
@@ -384,7 +384,7 @@ unsafe fn paint(h: HWND) {
         let old_font = SelectObject(dc, font.into());
         SetBkMode(dc, TRANSPARENT);
         SetTextColor(dc, WHITE);
-        let mut text: Vec<u16> = "Claudios".encode_utf16().collect();
+        let mut text: Vec<u16> = "Lares".encode_utf16().collect();
         let mut r = label;
         DrawTextW(dc, &mut text, &mut r, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 

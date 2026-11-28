@@ -1,11 +1,11 @@
 [package]
-name = "claudios"
+name = "lares"
 version = "0.1.0"
 description = "Orquestrador de vários Claudes"
 edition = "2021"
 
 [lib]
-name = "claudios_lib"
+name = "lares_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

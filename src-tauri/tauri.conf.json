@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Claudios",
+  "productName": "Lares",
   "version": "0.1.0",
-  "identifier": "com.claudios.app",
+  "identifier": "com.lares.app",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Claudios",
+        "title": "Lares",
         "width": 1280,
         "height": 860,
         "minWidth": 860,
@@ -26,7 +26,7 @@
       },
       {
         "label": "island",
-        "title": "Claudios - ilha",
+        "title": "Lares - ilha",
         "width": 340,
         "height": 52,
         "x": -32000,
@@ -43,7 +43,7 @@
       },
       {
         "label": "dock",
-        "title": "Claudios - dock",
+        "title": "Lares - dock",
         "width": 76,
         "height": 200,
         "x": -32000,

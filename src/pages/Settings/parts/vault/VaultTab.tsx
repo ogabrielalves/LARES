@@ -32,7 +32,7 @@ export function VaultTab() {
 
   useEffect(() => {
     void reload();
-    // Os agentes também guardam itens (servidor "claudios"): recarrega ao voltar para a janela e a cada pouco.
+    // Os agentes também guardam itens (servidor "lares"): recarrega ao voltar para a janela e a cada pouco.
     const onFocus = () => void reload();
     window.addEventListener('focus', onFocus);
     const poll = window.setInterval(() => {

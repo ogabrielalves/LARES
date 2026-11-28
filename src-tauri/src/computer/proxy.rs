@@ -1,5 +1,5 @@
 //! Ponte entre o Claude e o cua-driver (https://github.com/trycua/cua, licença MIT).
-//! O Claudios repassa as mensagens MCP nos dois sentidos e, no caminho:
+//! O Lares repassa as mensagens MCP nos dois sentidos e, no caminho:
 //! - põe o nome do Claude como sessão do cua-driver (aparece embaixo do cursor dele);
 //! - descobre em qual janela o Claude está mexendo e desenha a borda azul em volta dela;
 //! - esconde ferramentas que não devem ser usadas daqui (ex.: extensões com outra licença).
@@ -12,20 +12,20 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Value};
 
-/// Ferramentas do cua-driver que o Claudios não oferece ao Claude.
+/// Ferramentas do cua-driver que o Lares não oferece ao Claude.
 pub const HIDDEN_TOOLS: &[&str] = &[
-    // instala extensões opcionais; a de percepção é AGPL e não pode ir junto do Claudios
+    // instala extensões opcionais; a de percepção é AGPL e não pode ir junto do Lares
     "install_extension",
     "install_ffmpeg",
     // obsoletas
     "replay_trajectory",
     "get_accessibility_tree",
-    // a sessão é do Claudios (o nome do Claude); o Claude não precisa encerrá-la
+    // a sessão é do Lares (o nome do Claude); o Claude não precisa encerrá-la
     "end_session",
 ];
 
-/// Prefixo dos pedidos que o próprio Claudios manda ao cua-driver (as respostas não vão ao Claude).
-const OWN_PREFIX: &str = "claudios-";
+/// Prefixo dos pedidos que o próprio Lares manda ao cua-driver (as respostas não vão ao Claude).
+const OWN_PREFIX: &str = "lares-";
 static OWN_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 fn own_call(tool: &str, args: Value) -> Value {
@@ -214,7 +214,7 @@ pub fn run(driver: &Path, label: &str, agent: Option<String>) -> bool {
                 };
                 let id = key(&msg["id"]);
                 if is_own(&msg["id"]) {
-                    continue; // resposta a um pedido do próprio Claudios
+                    continue; // resposta a um pedido do próprio Lares
                 }
                 let mut changed = false;
                 {
@@ -290,7 +290,7 @@ pub fn run(driver: &Path, label: &str, agent: Option<String>) -> bool {
             "tools/call" => {
                 let name = msg["params"]["name"].as_str().unwrap_or("").to_string();
                 let refusal = if HIDDEN_TOOLS.contains(&name.as_str()) {
-                    Some("Ferramenta indisponível no Claudios.")
+                    Some("Ferramenta indisponível no Lares.")
                 } else if !super::screen_allowed(agent_id.as_deref()) {
                     Some(super::SCREEN_OFF_MESSAGE)
                 } else {

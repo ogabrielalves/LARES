@@ -155,7 +155,7 @@ fn spawn_child(id: &str, cfg: &AgentConfig, resume: Option<&str>) -> AppResult<C
             cmd.env(k, v);
         }
     }
-    // Servidores do próprio Claudios: "claudios" (Cofre: listar nomes e guardar segredos) e
+    // Servidores do próprio Lares: "lares" (Cofre: listar nomes e guardar segredos) e
     // "computer" (tela, com o cua-driver quando instalado; o nome do Claude aparece no cursor).
     // Liberados sem perguntar: o Cofre e olhar a tela. Clicar e digitar seguem o modo de permissão.
     if let Some(mcp) = crate::infra::mcp_config::write(id, &cfg.name) {
@@ -471,7 +471,7 @@ mod tests {
 
     #[test]
     fn finds_saved_session_in_any_project_folder() {
-        let root = std::env::temp_dir().join(format!("claudios-sessions-{}", uuid::Uuid::new_v4()));
+        let root = std::env::temp_dir().join(format!("lares-sessions-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(root.join("C--projeto")).unwrap();
         std::fs::write(root.join("C--projeto").join("abc.jsonl"), "").unwrap();
         assert!(session_in(&root, "abc"));

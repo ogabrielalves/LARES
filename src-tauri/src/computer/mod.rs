@@ -1,7 +1,7 @@
-//! Controle da tela: um servidor MCP (stdio) que o próprio executável do Claudios roda
+//! Controle da tela: um servidor MCP (stdio) que o próprio executável do Lares roda
 //! quando é chamado com `--computer-mcp`. Cada Claude recebe esse servidor pelo `--mcp-config`.
 //!
-//! - Com o cua-driver instalado (https://github.com/trycua/cua, MIT), o Claudios vira uma
+//! - Com o cua-driver instalado (https://github.com/trycua/cua, MIT), o Lares vira uma
 //!   ponte para ele (`proxy`): funciona no Windows e no Linux, mexe nas janelas sem roubar
 //!   o mouse e mostra o cursor animado do cua-driver com o nome do Claude.
 //! - Sem ele, no Windows, usa as ferramentas próprias deste módulo (print, clique, teclado).
@@ -27,7 +27,7 @@ pub const LABEL_FLAG: &str = "--label";
 
 /// Ferramentas que só olham a tela: liberadas sem perguntar e permitidas no modo Só leitura.
 pub const READ_ONLY_TOOLS: &[&str] = &[
-    // próprias do Claudios
+    // próprias do Lares
     "mcp__computer__screenshot",
     "mcp__computer__list_windows",
     // do cua-driver
@@ -43,9 +43,9 @@ pub const READ_ONLY_TOOLS: &[&str] = &[
 ];
 
 /// Procura o cua-driver instalado pelo instalador oficial ou no PATH.
-/// `CLAUDIOS_CUA_DRIVER` aponta outro executável; `CLAUDIOS_CUA_DRIVER=off` desliga.
+/// `LARES_CUA_DRIVER` aponta outro executável; `LARES_CUA_DRIVER=off` desliga.
 pub fn find_cua_driver() -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("CLAUDIOS_CUA_DRIVER") {
+    if let Some(p) = std::env::var_os("LARES_CUA_DRIVER") {
         if p == "off" {
             return None;
         }
@@ -73,9 +73,9 @@ pub fn clean_id(agent_id: &str) -> String {
     agent_id.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(64).collect()
 }
 
-/// Arquivo que o Claudios atualiza quando um Claude termina uma resposta.
+/// Arquivo que o Lares atualiza quando um Claude termina uma resposta.
 pub fn idle_signal_path(agent_id: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("claudios-idle-{}", clean_id(agent_id)))
+    std::env::temp_dir().join(format!("lares-idle-{}", clean_id(agent_id)))
 }
 
 /// Avisa o servidor de tela daquele Claude que a tarefa acabou (some cursor, borda e véu).
@@ -107,7 +107,7 @@ pub fn watch_idle(agent_id: Option<String>, on_idle: impl Fn() + Send + 'static)
 
 /// Arquivo com a chave "Liberar controle da máquina" de um Claude ("1" liga, outra coisa desliga).
 fn screen_flag_path(agent_id: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("claudios-screen-{}", clean_id(agent_id)))
+    std::env::temp_dir().join(format!("lares-screen-{}", clean_id(agent_id)))
 }
 
 /// Liga ou desliga o controle da máquina de um Claude (vale na hora, sem reiniciar).
@@ -115,7 +115,7 @@ pub fn set_screen_allowed(agent_id: &str, allowed: bool) {
     let _ = std::fs::write(screen_flag_path(agent_id), if allowed { "1" } else { "0" });
 }
 
-/// O Claude pode usar mouse, teclado e tela? Sem id (uso fora do Claudios) sempre pode.
+/// O Claude pode usar mouse, teclado e tela? Sem id (uso fora do Lares) sempre pode.
 pub fn screen_allowed(agent: Option<&str>) -> bool {
     match agent {
         None => true,
@@ -129,7 +129,7 @@ Não use mouse, teclado nem prints da tela. Faça a tarefa por outros meios (com
 abrir programas pelo nome, arquivos, APIs). Se só der para fazer pela tela, explique e peça ao \
 usuário para ligar \"Liberar controle da máquina\" na conversa.";
 
-/// Some com tudo que o Claudios desenha na tela (cursor, borda e véu).
+/// Some com tudo que o Lares desenha na tela (cursor, borda e véu).
 pub fn clear_overlay() {
     #[cfg(windows)]
     overlay::clear_all();
@@ -143,7 +143,7 @@ pub fn clean_label(name: &str) -> String {
         .take(40)
         .collect();
     let s = s.trim().to_string();
-    if s.is_empty() { "Claudios".into() } else { s }
+    if s.is_empty() { "Lares".into() } else { s }
 }
 
 /// Maior lado do print enviado ao Claude (ele enxerga melhor imagens até esse tamanho).
@@ -491,7 +491,7 @@ fn handle_message_for(msg: &Value, agent: Option<&str>) -> Option<Value> {
         "initialize" => Ok(json!({
             "protocolVersion": msg["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"),
             "capabilities": { "tools": {} },
-            "serverInfo": { "name": "claudios-computer", "version": env!("CARGO_PKG_VERSION") },
+            "serverInfo": { "name": "lares-computer", "version": env!("CARGO_PKG_VERSION") },
             "instructions": INSTRUCTIONS
         })),
         "ping" => Ok(json!({})),
@@ -525,7 +525,7 @@ pub fn run_mcp_server() {
     win::init_dpi();
     let args: Vec<String> = std::env::args().collect();
     let value_of = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned();
-    let label = value_of(LABEL_FLAG).map(|s| clean_label(&s)).unwrap_or_else(|| "Claudios".into());
+    let label = value_of(LABEL_FLAG).map(|s| clean_label(&s)).unwrap_or_else(|| "Lares".into());
     let agent = value_of(AGENT_FLAG).map(|s| clean_id(&s)).filter(|s| !s.is_empty());
     if let Some(driver) = find_cua_driver() {
         if proxy::run(&driver, &label, agent.clone()) {
@@ -610,7 +610,7 @@ mod tests {
     fn labels_are_safe() {
         assert_eq!(clean_label("Lucas"), "Lucas");
         assert_eq!(clean_label("  Júlia \"; rm -rf"), "Júlia  rm -rf");
-        assert_eq!(clean_label("\"\"\""), "Claudios");
+        assert_eq!(clean_label("\"\"\""), "Lares");
         assert_eq!(clean_label(&"a".repeat(100)).len(), 40);
     }
 

@@ -16,6 +16,8 @@ pub fn run() {
     // Garante que nenhum `claude` fique órfão se o app fechar de qualquer jeito.
     infra::job_object::init();
     tracing_subscriber::fmt().with_max_level(tracing::Level::INFO).try_init().ok();
+    // Antes das janelas: o WebView trava a pasta dele assim que abre.
+    config::migrate_legacy_data();
 
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())

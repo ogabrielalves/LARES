@@ -2,11 +2,11 @@ import { create } from 'zustand';
 import { DEFAULT_VOICE_ID, VOICES } from '@/utils/voices';
 
 /** Chave antiga da "voz padrão" (não existe mais); só serve de ponto de partida para Claudes novos. */
-const LEGACY_VOICE_KEY = 'claudios-voice';
-const MODE_KEY = 'claudios-speech-mode';
-const NOTIFY_KEY = 'claudios-notifications';
-const ISLAND_KEY = 'claudios-island';
-const DOCK_KEY = 'claudios-dock';
+const LEGACY_VOICE_KEY = 'lares-voice';
+const MODE_KEY = 'lares-speech-mode';
+const NOTIFY_KEY = 'lares-notifications';
+const ISLAND_KEY = 'lares-island';
+const DOCK_KEY = 'lares-dock';
 
 /** "summary": fala um resumo no fim. "live": fala frase por frase enquanto o Claude escreve. */
 export type SpeechMode = 'summary' | 'live';

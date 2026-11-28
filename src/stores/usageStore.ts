@@ -26,7 +26,7 @@ type UsageState = Ledger & {
   add: (agentId: string, meta: AgentMeta, patch: Partial<DayUsage>) => void;
 };
 
-const KEY = 'claudios-usage-v1';
+const KEY = 'lares-usage-v1';
 /** Guarda ~13 meses. */
 const MAX_DAYS = 400;
 

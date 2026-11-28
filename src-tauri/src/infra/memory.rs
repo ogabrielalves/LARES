@@ -6,7 +6,7 @@
 //! atual já conhece). Quando o próprio agente guarda uma memória, ele já sabe dela: se a conversa
 //! estava em dia, continua em dia, sem reenviar nada.
 //!
-//! Quem grava: o app (a tela) e o servidor MCP `claudios` (o agente), cada um lendo e trocando o
+//! Quem grava: o app (a tela) e o servidor MCP `lares` (o agente), cada um lendo e trocando o
 //! arquivo inteiro de uma vez.
 
 use std::io;
@@ -295,7 +295,7 @@ mod tests {
     use super::*;
 
     fn tmp() -> PathBuf {
-        std::env::temp_dir().join(format!("claudios-memory-{}", uuid::Uuid::new_v4()))
+        std::env::temp_dir().join(format!("lares-memory-{}", uuid::Uuid::new_v4()))
     }
 
     #[test]

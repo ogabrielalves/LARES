@@ -1,5 +1,5 @@
-//! Servidor MCP `claudios` (stdio): o que o agente pode fazer no Cofre.
-//! O próprio executável do Claudios roda como este servidor quando é chamado com `--vault-mcp`;
+//! Servidor MCP `lares` (stdio): o que o agente pode fazer no Cofre.
+//! O próprio executável do Lares roda como este servidor quando é chamado com `--vault-mcp`;
 //! cada Claude o recebe pelo `--mcp-config` (ver `infra::mcp_config`).
 //!
 //! - `vault_list`: nomes e notas dos itens, **nunca os valores**.
@@ -18,16 +18,16 @@ use crate::infra::vault::{self, AgentSave};
 
 /// Argumento que faz o executável rodar como servidor do Cofre.
 pub const FLAG: &str = "--vault-mcp";
-/// Nome do servidor no `--mcp-config`: as ferramentas viram `mcp__claudios__*`.
-pub const SERVER: &str = "claudios";
-pub const TOOL_LIST: &str = "mcp__claudios__vault_list";
-pub const TOOL_SAVE: &str = "mcp__claudios__vault_save";
-pub const TOOL_MEMORY: &str = "mcp__claudios__memory_save";
+/// Nome do servidor no `--mcp-config`: as ferramentas viram `mcp__lares__*`.
+pub const SERVER: &str = "lares";
+pub const TOOL_LIST: &str = "mcp__lares__vault_list";
+pub const TOOL_SAVE: &str = "mcp__lares__vault_save";
+pub const TOOL_MEMORY: &str = "mcp__lares__memory_save";
 /// Liberadas sem perguntar (o usuário já mandou o segredo; listar não mostra valores;
 /// a memória o usuário liga, desliga e edita nas Configurações do agente).
 pub const TOOLS: &[&str] = &[TOOL_LIST, TOOL_SAVE, TOOL_MEMORY];
 
-const INSTRUCTIONS: &str = "Cofre do Claudios: senhas, chaves e variáveis guardadas só neste computador, cifradas na conta do usuário. \
+const INSTRUCTIONS: &str = "Cofre do Lares: senhas, chaves e variáveis guardadas só neste computador, cifradas na conta do usuário. \
 Use vault_list para ver o que já existe (só nomes) e vault_save para guardar um segredo que o usuário passou no chat. \
 Os valores chegam aos agentes como variáveis de ambiente com o mesmo nome. memory_save guarda o que vale lembrar em conversas futuras com este agente.";
 
@@ -158,7 +158,7 @@ fn handle(msg: &Value, label: &str, agent: &str) -> Option<Value> {
         "initialize" => Ok(json!({
             "protocolVersion": msg["params"]["protocolVersion"].as_str().unwrap_or("2025-06-18"),
             "capabilities": { "tools": {} },
-            "serverInfo": { "name": "claudios-vault", "version": env!("CARGO_PKG_VERSION") },
+            "serverInfo": { "name": "lares-vault", "version": env!("CARGO_PKG_VERSION") },
             "instructions": INSTRUCTIONS
         })),
         "ping" => Ok(json!({})),
@@ -231,7 +231,7 @@ mod tests {
         let names: Vec<&str> = list["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
         assert_eq!(names, ["vault_list", "vault_save", "memory_save"]);
         for t in TOOLS {
-            assert!(names.contains(&t.trim_start_matches("mcp__claudios__")));
+            assert!(names.contains(&t.trim_start_matches("mcp__lares__")));
         }
         // nome que não é de variável falha antes de tocar no arquivo
         let call = json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"vault_save","arguments":{"name":"senha do banco","value":"x","note":""}}});

@@ -8,7 +8,7 @@ export type AgentSettingsTab = 'geral' | 'modelo' | 'voz' | 'instr' | 'skills' |
 export type View = { name: 'agents' } | { name: 'usage' } | { name: 'conversation'; id: string };
 export type Modal = null | { name: 'new' } | { name: 'delete'; id: string } | { name: 'instructions'; id: string } | { name: 'voice'; id: string } | { name: 'settings'; tab?: SettingsTab } | { name: 'claudeSettings'; id: string; tab?: AgentSettingsTab };
 
-const THEME_KEY = 'claudios-theme';
+const THEME_KEY = 'lares-theme';
 
 function initialTheme(): Theme {
   try {

@@ -189,6 +189,6 @@ mod tests {
 
     #[test]
     fn system_prompt_is_embedded() {
-        assert!(SYSTEM.contains("CLAUDIOS") && SYSTEM.contains("Controle da máquina LIBERADO pelo usuário."));
+        assert!(SYSTEM.contains("LARES") && SYSTEM.contains("Controle da máquina LIBERADO pelo usuário."));
     }
 }

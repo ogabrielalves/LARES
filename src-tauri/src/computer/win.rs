@@ -114,7 +114,7 @@ fn process_name(pid: u32) -> String {
     }
 }
 
-/// Janelas que o usuário vê (sem janelas ocultas, de ferramenta ou do próprio Claudios).
+/// Janelas que o usuário vê (sem janelas ocultas, de ferramenta ou do próprio Lares).
 pub fn list_windows() -> Vec<WindowInfo> {
     let mut all: Vec<HWND> = Vec::new();
     unsafe {

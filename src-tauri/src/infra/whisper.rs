@@ -1,5 +1,5 @@
 //! Transcrição de voz 100% local com o `whisper.cpp`.
-//! Os programas e os modelos ficam em `%LOCALAPPDATA%\Claudios\whisper`.
+//! Os programas e os modelos ficam em `%LOCALAPPDATA%\Lares\whisper`.
 //!
 //! - Motor (`Engine`): CPU (binário oficial), Vulkan (compilado aqui, para placas AMD, NVIDIA e
 //!   Intel) ou CUDA (binário oficial, só NVIDIA no Windows).
@@ -345,7 +345,7 @@ pub async fn transcribe(wav: Vec<u8>) -> AppResult<String> {
     let Some((engine, model)) = active() else {
         return Err(AppError::Voice("O modelo de voz ainda não foi baixado.".into()));
     };
-    let file = std::env::temp_dir().join(format!("claudios-voz-{}.wav", uuid::Uuid::new_v4()));
+    let file = std::env::temp_dir().join(format!("lares-voz-{}.wav", uuid::Uuid::new_v4()));
     std::fs::write(&file, &wav).map_err(|e| AppError::Voice(e.to_string()))?;
     let mut run = run_cli(engine, model, &file).await;
     // Se o motor com GPU falhar (ex.: driver trocado), tenta na CPU para não perder a fala.

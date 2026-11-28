@@ -1,5 +1,5 @@
 //! Resposta por voz com a API do Fish Audio (texto -> MP3).
-//! A chave fica em `%LOCALAPPDATA%\Claudios\config.json`; nunca vai para o código nem para a linha de comando.
+//! A chave fica em `%LOCALAPPDATA%\Lares\config.json`; nunca vai para o código nem para a linha de comando.
 
 use std::io::Write;
 use std::path::PathBuf;
@@ -92,7 +92,7 @@ pub async fn synthesize(text: &str, voice_id: &str, key_override: Option<&str>) 
 
     // O corpo vai num arquivo temporário e a chave por stdin (config do curl): nada sensível na linha de comando.
     let body = json!({ "text": text, "reference_id": voice_id, "format": "mp3", "latency": "normal" });
-    let body_file = std::env::temp_dir().join(format!("claudios-tts-{}.json", uuid::Uuid::new_v4()));
+    let body_file = std::env::temp_dir().join(format!("lares-tts-{}.json", uuid::Uuid::new_v4()));
     std::fs::File::create(&body_file)
         .and_then(|mut f| f.write_all(body.to_string().as_bytes()))
         .map_err(|e| AppError::Voice(e.to_string()))?;

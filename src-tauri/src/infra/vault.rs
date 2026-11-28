@@ -1,7 +1,7 @@
 //! Cofre: senhas, chaves e variáveis guardadas só neste computador.
 //!
-//! **Onde fica:** `vault.json` na pasta de dados (`%LOCALAPPDATA%\Claudios\vault.json` no Windows,
-//! `~/.local/share/Claudios/vault.json` no Linux).
+//! **Onde fica:** `vault.json` na pasta de dados (`%LOCALAPPDATA%\Lares\vault.json` no Windows,
+//! `~/.local/share/Lares/vault.json` no Linux).
 //!
 //! **Como fica gravado:** no Windows o valor de cada item é cifrado com o DPAPI na conta do
 //! usuário (`protected`, em hex): só esse usuário, neste computador, consegue abrir. Copiar o
@@ -14,7 +14,7 @@
 //!   sai por `value()`, para copiar.
 //! - Os agentes: itens cujo nome é um nome de variável válido (ex.: `DATABASE_URL`) viram
 //!   variáveis de ambiente dos Claudes iniciados depois (`env_vars`). Pelo servidor MCP
-//!   `claudios` (`crate::vault_mcp`) eles listam os nomes (`names`) e guardam o que o usuário
+//!   `lares` (`crate::vault_mcp`) eles listam os nomes (`names`) e guardam o que o usuário
 //!   passa no chat (`save_from_agent`); nunca leem valores por ele.
 //!
 //! O app e o servidor MCP de cada agente são processos diferentes: toda gravação passa por
@@ -113,8 +113,10 @@ mod dpapi {
         CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
     };
 
-    /// Mistura própria do Claudios: outro programa da mesma conta não abre o valor sem ela.
-    const ENTROPY: &[u8] = b"Claudios/Cofre/v1";
+    /// Mistura própria do Lares: outro programa da mesma conta não abre o valor sem ela.
+    const ENTROPY: &[u8] = b"Lares/Cofre/v1";
+    /// A mistura de quando o app se chamava Claudios: só para abrir e recifrar itens antigos.
+    pub const LEGACY_ENTROPY: &[u8] = b"Claudios/Cofre/v1";
 
     fn blob(data: &[u8]) -> CRYPT_INTEGER_BLOB {
         CRYPT_INTEGER_BLOB { cbData: data.len() as u32, pbData: data.as_ptr() as *mut u8 }
@@ -128,7 +130,11 @@ mod dpapi {
     }
 
     pub fn protect(data: &[u8]) -> Result<Vec<u8>, String> {
-        let (input, entropy) = (blob(data), blob(ENTROPY));
+        protect_with(data, ENTROPY)
+    }
+
+    pub fn protect_with(data: &[u8], mix: &[u8]) -> Result<Vec<u8>, String> {
+        let (input, entropy) = (blob(data), blob(mix));
         let mut out = CRYPT_INTEGER_BLOB::default();
         unsafe {
             CryptProtectData(&input, PCWSTR::null(), Some(&entropy), None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut out)
@@ -137,8 +143,16 @@ mod dpapi {
         }
     }
 
-    pub fn unprotect(data: &[u8]) -> Result<Vec<u8>, String> {
-        let (input, entropy) = (blob(data), blob(ENTROPY));
+    /// Abre o valor e diz se ele ainda está com a mistura antiga.
+    pub fn unprotect(data: &[u8]) -> Result<(Vec<u8>, bool), String> {
+        match unprotect_with(data, ENTROPY) {
+            Ok(v) => Ok((v, false)),
+            Err(e) => unprotect_with(data, LEGACY_ENTROPY).map(|v| (v, true)).map_err(|_| e),
+        }
+    }
+
+    fn unprotect_with(data: &[u8], mix: &[u8]) -> Result<Vec<u8>, String> {
+        let (input, entropy) = (blob(data), blob(mix));
         let mut out = CRYPT_INTEGER_BLOB::default();
         unsafe {
             CryptUnprotectData(&input, None, Some(&entropy), None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut out)
@@ -170,13 +184,14 @@ fn seal(value: &str) -> AppResult<Stored> {
     Ok(Stored { value: Some(value.to_string()), ..Default::default() })
 }
 
-/// Abre o valor gravado. `None` se não deu para decifrar (ex.: arquivo vindo de outra conta).
-fn open_value(s: &Stored) -> Option<String> {
+/// Abre o valor gravado e diz se ele precisa ser cifrado de novo. `None` se não deu para
+/// decifrar (ex.: arquivo vindo de outra conta).
+fn open_value(s: &Stored) -> Option<(String, bool)> {
     if let Some(hex) = &s.protected {
         #[cfg(windows)]
         {
-            let raw = dpapi::unprotect(&from_hex(hex)?).ok()?;
-            return String::from_utf8(raw).ok();
+            let (raw, legacy) = dpapi::unprotect(&from_hex(hex)?).ok()?;
+            return String::from_utf8(raw).ok().map(|v| (v, legacy));
         }
         #[cfg(not(windows))]
         {
@@ -184,26 +199,30 @@ fn open_value(s: &Stored) -> Option<String> {
             return None;
         }
     }
-    s.value.clone()
+    // em texto: no Windows ainda falta cifrar
+    s.value.clone().map(|v| (v, cfg!(windows)))
 }
 
 // ---------- Arquivo ----------
 
-/// Lê o arquivo. Devolve os itens abertos e se todos abriram e algum ainda está em texto
-/// (precisa ser cifrado). Itens que não abrem (outra conta/PC) ficam de fora, sem apagar nada.
+/// Lê o arquivo. Devolve os itens abertos e se todos abriram e algum precisa ser cifrado de
+/// novo (ainda em texto ou com a mistura antiga). Itens que não abrem (outra conta/PC) ficam de
+/// fora, sem apagar nada.
 fn read_file() -> (Vec<Item>, bool) {
     let stored: Vec<Stored> = std::fs::read_to_string(path())
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_default();
-    let plain = cfg!(windows) && stored.iter().any(|s| s.protected.is_none() && s.value.is_some());
+    let mut outdated = false;
     let items: Vec<Item> = stored
         .iter()
         .filter_map(|s| {
-            Some(Item { id: s.id, name: s.name.clone(), value: open_value(s)?, note: s.note.clone(), secret: s.secret })
+            let (value, old) = open_value(s)?;
+            outdated |= old;
+            Some(Item { id: s.id, name: s.name.clone(), value, note: s.note.clone(), secret: s.secret })
         })
         .collect();
-    let upgrade = plain && items.len() == stored.len();
+    let upgrade = outdated && items.len() == stored.len();
     (items, upgrade)
 }
 
@@ -212,7 +231,7 @@ fn load_locked() -> Vec<Item> {
     read_file().0
 }
 
-/// Leitura fora da trava. Itens antigos em texto são cifrados na hora.
+/// Leitura fora da trava. Itens em texto ou com a mistura antiga são cifrados na hora.
 fn load() -> Vec<Item> {
     let (items, upgrade) = read_file();
     if upgrade {
@@ -454,7 +473,7 @@ mod tests {
     #[test]
     fn sealed_value_opens_again_and_is_not_plain() {
         let s = seal("minha-senha-123").unwrap();
-        assert_eq!(open_value(&s).as_deref(), Some("minha-senha-123"));
+        assert_eq!(open_value(&s), Some(("minha-senha-123".into(), false)));
         if cfg!(windows) {
             assert!(s.value.is_none());
             let json = serde_json::to_string(&s).unwrap();
@@ -465,6 +484,14 @@ mod tests {
     #[test]
     fn old_plain_items_still_open() {
         let s = Stored { value: Some("antigo".into()), ..Default::default() };
-        assert_eq!(open_value(&s).as_deref(), Some("antigo"));
+        assert_eq!(open_value(&s), Some(("antigo".into(), cfg!(windows))));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn item_sealed_as_claudios_opens_and_asks_to_reseal() {
+        let enc = dpapi::protect_with(b"segredo-antigo", dpapi::LEGACY_ENTROPY).unwrap();
+        let s = Stored { protected: Some(to_hex(&enc)), ..Default::default() };
+        assert_eq!(open_value(&s), Some(("segredo-antigo".into(), true)));
     }
 }

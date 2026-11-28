@@ -1,4 +1,4 @@
-//! Motores com GPU para o whisper, teste de velocidade e remoção do que o Claudios baixou.
+//! Motores com GPU para o whisper, teste de velocidade e remoção do que o Lares baixou.
 //!
 //! - Vulkan: compila o whisper.cpp aqui (precisa do Vulkan SDK e de um compilador C++ com CMake).
 //! - CUDA: baixa o binário oficial do whisper.cpp (só NVIDIA no Windows).
@@ -307,7 +307,7 @@ pub async fn benchmark(on: OnProgress<'_>) -> AppResult<Bench> {
     if combos.is_empty() {
         return Err(err("Instale o motor de transcrição e um modelo antes de testar."));
     }
-    let wav = std::env::temp_dir().join(format!("claudios-teste-{}.wav", uuid::Uuid::new_v4()));
+    let wav = std::env::temp_dir().join(format!("lares-teste-{}.wav", uuid::Uuid::new_v4()));
     std::fs::write(&wav, SAMPLE_WAV).map_err(|e| err(e.to_string()))?;
     let total = combos.len() as f64;
     let mut results = Vec::new();
@@ -339,7 +339,7 @@ pub async fn benchmark(on: OnProgress<'_>) -> AppResult<Bench> {
 
 // ---------- Remover ----------
 
-/// Apaga um motor ou modelo baixado pelo Claudios e devolve quantos bytes liberou.
+/// Apaga um motor ou modelo baixado pelo Lares e devolve quantos bytes liberou.
 pub fn remove_engine(engine: Engine) -> AppResult<u64> {
     let dir = engine.dir();
     let size = size_of(&dir);
@@ -408,7 +408,7 @@ mod tests {
     #[test]
     #[ignore]
     fn teste_real_de_velocidade() {
-        let tmp = std::env::temp_dir().join("claudios-teste-componentes");
+        let tmp = std::env::temp_dir().join("lares-teste-componentes");
         std::env::set_var(if cfg!(windows) { "LOCALAPPDATA" } else { "XDG_DATA_HOME" }, &tmp);
         tauri::async_runtime::block_on(async {
             if Engine::Cpu.cli().is_none() {
@@ -420,7 +420,7 @@ mod tests {
             whisper::engine_works(Engine::Cpu).await.unwrap();
             let bench = benchmark(&|f, s| println!("{:.0}% {s}", f * 100.0)).await.unwrap();
             println!("{}", serde_json::to_string_pretty(&bench).unwrap());
-            let file = std::env::temp_dir().join("claudios-amostra.wav");
+            let file = std::env::temp_dir().join("lares-amostra.wav");
             std::fs::write(&file, SAMPLE_WAV).unwrap();
             println!("texto: {}", whisper::run_cli(Engine::Cpu, Model::Small, &file).await.unwrap().text);
             assert_eq!(remove_model(Model::Small).unwrap(), Model::Small.bytes());

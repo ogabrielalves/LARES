@@ -268,7 +268,7 @@ mod tests {
 
     #[test]
     fn lists_project_skills_and_refuses_unknown_dirs() {
-        let proj = std::env::temp_dir().join(format!("claudios-skills-{}", uuid::Uuid::new_v4()));
+        let proj = std::env::temp_dir().join(format!("lares-skills-{}", uuid::Uuid::new_v4()));
         let p = proj.to_string_lossy().into_owned();
         let name = create(&NewSkill { project_path: p.clone(), source: Source::Project, name: "Gerar Changelog".into(), description: "Monta o changelog.".into(), body: "1. Ache a tag".into() }).unwrap();
         assert_eq!(name, "gerar-changelog");

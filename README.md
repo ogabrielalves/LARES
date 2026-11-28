@@ -1,59 +1,109 @@
-# Claudios 🤖
+# Lares 🏠
 
-O Claudios é um programa de desktop para você abrir vários Claude Code ao mesmo tempo, cada um na sua pasta, e conversar com todos num lugar só. Pense num mensageiro em que cada contato é um agente trabalhando num projeto diferente, enquanto você acompanha e responde cada um.
+**Seus agentes de IA, todos em casa.**
 
-Ele é leve (feito com Tauri, Rust e React), tem cara de app de Mac e roda no Windows e no Linux (testado no Ubuntu 24.04).
+O Lares é um app de desktop para criar vários agentes de IA, cada um com seu nome, personagem e pasta de trabalho, e conversar com todos num lugar só. Pense num mensageiro em que cada contato é um agente cuidando de um projeto diferente.
+
+Cada agente pode pensar com o **Claude** ou com a **DeepSeek**. O app é leve (Tauri, Rust e React) e roda no **Windows** e no **Linux**.
+
+> O nome vem dos *Lares* da Roma antiga, os espíritos que guardavam a casa.
+
+## Sumário
+
+- [Programas e modelos](#programas-e-modelos)
+- [O que ele faz](#o-que-ele-faz)
+- [Requisitos](#requisitos)
+- [Instalando o projeto](#instalando-o-projeto)
+- [Rodando em desenvolvimento](#rodando-em-desenvolvimento)
+- [Gerando o executável](#gerando-o-executável)
+- [Primeiros passos](#primeiros-passos)
+- [Voz](#voz)
+- [Cofre, memória, instruções e habilidades](#cofre-memória-instruções-e-habilidades)
+- [Controle da máquina](#controle-da-máquina)
+- [Componentes](#componentes)
+- [Seus dados](#seus-dados)
+- [Como funciona por dentro](#como-funciona-por-dentro)
+- [Problemas comuns](#problemas-comuns)
+- [Limitações conhecidas](#limitações-conhecidas)
+
+## Programas e modelos
+
+Ao criar um agente, você escolhe o **programa** e o **modelo** que vão pensar por ele.
+
+| Programa | Modelos | O que precisa | Como é cobrado |
+|---|---|---|---|
+| **Claude** | Opus, Sonnet, Haiku | Claude Code instalado e com login | Cota da assinatura (ou API) |
+| **DeepSeek** | V4 Flash, V4 Pro | Claude Code instalado e uma chave da DeepSeek | Saldo pré-pago da chave |
+
+Os dois rodam sobre o **Claude Code**. No agente DeepSeek, o app aponta o Claude Code para o endereço da DeepSeek compatível com a Anthropic (`https://api.deepseek.com/anthropic`). Por isso terminal, arquivos, permissões, compactação e controle de tela funcionam do mesmo jeito nos dois.
+
+**Para usar a DeepSeek:** crie uma chave em [platform.deepseek.com](https://platform.deepseek.com/api_keys), cole em **Configurações › Integrações › DeepSeek** e use o teste de conexão. A conversa do agente mostra o saldo da conta.
+
+> O que um agente lê para responder é enviado ao fornecedor do modelo dele (Anthropic ou DeepSeek). Leve isso em conta ao escolher o programa para cada projeto.
 
 ## O que ele faz
 
-- **Vários Claudes ao mesmo tempo.** Cada um tem nome, cor, acessório, pasta de trabalho e um modo de permissão: Planejar, Perguntar antes, Automático ou Só leitura.
-- **Agentes e conversa.** Na tela de Agentes você vê a lista de conversas, com quem precisa de você e as mensagens não lidas. Na conversa, você acompanha as respostas, as ferramentas usadas e responde aos pedidos de permissão.
-- **Orquestração.** Abra quantos agentes quiser. O botão Pausar interrompe o que o Claude está fazendo naquele momento, sem fechá-lo.
-- **Instruções.** Carregue um arquivo `.md` com as regras fixas de comportamento do agente, como um `AGENTS.md`, por exemplo "sempre responda curto".
-- **Uso e contexto.** Barras mostram o uso da sua cota (janela de 5 horas e semanal) e quanto do contexto cada Claude já gastou.
-- **Falar em vez de digitar.** O microfone grava, entende quando você para de falar, transcreve no seu próprio computador e envia a mensagem.
-- **Resposta por voz.** Se você ligar, o Claude responde em voz alta, com emoção, usando o Fish Audio. Uma janela de conversa por voz abre quando o áudio vai sair.
-- **Texto em tempo real.** A resposta aparece enquanto o Claude escreve, e a lista de agentes mostra a prévia.
-- **Anexar arquivos**, pelo clipe ao lado do microfone.
-- **Ilha no topo da tela.** Uma pílula flutuante, centralizada no topo do monitor principal, mostra o que os Claudes estão fazendo, mesmo com o app minimizado. Ao passar o mouse ela se expande com uma animação e mostra a lista de Claudes, com botões para pausar e abrir a conversa; também abre sozinha quando um Claude precisa de você. Dá para desligar em Configurações > Aparência.
-- **Dock lateral.** Uma barra presa na borda direita da tela com o avatar de cada Claude e uma bolinha de status. Ao passar o mouse num Claude, aparece um cartão com o que ele está fazendo e os botões Pausar e Abrir conversa; o botão + cria um Claude novo. Dá para desligar em Configurações > Aparência.
-- **Notificações do sistema** quando um Claude termina, precisa de você ou dá erro (só com a janela fora de foco).
-- **Claude ou DeepSeek.** Ao criar um agente você escolhe quem roda ele: o Claude (sua conta do Claude) ou a DeepSeek (V4 Flash ou V4 Pro). Os dois rodam no Claude Code instalado; a DeepSeek usa o endereço compatível com a Anthropic (`https://api.deepseek.com/anthropic`) e a chave colada em Configurações › Integrações › DeepSeek. A conversa de um agente DeepSeek mostra o saldo da conta.
-- **Configurações por Claude:** modelo (Opus, Sonnet ou Haiku), esforço, voz própria e botão para compactar o contexto.
-- **Tema claro e escuro**, animações e um boneco que reage ao que o Claude está fazendo. Quando ele precisa de você, aparece um sininho na etiqueta de status.
-- **Controle da máquina.** Com a chave "Liberar controle da máquina" ligada na conversa, o Claude abre programas, clica, digita e lê as janelas, usando o [cua-driver](https://github.com/trycua/cua). Uma borda e uma vinheta azul marcam a janela em que ele está mexendo. Veja [Controle da máquina](#controle-da-máquina-cua-driver).
+### Agentes
 
-Quando você fecha o app, os processos dos Claudes são encerrados, mas os agentes e as conversas ficam guardados e voltam na próxima abertura. Veja [Conversas guardadas](#conversas-guardadas).
+- **Quantos você quiser**, cada um com nome, título, descrição, cor e um entre 12 personagens que piscam e respiram.
+- **Modelos prontos** na criação: Desenvolvedor, Pesquisador, Escritor, Designer, Analista de dados, Revisor de código e Assistente pessoal. Ou comece em branco.
+- **Pasta própria** para cada agente, ou "Sem pasta" para perguntas e ajustes no PC.
+- **Esforço** ajustável e troca de modelo no meio da conversa.
+- **Modos de permissão:**
 
-## Conversas guardadas
+| Modo | Como o agente trabalha |
+|---|---|
+| Planejar | Monta um plano e espera você aprovar |
+| Perguntar antes | Pede sua permissão antes de agir |
+| Automático | Executa sozinho do começo ao fim |
+| Só leitura | Lê e analisa, sem alterar nada |
 
-Cada agente fica num arquivo em `%LOCALAPPDATA%\Claudios\agents` (no Linux, `~/.local/share/Claudios/agents`), com a configuração, as instruções, a voz e o histórico do chat. O arquivo só é apagado quando você apaga o agente. A opção **Limpar conversa** do menu continua zerando o histórico daquele agente.
+### Conversa
 
-Ao reabrir, o Claude retoma a conversa de onde parou (`claude --resume`). Essa memória é guardada pelo próprio Claude Code em `~/.claude/projects`, que por padrão apaga conversas paradas há mais de 30 dias (opção `cleanupPeriodDays`). Se isso acontecer, o histórico continua no chat e um aviso mostra que o Claude começou do zero.
+- Lista de conversas com busca, mensagens não lidas e aviso de quem precisa de você.
+- Resposta em tempo real, com as ferramentas usadas e os pedidos de permissão no próprio chat.
+- Botão **Pausar**, que interrompe a tarefa atual sem encerrar o agente.
+- Anexo de arquivos, ditado por voz e resposta falada.
 
-Os arquivos não são cifrados: o que você escreve no chat fica legível no disco.
+### Acompanhamento
 
-## Antes de começar
+- **Tela de Uso:** custo por agente e por dia, totais de tokens, cota do Claude e saldo da DeepSeek. No Claude o custo é uma estimativa pelo preço da API; na DeepSeek é medido pela queda do saldo.
+- **Contexto:** quanto da memória de conversa cada agente já usou, com botão para compactar.
+- **Ilha no topo da tela:** uma pílula flutuante mostra o que os agentes estão fazendo, mesmo com o app minimizado.
+- **Dock lateral:** os avatares presos na borda direita, com o status de cada um.
+- **Notificações do sistema** quando um agente termina, precisa de você ou dá erro (só com a janela fora de foco).
+- **Tema claro e escuro.**
 
-O Claudios roda no Windows 10 ou 11 e no Linux. Em qualquer um deles você vai precisar de:
+A ilha, o dock, o tema e as notificações são ajustados em **Configurações**.
 
-- **Claude Code** instalado e com login feito. O app procura o programa em `~/.local/bin/claude` (no Windows, `C:\Users\<você>\.local\bin\claude.exe`) e, se não achar, usa o `claude` do PATH.
-- **Node.js** 18 ou mais novo.
-- **Rust** (instale pelo [rustup](https://rustup.rs)).
+## Requisitos
 
-**No Windows**, também:
+Para **usar** o app:
 
-- **Build Tools do Visual Studio** com o componente "Desenvolvimento para desktop com C++". O Rust no Windows precisa dele para compilar.
-- **WebView2**, que já vem no Windows 11 e na maioria dos Windows 10 atualizados.
+- Windows 10 ou 11, ou Linux (testado no Ubuntu 24.04).
+- [Claude Code](https://docs.claude.com/claude-code) instalado, mesmo que você só use a DeepSeek. O app procura em `~/.local/bin/claude` (no Windows, `C:\Users\<você>\.local\bin\claude.exe`) e depois no `PATH`.
+- Login no Claude Code (para agentes Claude) e/ou uma chave da DeepSeek (para agentes DeepSeek).
+- No Windows, o **WebView2**, que já vem no Windows 11 e na maioria dos Windows 10 atualizados.
 
-**No Linux (Ubuntu/Debian)**, instale as bibliotecas do Tauri e o `cmake` (usado para compilar o programa de voz):
+Para **compilar**, além disso:
+
+- **Node.js** 18, 20 ou 22+.
+- **Rust**, instalado pelo [rustup](https://rustup.rs).
+
+### Windows
+
+Instale o **Build Tools do Visual Studio** com o componente "Desenvolvimento para desktop com C++". O Rust precisa dele para compilar.
+
+### Linux (Ubuntu/Debian)
+
+Instale as bibliotecas do Tauri e o `cmake`, usado para compilar o programa de voz:
 
 ```bash
 sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
   libssl-dev libayatana-appindicator3-dev librsvg2-dev pkg-config cmake
 ```
 
-Se quiser conferir se o básico está certo, estes comandos devem mostrar versões:
+### Conferindo
 
 ```bash
 node -v
@@ -61,157 +111,265 @@ cargo -V
 claude --version
 ```
 
-## Clonando o projeto
+## Instalando o projeto
 
 ```bash
-git clone <endereço-do-repositório>
-cd CLAUDIOS
+git clone https://github.com/ogabrielalves/lares.git
+cd lares
 npm install
 ```
 
-## Rodando em modo de desenvolvimento
+## Rodando em desenvolvimento
 
 ```bash
 npm run tauri dev
 ```
 
-Isso abre a janela do app e recarrega a interface sozinho quando você mexe no código. Na primeira vez o Rust leva alguns minutos para compilar tudo. Depois fica rápido.
+A janela do app abre e a interface recarrega sozinha quando você muda o código. Na primeira vez o Rust leva alguns minutos para compilar tudo.
 
-## Conferindo o código
+### Conferindo o código
 
 ```bash
-npm run typecheck          # confere os tipos do TypeScript
-cd src-tauri && cargo test --lib   # roda os testes do Rust
+npm run typecheck                    # tipos do TypeScript
+cd src-tauri && cargo test --lib     # testes do Rust
 ```
 
-## Gerando o executável no Windows 📦
+| Comando | O que faz |
+|---|---|
+| `npm run tauri dev` | Abre o app em desenvolvimento |
+| `npm run typecheck` | Confere os tipos |
+| `npm run dev` | Sobe só a interface (porta 1420), sem o backend |
+| `npm run build` | Gera só a interface, em `dist/` |
+| `npm run tauri build` | Gera o app final |
 
-Para gerar só o `.exe`, sem instalador:
+## Gerando o executável
+
+Cada sistema gera o seu: rode no Windows para ter o `.exe` e no Linux para ter o binário Linux.
+
+| Quero | Sistema | Comando | Onde sai (em `src-tauri/target/release/`) |
+|---|---|---|---|
+| Executável solto | Windows | `npm run tauri build -- --no-bundle` | `lares.exe` |
+| Instalador | Windows | `npm run tauri build` | `bundle/nsis/` |
+| Executável solto | Linux | `npm run tauri build -- --no-bundle` | `lares` |
+| Pacote `.deb` | Linux | `npm run tauri build -- --bundles deb` | `bundle/deb/` |
+
+A compilação final demora mais que a de desenvolvimento, porque otimiza o tamanho do programa.
+
+### Windows 📦
 
 ```bash
 npm run tauri build -- --no-bundle
 ```
 
-O arquivo fica em `src-tauri/target/release/claudios.exe`. Pode copiar para onde quiser e abrir com duplo clique. Não precisa instalar nada.
+Copie o `lares.exe` para onde quiser e abra com duplo clique. Não precisa instalar nada, mas o computador precisa dos [requisitos de uso](#requisitos).
 
-Para gerar também um instalador do Windows (NSIS):
+Para um instalador (NSIS), rode `npm run tauri build`. O instalador é gerado, mas instalar e abrir por ele ainda não foi testado.
 
-```bash
-npm run tauri build
-```
+### Linux 🐧
 
-O instalador aparece em `src-tauri/target/release/bundle/nsis/`. Essa parte eu ainda não testei, então se der algum problema, vale começar pelo `.exe` simples.
-
-## Gerando o executável no Linux 🐧
-
-Para gerar só o executável:
+Só o executável:
 
 ```bash
 npm run tauri build -- --no-bundle
+./src-tauri/target/release/lares
 ```
 
-O arquivo fica em `src-tauri/target/release/claudios`.
-
-Para gerar o pacote `.deb`, que instala o app e coloca o Claudios no menu de aplicativos:
+Pacote `.deb`, que instala o app e o coloca no menu de aplicativos:
 
 ```bash
 npm run tauri build -- --bundles deb
-sudo dpkg -i src-tauri/target/release/bundle/deb/Claudios_*_amd64.deb
+sudo dpkg -i src-tauri/target/release/bundle/deb/Lares_*_amd64.deb
 ```
 
-Se o `dpkg` disser que o arquivo está corrompido ("mau cabeçalho de arquivo" / "bad archive header"), o seu usuário tem um UID grande demais para o formato do pacote (comum em usuários de domínio). Nesse caso, monte o `.deb` de novo com o `dpkg-deb`, a partir da pasta que o Tauri deixa pronta:
+Para desinstalar: `sudo apt remove lares`.
+
+<details>
+<summary>O <code>dpkg</code> diz que o arquivo está corrompido</summary>
+
+Se aparecer "mau cabeçalho de arquivo" / "bad archive header", o seu usuário tem um UID grande demais para o formato do pacote (comum em usuários de domínio). Monte o `.deb` de novo com o `dpkg-deb`, a partir da pasta que o Tauri deixa pronta:
 
 ```bash
 cd src-tauri/target/release/bundle/deb
 rm -rf pkg && mkdir -p pkg/DEBIAN
-cp -a Claudios_*_amd64/data/. pkg/
-cp Claudios_*_amd64/control/control pkg/DEBIAN/
-dpkg-deb --root-owner-group -b pkg Claudios_amd64.deb
-sudo dpkg -i Claudios_amd64.deb
+cp -a Lares_*_amd64/data/. pkg/
+cp Lares_*_amd64/control/control pkg/DEBIAN/
+dpkg-deb --root-owner-group -b pkg Lares_amd64.deb
+sudo dpkg -i Lares_amd64.deb
 ```
 
-Para desinstalar: `sudo apt remove claudios`.
+</details>
 
-## Configurando a voz
+## Primeiros passos
 
-A voz é opcional e funciona em duas partes.
+1. Abra o Lares e confira **Configurações › Componentes**: o Claude Code deve aparecer instalado e com login.
+2. Se for usar a DeepSeek, cole a chave em **Configurações › Integrações**.
+3. Clique em **Novo agente** e siga as 4 etapas: Começar, Identidade, Cérebro e Trabalho.
+4. Abra a conversa e peça a primeira tarefa.
 
-**Falar com o Claude (microfone).** Nada para configurar. Na primeira vez que você clicar no microfone, o app pergunta se pode baixar o modelo de voz (cerca de 200 MB, uma vez só). Depois disso tudo roda no seu computador, sem custo e sem mandar o áudio para a internet. Ele fica em `%LOCALAPPDATA%\Claudios\whisper` (no Linux, `~/.local/share/Claudios/whisper`).
+## Voz
 
-No Linux não existe o programa de voz pronto para baixar, então na primeira vez o app baixa o código do `whisper.cpp` e compila no seu computador. Isso leva alguns minutos a mais e precisa do `cmake` e do `g++` instalados.
+A voz é opcional e tem duas partes.
 
-**O Claude falando com você.** Clique na engrenagem ⚙️ na barra lateral para abrir as Configurações e, em Integrações, cole a chave do [Fish Audio](https://fish.audio) e use o botão "Testar conexão". A chave fica salva só no seu computador, em `%LOCALAPPDATA%\Claudios\config.json` (no Linux, `~/.local/share/Claudios/config.json`). A voz é de cada Claude: escolha em **Configurações do Claude > Voz** (dá para testar cada uma antes); todo Claude novo já começa com uma. Depois, na conversa de cada Claude, ligue **Responder por voz** no painel Voz. O app usa o modelo gratuito `s2.1-pro-free` do Fish Audio. Em Configurações você também escolhe se o Claude fala um resumo no fim ou frase por frase enquanto escreve.
+### Você falando (ditado)
 
-Se o seu Windows estiver numa Área de Trabalho Remota (RDP), lembre de ativar a gravação de áudio local nas opções da conexão, senão o microfone não aparece.
+O microfone grava, percebe quando você para de falar, transcreve **no seu computador** com o `whisper.cpp` e envia. Nenhum áudio vai para a internet e não há custo.
 
-## Componentes
+Na primeira vez, o app pergunta se pode baixar o modelo de voz (cerca de 200 MB). No Linux não há programa pronto para baixar, então o app compila o `whisper.cpp` no seu computador, o que leva alguns minutos e exige `cmake` e `g++`.
 
-Em **Configurações › Componentes** fica tudo o que o Claudios usa no seu PC, se está funcionando e o que dá para melhorar. A verificação roda ao abrir a aba e no botão **Verificar de novo**, e cada item é testado de verdade (o programa é executado), não só procurado no disco.
+### O agente falando
 
-- **Seu computador:** sistema, processador, memória e placa de vídeo, base para as recomendações. Se o driver de vídeo tiver mais de um ano, aparece o link do site do fabricante (o app nunca instala driver).
-- **Essencial:** o Claude Code, com versão, caminho e se o login está feito.
-- **Voz · ouvir você:** o motor de transcrição, a aceleração por GPU e os modelos (Small, 190 MB, ou Turbo, 574 MB, mais preciso). Com placa AMD ou NVIDIA, a GPU é recomendada: primeiro instala o Vulkan SDK (o Windows pede permissão de administrador), depois **Ativar GPU** compila o `whisper.cpp` com Vulkan (~3 min, usa o Build Tools e o CMake). Placas NVIDIA no Windows também podem baixar o motor CUDA pronto. **Testar velocidade no meu PC** transcreve uma frase de exemplo com cada combinação instalada e sugere a melhor. Motor e modelo são escolhas separadas e ficam em `config.json`.
-- **Voz · Claude falando:** o estado da chave do Fish Audio (a conferência consulta o saldo e não gera áudio).
-- **Controle de tela:** o controle próprio (Windows) e o cua-driver.
-- **Para compilar o Claudios:** Node.js, Rust, Build Tools e WebView2.
+Usa o [Fish Audio](https://fish.audio), com o modelo gratuito `s2.1-pro-free`.
 
-Nada é instalado sem clique: antes de cada instalação aparecem tamanho, licença, origem e se vai pedir administrador. O que o Claudios baixou (modelos e motores) tem **Remover** no menu ⋯ da linha. No Linux, o que precisa de `sudo` aparece como comando para copiar. A saída da última compilação com GPU fica em `%LOCALAPPDATA%\Claudios\logs\whisper-vulkan.log`.
+1. Cole a chave em **Configurações › Integrações** e use "Testar conexão".
+2. Escolha a voz de cada agente nas configurações dele, em **Voz** (dá para ouvir antes).
+3. Ligue a voz pelo botão na caixa de mensagem da conversa.
 
-Para ver o relatório deste PC pelo terminal: `cd src-tauri && cargo test --lib relatorio -- --ignored --nocapture`.
+Em **Configurações › Comportamento** você escolhe se o agente fala um resumo no fim ou frase por frase enquanto escreve.
 
-## Controle da máquina (cua-driver)
+> Em Área de Trabalho Remota (RDP), ative a gravação de áudio local nas opções da conexão, senão o microfone não aparece.
 
-O Claudios usa o **[cua-driver](https://github.com/trycua/cua)**, da Cua, para os Claudes mexerem no computador: ver as janelas, abrir programas, clicar, rolar e digitar. Ele é gratuito e de código aberto (licença MIT), funciona no Windows e no Linux e, na maioria dos programas, age nas janelas sem tirar o seu mouse do lugar.
+## Cofre, memória, instruções e habilidades
 
-**Instalando.** Se o cua-driver não estiver instalado, a tela de Agentes mostra um aviso com o botão **Instalar**. Ele roda o instalador oficial (PowerShell no Windows, bash no Linux) sem ligar nada a mais: não inicia com o sistema, não se conecta a outros agentes (Claude Code, Codex, Cursor) e fica com as estatísticas de uso desligadas. O programa vai para `%LOCALAPPDATA%\Programs\Cua\cua-driver\bin` (no Linux, `~/.local/bin`). Para instalar na mão:
+| Recurso | Para que serve |
+|---|---|
+| **Cofre** | Guarda senhas, chaves e variáveis neste computador |
+| **Memória** | O que cada agente lembra entre conversas |
+| **Instruções** | Regras fixas de comportamento de um agente |
+| **Habilidades** | Passo a passo de tipos de tarefa (skills do Claude Code) |
+
+### Cofre
+
+Fica em **Configurações › Cofre**. No Windows os valores são cifrados com o DPAPI, na sua conta e no seu computador. **No Linux eles ficam em texto**, num arquivo com permissão 600.
+
+Itens com nome de variável (ex.: `DATABASE_URL`) viram variáveis de ambiente dos agentes iniciados depois. Se você passar um segredo no chat, o agente o guarda no Cofre e um cartão avisa. Pelo Cofre o agente só lista nomes e salva itens, mas, como os valores estão no ambiente dele, um comando que ele rode consegue lê-los. Guarde ali apenas o que seus agentes podem usar.
+
+### Memória
+
+Cada agente guarda fatos e preferências úteis para as próximas conversas (até 40, com 400 caracteres cada). Nas configurações do agente, em **Memórias**, você vê, adiciona, edita, apaga ou desliga o registro.
+
+### Instruções
+
+Em **Instruções**, carregue um arquivo `.md` com as regras do agente, como um `AGENTS.md` (por exemplo, "sempre responda curto").
+
+### Habilidades
+
+Em **Habilidades** você vê, cria, apaga e liga ou desliga as skills de cada agente. Elas vêm de três lugares: pessoais (`~/.claude/skills`), do projeto (`<pasta>/.claude/skills`) e sincronizadas da conta (só leitura).
+
+## Controle da máquina
+
+Com a opção **Liberar controle da máquina** (configurações do agente, em **Permissões**), o agente pode ver a tela, abrir programas, clicar e digitar. Ela vem **desligada** e vale na hora.
+
+| Estado | O que o agente faz |
+|---|---|
+| Desligada | Não usa mouse, teclado nem prints. Resolve por outros meios, como o terminal |
+| Ligada | Usa a tela. Olhar não pede permissão; clicar e digitar seguem o modo do agente |
+
+No Windows, a janela em que ele está mexendo ganha uma **borda e uma vinheta azul**. Os cliques passam por elas, elas ficam de fora dos prints e somem quando a resposta termina.
+
+### cua-driver
+
+O Lares usa o [cua-driver](https://github.com/trycua/cua), da Cua (gratuito, licença MIT), que na maioria dos programas age nas janelas sem tirar o seu mouse do lugar. O cursor dele mostra o nome do agente.
+
+Se ele não estiver instalado, a tela de Agentes mostra o botão **Instalar**, que roda o instalador oficial sem iniciar com o sistema, sem se conectar a outros agentes e com as estatísticas de uso desligadas. Para instalar na mão:
 
 ```bash
 # Windows (PowerShell)
 irm https://cua.ai/driver/install.ps1 -OutFile install.ps1
 powershell -ExecutionPolicy Bypass -File install.ps1 -NoAutoStart -NoConnect
+
 # Linux
 curl -fsSL https://cua.ai/driver/install.sh | bash -s -- --no-connect --no-test
 ```
 
-**Usando.** Na conversa de cada Claude há a chave **Liberar controle da máquina**, que vem desligada e vale na hora, sem reiniciar o Claude:
+Sem o cua-driver, o Windows usa um controle próprio mais simples, que mexe no seu mouse de verdade. No Linux, os agentes ficam sem acesso à tela.
 
-- **Desligada:** o Claude não usa mouse, teclado nem prints da tela. Se você pedir "abre o Spotify", ele resolve por outros meios, como comandos no terminal.
-- **Ligada:** ele pode usar a tela. Olhar a tela não pede permissão; clicar e digitar seguem o modo do Claude (Perguntar antes, Automático...).
+Para usar outro executável, defina `LARES_CUA_DRIVER` com o caminho, ou `LARES_CUA_DRIVER=off` para não usar. A extensão opcional `cua-perception` tem licença AGPL e fica bloqueada no Lares.
 
-**O que aparece na tela.** Enquanto o Claude mexe, a janela em que ele está ganha uma borda azul e uma vinheta azul: forte nas beiradas e sumindo até o meio ficar limpo (os cliques passam por ela, e ela fica de fora dos prints que o Claude tira). O cursor animado do cua-driver mostra onde ele está agindo e leva o nome do Claude. Quando a resposta termina, o cursor, a borda e a vinheta somem.
+## Componentes
 
-**Como funciona por dentro.** Cada Claude recebe um servidor de ferramentas (MCP) chamado `computer`, que é o próprio executável do Claudios rodando com `--computer-mcp`. Ele repassa as ações para o `cua-driver mcp`, põe o nome do Claude na sessão, descobre qual janela está sendo usada para desenhar a marcação azul e respeita a chave da conversa. O código fica em `src-tauri/src/computer/`.
+Em **Configurações › Componentes** fica tudo o que o Lares usa no computador. Cada item é testado de verdade, ao abrir a aba e no botão **Verificar de novo**.
 
-**Sem o cua-driver.** No Windows, o Claudios usa um controle próprio mais simples (print da tela, clique, teclado), que mexe no seu mouse de verdade. No Linux, sem o cua-driver, os Claudes não mexem na tela. Para forçar um executável específico do cua-driver, use a variável `CLAUDIOS_CUA_DRIVER` com o caminho, ou `CLAUDIOS_CUA_DRIVER=off` para não usar.
+- **Seu computador:** sistema, processador, memória e placa de vídeo. Se o driver de vídeo tiver mais de um ano, aparece o link do fabricante (o app não instala drivers).
+- **Essencial:** Claude Code, com versão, caminho e login.
+- **Voz (ouvir você):** motor de transcrição, aceleração por GPU e modelos Small (190 MB) ou Turbo (574 MB, mais preciso). **Ativar GPU** compila o `whisper.cpp` com Vulkan (cerca de 3 min; usa o Build Tools e o CMake, e instala antes o Vulkan SDK). Placas NVIDIA no Windows também podem baixar o motor CUDA pronto. **Testar velocidade no meu PC** sugere a melhor combinação.
+- **Voz (agente falando):** estado da chave do Fish Audio, sem gerar áudio.
+- **Controle de tela:** controle próprio (Windows) e cua-driver.
+- **Para compilar:** Node.js, Rust, Build Tools e WebView2.
 
-A borda e a vinheta azul por enquanto só existem no Windows. A extensão opcional `cua-perception` do cua-driver tem licença AGPL e por isso fica bloqueada no Claudios.
+Nada é instalado sem clique: antes aparecem tamanho, licença, origem e se vai pedir administrador. No Linux, o que precisa de `sudo` aparece como comando para copiar.
 
-## Ajustes rápidos
+Relatório pelo terminal: `cd src-tauri && cargo test --lib relatorio -- --ignored --nocapture`.
 
-- **Voz e emoção:** o modelo de voz e as regras de fala ficam em `src-tauri/src/infra/fish.rs` e `src/utils/voiceStyle.ts`.
+## Seus dados
 
-## Como o código está organizado
+Tudo fica em `%LOCALAPPDATA%\Lares` (Windows) ou `~/.local/share/Lares` (Linux).
+
+| Arquivo ou pasta | Conteúdo |
+|---|---|
+| `agents/` | Um arquivo por agente: configuração, instruções, voz e histórico |
+| `memory/` | Memórias de cada agente |
+| `config.json` | Opções e chaves da DeepSeek e do Fish Audio (**em texto**) |
+| `vault.json` | Cofre |
+| `deepseek_usage.json` | Gasto medido da DeepSeek |
+| `whisper/` | Programa e modelos de voz |
+| `logs/` | Saída da compilação com GPU |
+
+- Os **históricos não são cifrados**: o que você escreve no chat fica legível no disco.
+- Fechar o app encerra os processos, mas agentes e conversas voltam na próxima abertura.
+- **Limpar conversa** zera o histórico de um agente. O arquivo dele só some quando você apaga o agente.
+- Ao reabrir, o agente retoma a conversa (`claude --resume`). Essa parte é guardada pelo Claude Code em `~/.claude/projects`, que por padrão apaga conversas paradas há mais de 30 dias (`cleanupPeriodDays`). Nesse caso o histórico continua no chat e um aviso mostra que o agente começou do zero.
+
+### Vindo do Claudios
+
+O app se chamava **Claudios**. Na primeira abertura, o Lares move os dados antigos para as pastas novas e passa a cifrar o Cofre com a chave nova. Feche o app antigo antes e não volte a usá-lo depois.
+
+## Como funciona por dentro
 
 ```
-src/            interface em React + TypeScript
-  components/     atoms, molecules, organisms e templates (Atomic Design)
-  pages/          Agentes, Conversa, Novo Claude, Instruções, Voz...
-  stores/         estado com Zustand
-  services/       a única camada que conversa com o backend
-src-tauri/      backend em Rust (Tauri)
-  src/infra/      processo do Claude, leitura da saída, voz
-  src/computer/   controle da máquina (ponte com o cua-driver, marcação azul)
-  src/services/   gerenciador dos Claudes
-  src/commands/   o que a interface pode chamar
+src/              interface em React + TypeScript
+  components/       atoms, molecules, organisms e templates (Atomic Design)
+  pages/            Agentes, Conversa, Novo agente, Uso, Configurações...
+  stores/           estado com Zustand
+  services/         a única camada que conversa com o backend
+src-tauri/src/    backend em Rust (Tauri)
+  commands/         o que a interface pode chamar
+  services/         gerenciador dos agentes
+  domain/           tipos e validações
+  infra/            processo do Claude Code, DeepSeek, voz, Cofre, memória, histórico
+  computer/         controle da máquina (cua-driver e marcação azul)
+  prompts/          instruções que os agentes recebem
 ```
 
-Cada Claude é uma conversa própria com o `claude` rodando em segundo plano, e o app fala com ele pelo modo de streaming do Claude Code. Os processos ficam presos a um Job Object do Windows, então nenhum Claude sobra rodando escondido se o app fechar de forma inesperada. No Linux não existe essa proteção: os processos são encerrados quando o app fecha normalmente, mas podem sobrar se ele travar.
+Cada agente é um processo próprio do Claude Code em segundo plano, e o app fala com ele pelo modo de streaming (`stream-json`).
+
+O próprio executável também serve duas ferramentas aos agentes, via MCP:
+
+| Servidor | Como é iniciado | O que oferece |
+|---|---|---|
+| `lares` | `--vault-mcp` | Cofre e memória |
+| `computer` | `--computer-mcp` | Tela, mouse e teclado |
+
+No Windows, os processos ficam presos a um Job Object, então nenhum sobra rodando se o app fechar de forma inesperada. No Linux eles são encerrados no fechamento normal, mas podem sobrar se o app travar.
+
+## Problemas comuns
+
+| Problema | O que fazer |
+|---|---|
+| "O Claude Code não está instalado" | Instale, confira com `claude --version` e abra a tela de novo |
+| Agente DeepSeek não inicia | Confira a chave e o saldo em **Configurações › Integrações** |
+| Erro de compilação no Windows sobre `link.exe` | Instale o Build Tools com "Desenvolvimento para desktop com C++" |
+| `tauri dev` reclama da porta 1420 | Feche o outro processo que está usando a porta |
+| Build falha depois de mover ou renomear a pasta | Rode `cargo clean` dentro de `src-tauri` |
+| Microfone não aparece por RDP | Ative a gravação de áudio local na conexão |
 
 ## Limitações conhecidas
 
-- No Linux, só o Ubuntu 24.04 foi testado, e a voz (microfone) ainda não foi testada lá. O controle da máquina e a instalação do cua-driver ainda não foram testados no Linux.
-- Alguns programas (terminais, por exemplo) não aceitam digitação em segundo plano; nesses o Claude traz a janela para frente por um instante.
-- A cota de uso (5 horas e semanal) só atualiza quando algum Claude responde.
-- O microfone foi testado com áudio simulado; vale ajustar a sensibilidade do silêncio se ele cortar suas frases.
+- No Linux, só o Ubuntu 24.04 foi testado. Microfone, controle da máquina e instalação do cua-driver ainda não foram testados lá.
+- A borda e a vinheta azul só existem no Windows.
+- Alguns programas, como terminais, não aceitam digitação em segundo plano. Neles o agente traz a janela para a frente por um instante.
+- A cota do Claude (5 horas e semanal) depende do que o Claude Code informa.
+- O ditado foi testado com áudio simulado; a detecção de silêncio pode precisar de ajuste.
+
+---
 
 Feito com carinho e bastante café ☕

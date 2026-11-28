@@ -77,7 +77,7 @@ const TOOL_NAMES: Record<string, string> = {
   WebSearch: 'web',
   Task: 'subagente',
 };
-/** Ferramentas de controle de tela (servidor "computer" do próprio Claudios). */
+/** Ferramentas de controle de tela (servidor "computer" do próprio Lares). */
 const COMPUTER_PREFIX = 'mcp__computer__';
 const COMPUTER_NAMES: Record<string, string> = {
   screenshot: 'print da tela',
@@ -112,12 +112,12 @@ const COMPUTER_NAMES: Record<string, string> = {
 };
 export const isComputerTool = (name: string) => name.startsWith(COMPUTER_PREFIX);
 
-/** Ferramentas do Cofre (servidor "claudios"). O valor do segredo nunca chega à tela. */
-export const VAULT_SAVE_TOOL = 'mcp__claudios__vault_save';
+/** Ferramentas do Cofre (servidor "lares"). O valor do segredo nunca chega à tela. */
+export const VAULT_SAVE_TOOL = 'mcp__lares__vault_save';
 /** O agente guardou uma memória (vira cartão no chat). */
-export const MEMORY_SAVE_TOOL = 'mcp__claudios__memory_save';
+export const MEMORY_SAVE_TOOL = 'mcp__lares__memory_save';
 const VAULT_NAMES: Record<string, string> = {
-  mcp__claudios__vault_list: 'cofre',
+  mcp__lares__vault_list: 'cofre',
   [VAULT_SAVE_TOOL]: 'guardar no cofre',
   [MEMORY_SAVE_TOOL]: 'guardar memória',
 };
@@ -149,7 +149,7 @@ export function summarizeTool(name: string, input: ToolInput): string {
       return str(input.query);
     case 'Task':
       return str(input.description);
-    case 'mcp__claudios__vault_save':
+    case 'mcp__lares__vault_save':
       return str(input.name);
     case MEMORY_SAVE_TOOL:
       return str(input.text);
