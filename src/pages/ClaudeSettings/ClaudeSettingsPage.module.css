@@ -20,10 +20,10 @@
 .drRowValue { margin-left: auto; min-width: 0; max-width: 60%; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Janela de uma seção (abre por cima da gaveta) */
-.sub { position: relative; height: min(720px, calc(100vh - 48px)); display: flex; flex-direction: column; }
+.sub { display: flex; flex-direction: column; max-height: min(760px, calc(100vh - 48px)); }
 .subTop { flex: none; display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px 24px; }
 .subTitle { margin: 0; flex: 1; min-width: 0; font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-.subBody { flex: 1; min-height: 0; overflow: auto; padding: 6px 24px 24px; animation: 0.25s ease-out both var(--k-rise); }
+.subBody { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 6px 24px 24px; animation: 0.25s ease-out both var(--k-rise); }
 
 /* Uso */
 .usoGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -83,12 +83,10 @@
 .skAsk { flex: none; font-size: 13px; font-weight: 600; }
 
 /* Janela por cima (detalhe e nova habilidade) */
-.sheetBack { position: absolute; inset: 0; z-index: 5; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; border-radius: inherit; animation: 0.15s ease-out both ccFade; }
-@keyframes ccFade { from { opacity: 0; } }
-.sheet { width: 100%; max-width: 660px; max-height: 100%; display: flex; flex-direction: column; background: var(--win); border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.6); overflow: hidden; animation: 0.22s ease-out both var(--k-rise); }
+.sheet { display: flex; flex-direction: column; max-height: min(760px, calc(100vh - 48px)); }
 .sheetTop { display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px 22px; }
 .sheetTitle { margin: 0; flex: 1; min-width: 0; font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sheetBody { flex: 1; min-height: 0; overflow: auto; padding: 4px 22px 24px; display: flex; flex-direction: column; gap: 18px; }
+.sheetBody { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 4px 22px 24px; display: flex; flex-direction: column; gap: 18px; }
 .sheetDesc { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
 .skHero { position: relative; overflow: hidden; padding: 44px 28px; border-radius: 18px; background: linear-gradient(120deg, #c9688a 0%, #e8559b 48%, #b2478f 100%); flex: none; }
 .skGlow { position: absolute; left: 30%; top: -30px; width: 160px; height: 160px; border-radius: 50%; background: rgba(255, 214, 120, 0.55); filter: blur(46px); pointer-events: none; }

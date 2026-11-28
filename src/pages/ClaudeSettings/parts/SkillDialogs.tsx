@@ -1,22 +1,23 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '@/components/atoms/Button';
 import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { SegmentedControl } from '@/components/molecules/SegmentedControl';
 import { Markdown } from '@/components/molecules/Markdown';
+import { ModalLayout } from '@/components/templates/ModalLayout';
 import { skillBody, skillCreate, skillSlug, type Skill } from '@/services/skills';
 import styles from '../ClaudeSettingsPage.module.css';
 
 const errText = (e: unknown) => (typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e));
 
-/** Janela por cima das configurações (fica dentro do mesmo modal). */
-function Sheet({ titleId, onClose, children }: { titleId: string; onClose: () => void; children: React.ReactNode }) {
-  return (
-    <div className={styles.sheetBack} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        {children}
-      </div>
-    </div>
+/** Janela por cima da seção Habilidades, do tamanho do conteúdo. */
+function Sheet({ titleId, onClose, children }: { titleId: string; onClose: () => void; children: ReactNode }) {
+  return createPortal(
+    <ModalLayout titleId={titleId} maxWidth={660} onClose={onClose}>
+      <div className={styles.sheet}>{children}</div>
+    </ModalLayout>,
+    document.body,
   );
 }
 
