@@ -28,8 +28,8 @@ export function AppRail({ active }: { active: 'agents' | 'usage' }) {
       <div className={styles.lights}>
         <TrafficLights />
       </div>
-      <RailLink icon="chat" label="Agentes" active={active === 'agents'} onClick={() => openAgents()} />
-      <RailLink icon="chart" label="Uso" active={active === 'usage'} onClick={openUsage} />
+      <RailLink icon="chats" label="Agentes" active={active === 'agents'} onClick={() => openAgents()} />
+      <RailLink icon="pie" label="Uso" active={active === 'usage'} onClick={openUsage} />
       <RailLink icon="gear" label="Configurações" onClick={() => openModal({ name: 'settings' })} className={styles.bottom} />
     </nav>
   );
