@@ -57,14 +57,27 @@
   --ov-add-hover: #17171a;
 }
 
-/* Cartão do dock: sempre escuro, nos dois temas (como na referência). */
-:root {
+/* Cartão do dock: segue o tema escolhido no app. */
+:root[data-theme='dark'] {
   --dk-card-bg: #111111;
   --dk-card-bd: #2a2a2a;
   --dk-card-fg: #f2f2f2;
   --dk-card-muted: #9b9b9b;
+  --dk-card-shadow: rgba(0, 0, 0, 0.6);
   --dk-live: #74b9ff;
   --dk-done: #5bd17a;
   --dk-wait: #ffcf70;
   --dk-err: #ff8a98;
+}
+
+:root[data-theme='light'] {
+  --dk-card-bg: #ffffff;
+  --dk-card-bd: #e3e6ec;
+  --dk-card-fg: #14161b;
+  --dk-card-muted: #5a6272;
+  --dk-card-shadow: rgba(20, 20, 19, 0.22);
+  --dk-live: #2f6fd6;
+  --dk-done: #237a3b;
+  --dk-wait: #b87a00;
+  --dk-err: #b42335;
 }

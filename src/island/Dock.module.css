@@ -74,7 +74,7 @@
   transition: box-shadow 0.3s ease;
 }
 
-/* cartão escuro que aparece à esquerda, na altura do agente */
+/* cartão que aparece à esquerda, na altura do agente */
 .card {
   position: absolute;
   opacity: 0;
@@ -94,7 +94,7 @@
   background: var(--dk-card-bg);
   border: 1px solid var(--dk-card-bd);
   color: var(--dk-card-fg);
-  box-shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 18px 50px -12px var(--dk-card-shadow);
 }
 .cardHead { display: flex; align-items: center; gap: 10px; }
 .cardName { font-size: 16px; font-weight: 600; }
@@ -141,7 +141,7 @@
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 12px 30px -12px var(--dk-card-shadow);
 }
 
 @media (prefers-reduced-motion: reduce) {
