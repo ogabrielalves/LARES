@@ -77,7 +77,7 @@ const TOOL_NAMES: Record<string, string> = {
   WebSearch: 'web',
   Task: 'subagente',
 };
-/** Ferramentas de controle de tela (servidor "computer" do próprio Lares). */
+/** Ferramentas de controle de tela (servidor "computer" do próprio LARES). */
 const COMPUTER_PREFIX = 'mcp__computer__';
 const COMPUTER_NAMES: Record<string, string> = {
   screenshot: 'print da tela',

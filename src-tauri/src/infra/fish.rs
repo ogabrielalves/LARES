@@ -1,5 +1,5 @@
 //! Resposta por voz com a API do Fish Audio (texto -> MP3).
-//! A chave fica em `%LOCALAPPDATA%\Lares\config.json`; nunca vai para o código nem para a linha de comando.
+//! A chave fica em `%LOCALAPPDATA%\LARES\config.json`; nunca vai para o código nem para a linha de comando.
 
 use std::io::Write;
 use std::path::PathBuf;

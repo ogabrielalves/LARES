@@ -1,5 +1,5 @@
 //! Arquivo `--mcp-config` de cada Claude: os servidores MCP que o próprio executável do
-//! Lares oferece. `lares` (Cofre) sempre vai; `computer` (tela) quando há suporte.
+//! LARES oferece. `lares` (Cofre) sempre vai; `computer` (tela) quando há suporte.
 
 use std::path::PathBuf;
 

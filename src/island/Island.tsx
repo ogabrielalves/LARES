@@ -198,7 +198,7 @@ export function Island() {
 
   const panel = (
     <div className={styles.panel}>
-      <button type="button" className={styles.panelHead} onClick={() => open()} title="Abrir o Lares" tabIndex={expanded ? 0 : -1}>
+      <button type="button" className={styles.panelHead} onClick={() => open()} title="Abrir o LARES" tabIndex={expanded ? 0 : -1}>
         {head(true)}
       </button>
       <ul className={styles.list}>

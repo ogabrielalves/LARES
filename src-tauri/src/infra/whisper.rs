@@ -1,5 +1,5 @@
 //! Transcrição de voz 100% local com o `whisper.cpp`.
-//! Os programas e os modelos ficam em `%LOCALAPPDATA%\Lares\whisper`.
+//! Os programas e os modelos ficam em `%LOCALAPPDATA%\LARES\whisper`.
 //!
 //! - Motor (`Engine`): CPU (binário oficial), Vulkan (compilado aqui, para placas AMD, NVIDIA e
 //!   Intel) ou CUDA (binário oficial, só NVIDIA no Windows).

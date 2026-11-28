@@ -1,6 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Lares",
+  "productName": "LARES",
+  "mainBinaryName": "LARES",
   "version": "0.1.0",
   "identifier": "com.lares.app",
   "build": {
@@ -13,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Lares",
+        "title": "LARES",
         "width": 1280,
         "height": 860,
         "minWidth": 860,
@@ -26,7 +27,7 @@
       },
       {
         "label": "island",
-        "title": "Lares - ilha",
+        "title": "LARES - ilha",
         "width": 340,
         "height": 52,
         "x": -32000,
@@ -43,7 +44,7 @@
       },
       {
         "label": "dock",
-        "title": "Lares - dock",
+        "title": "LARES - dock",
         "width": 76,
         "height": 200,
         "x": -32000,

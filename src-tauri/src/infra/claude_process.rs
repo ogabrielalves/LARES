@@ -155,7 +155,7 @@ fn spawn_child(id: &str, cfg: &AgentConfig, resume: Option<&str>) -> AppResult<C
             cmd.env(k, v);
         }
     }
-    // Servidores do próprio Lares: "lares" (Cofre: listar nomes e guardar segredos) e
+    // Servidores do próprio LARES: "lares" (Cofre: listar nomes e guardar segredos) e
     // "computer" (tela, com o cua-driver quando instalado; o nome do Claude aparece no cursor).
     // Liberados sem perguntar: o Cofre e olhar a tela. Clicar e digitar seguem o modo de permissão.
     if let Some(mcp) = crate::infra::mcp_config::write(id, &cfg.name) {

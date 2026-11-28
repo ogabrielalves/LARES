@@ -10,7 +10,7 @@ type DisplayTabProps = {
   onDock: (on: boolean) => void;
 };
 
-/** Aparência: tema do app e o que o Lares mostra na tela fora da janela. */
+/** Aparência: tema do app e o que o LARES mostra na tela fora da janela. */
 export function DisplayTab({ island, dock, onIsland, onDock }: DisplayTabProps) {
   const theme = useUiStore((s) => s.theme);
   return (

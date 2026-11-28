@@ -1,7 +1,7 @@
 //! Cofre: senhas, chaves e variáveis guardadas só neste computador.
 //!
-//! **Onde fica:** `vault.json` na pasta de dados (`%LOCALAPPDATA%\Lares\vault.json` no Windows,
-//! `~/.local/share/Lares/vault.json` no Linux).
+//! **Onde fica:** `vault.json` na pasta de dados (`%LOCALAPPDATA%\LARES\vault.json` no Windows,
+//! `~/.local/share/LARES/vault.json` no Linux).
 //!
 //! **Como fica gravado:** no Windows o valor de cada item é cifrado com o DPAPI na conta do
 //! usuário (`protected`, em hex): só esse usuário, neste computador, consegue abrir. Copiar o
@@ -113,7 +113,8 @@ mod dpapi {
         CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
     };
 
-    /// Mistura própria do Lares: outro programa da mesma conta não abre o valor sem ela.
+    /// Mistura própria do LARES: outro programa da mesma conta não abre o valor sem ela.
+    // O texto não segue a grafia do nome: mudar uma letra impede abrir o que já foi salvo.
     const ENTROPY: &[u8] = b"Lares/Cofre/v1";
     /// A mistura de quando o app se chamava Claudios: só para abrir e recifrar itens antigos.
     pub const LEGACY_ENTROPY: &[u8] = b"Claudios/Cofre/v1";

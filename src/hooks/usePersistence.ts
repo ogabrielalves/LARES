@@ -18,7 +18,7 @@ const written = new Map<string, unknown[]>();
 /** Gravações e exclusões em fila: uma gravação atrasada nunca recria um agente apagado. */
 let queue: Promise<void> = Promise.resolve();
 const enqueue = (job: () => Promise<void>) => {
-  queue = queue.then(job).catch((e) => console.warn('[Lares] conversa não guardada:', errorMessage(e)));
+  queue = queue.then(job).catch((e) => console.warn('[LARES] conversa não guardada:', errorMessage(e)));
   return queue;
 };
 
@@ -68,7 +68,7 @@ export async function restoreAgents() {
   try {
     list = (await loadHistory()).filter(isSaved).sort((a, b) => a.createdAt - b.createdAt);
   } catch (e) {
-    console.warn('[Lares] não li as conversas guardadas:', errorMessage(e));
+    console.warn('[LARES] não li as conversas guardadas:', errorMessage(e));
     return;
   }
   const { markSeen } = useUiStore.getState();

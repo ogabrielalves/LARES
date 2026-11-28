@@ -1,7 +1,7 @@
-//! Controle da tela: um servidor MCP (stdio) que o próprio executável do Lares roda
+//! Controle da tela: um servidor MCP (stdio) que o próprio executável do LARES roda
 //! quando é chamado com `--computer-mcp`. Cada Claude recebe esse servidor pelo `--mcp-config`.
 //!
-//! - Com o cua-driver instalado (https://github.com/trycua/cua, MIT), o Lares vira uma
+//! - Com o cua-driver instalado (https://github.com/trycua/cua, MIT), o LARES vira uma
 //!   ponte para ele (`proxy`): funciona no Windows e no Linux, mexe nas janelas sem roubar
 //!   o mouse e mostra o cursor animado do cua-driver com o nome do Claude.
 //! - Sem ele, no Windows, usa as ferramentas próprias deste módulo (print, clique, teclado).
@@ -27,7 +27,7 @@ pub const LABEL_FLAG: &str = "--label";
 
 /// Ferramentas que só olham a tela: liberadas sem perguntar e permitidas no modo Só leitura.
 pub const READ_ONLY_TOOLS: &[&str] = &[
-    // próprias do Lares
+    // próprias do LARES
     "mcp__computer__screenshot",
     "mcp__computer__list_windows",
     // do cua-driver
@@ -73,7 +73,7 @@ pub fn clean_id(agent_id: &str) -> String {
     agent_id.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(64).collect()
 }
 
-/// Arquivo que o Lares atualiza quando um Claude termina uma resposta.
+/// Arquivo que o LARES atualiza quando um Claude termina uma resposta.
 pub fn idle_signal_path(agent_id: &str) -> PathBuf {
     std::env::temp_dir().join(format!("lares-idle-{}", clean_id(agent_id)))
 }
@@ -115,7 +115,7 @@ pub fn set_screen_allowed(agent_id: &str, allowed: bool) {
     let _ = std::fs::write(screen_flag_path(agent_id), if allowed { "1" } else { "0" });
 }
 
-/// O Claude pode usar mouse, teclado e tela? Sem id (uso fora do Lares) sempre pode.
+/// O Claude pode usar mouse, teclado e tela? Sem id (uso fora do LARES) sempre pode.
 pub fn screen_allowed(agent: Option<&str>) -> bool {
     match agent {
         None => true,
@@ -129,7 +129,7 @@ Não use mouse, teclado nem prints da tela. Faça a tarefa por outros meios (com
 abrir programas pelo nome, arquivos, APIs). Se só der para fazer pela tela, explique e peça ao \
 usuário para ligar \"Liberar controle da máquina\" na conversa.";
 
-/// Some com tudo que o Lares desenha na tela (cursor, borda e véu).
+/// Some com tudo que o LARES desenha na tela (cursor, borda e véu).
 pub fn clear_overlay() {
     #[cfg(windows)]
     overlay::clear_all();
@@ -143,7 +143,7 @@ pub fn clean_label(name: &str) -> String {
         .take(40)
         .collect();
     let s = s.trim().to_string();
-    if s.is_empty() { "Lares".into() } else { s }
+    if s.is_empty() { "LARES".into() } else { s }
 }
 
 /// Maior lado do print enviado ao Claude (ele enxerga melhor imagens até esse tamanho).
@@ -525,7 +525,7 @@ pub fn run_mcp_server() {
     win::init_dpi();
     let args: Vec<String> = std::env::args().collect();
     let value_of = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1)).cloned();
-    let label = value_of(LABEL_FLAG).map(|s| clean_label(&s)).unwrap_or_else(|| "Lares".into());
+    let label = value_of(LABEL_FLAG).map(|s| clean_label(&s)).unwrap_or_else(|| "LARES".into());
     let agent = value_of(AGENT_FLAG).map(|s| clean_id(&s)).filter(|s| !s.is_empty());
     if let Some(driver) = find_cua_driver() {
         if proxy::run(&driver, &label, agent.clone()) {
@@ -610,7 +610,7 @@ mod tests {
     fn labels_are_safe() {
         assert_eq!(clean_label("Lucas"), "Lucas");
         assert_eq!(clean_label("  Júlia \"; rm -rf"), "Júlia  rm -rf");
-        assert_eq!(clean_label("\"\"\""), "Lares");
+        assert_eq!(clean_label("\"\"\""), "LARES");
         assert_eq!(clean_label(&"a".repeat(100)).len(), 40);
     }
 

@@ -1,4 +1,4 @@
-//! Motores com GPU para o whisper, teste de velocidade e remoção do que o Lares baixou.
+//! Motores com GPU para o whisper, teste de velocidade e remoção do que o LARES baixou.
 //!
 //! - Vulkan: compila o whisper.cpp aqui (precisa do Vulkan SDK e de um compilador C++ com CMake).
 //! - CUDA: baixa o binário oficial do whisper.cpp (só NVIDIA no Windows).
@@ -339,7 +339,7 @@ pub async fn benchmark(on: OnProgress<'_>) -> AppResult<Bench> {
 
 // ---------- Remover ----------
 
-/// Apaga um motor ou modelo baixado pelo Lares e devolve quantos bytes liberou.
+/// Apaga um motor ou modelo baixado pelo LARES e devolve quantos bytes liberou.
 pub fn remove_engine(engine: Engine) -> AppResult<u64> {
     let dir = engine.dir();
     let size = size_of(&dir);

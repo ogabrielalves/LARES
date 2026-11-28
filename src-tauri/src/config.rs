@@ -1,12 +1,12 @@
 //! Flags e configurações do app.
 
-/// Pasta de dados do app: `%LOCALAPPDATA%\Lares` no Windows, `~/.local/share/Lares` no Linux.
+/// Pasta de dados do app: `%LOCALAPPDATA%\LARES` no Windows, `~/.local/share/LARES` no Linux.
 pub fn data_dir() -> std::path::PathBuf {
     let root = data_root();
     current_or_legacy(root.join(DATA_DIR), root.join(LEGACY_DATA_DIR))
 }
 
-const DATA_DIR: &str = "Lares";
+const DATA_DIR: &str = "LARES";
 const IDENTIFIER: &str = "com.lares.app"; // o mesmo do `tauri.conf.json`
 /// Nomes de quando o app se chamava Claudios: só servem para trazer os dados antigos.
 const LEGACY_DATA_DIR: &str = "Claudios";

@@ -1,5 +1,5 @@
 //! Servidor MCP `lares` (stdio): o que o agente pode fazer no Cofre.
-//! O próprio executável do Lares roda como este servidor quando é chamado com `--vault-mcp`;
+//! O próprio executável do LARES roda como este servidor quando é chamado com `--vault-mcp`;
 //! cada Claude o recebe pelo `--mcp-config` (ver `infra::mcp_config`).
 //!
 //! - `vault_list`: nomes e notas dos itens, **nunca os valores**.
@@ -27,7 +27,7 @@ pub const TOOL_MEMORY: &str = "mcp__lares__memory_save";
 /// a memória o usuário liga, desliga e edita nas Configurações do agente).
 pub const TOOLS: &[&str] = &[TOOL_LIST, TOOL_SAVE, TOOL_MEMORY];
 
-const INSTRUCTIONS: &str = "Cofre do Lares: senhas, chaves e variáveis guardadas só neste computador, cifradas na conta do usuário. \
+const INSTRUCTIONS: &str = "Cofre do LARES: senhas, chaves e variáveis guardadas só neste computador, cifradas na conta do usuário. \
 Use vault_list para ver o que já existe (só nomes) e vault_save para guardar um segredo que o usuário passou no chat. \
 Os valores chegam aos agentes como variáveis de ambiente com o mesmo nome. memory_save guarda o que vale lembrar em conversas futuras com este agente.";
 

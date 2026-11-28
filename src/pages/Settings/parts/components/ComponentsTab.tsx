@@ -15,7 +15,7 @@ type Props = {
   onGoTo: (tab: 'integracoes') => void;
 };
 
-/** Tudo o que o Lares usa no computador, se está funcionando e o que dá para melhorar. */
+/** Tudo o que o LARES usa no computador, se está funcionando e o que dá para melhorar. */
 export function ComponentsTab({ onGoTo }: Props) {
   const { report, checking, checkError, check } = useComponentsStore();
   const [notice, setNotice] = useState('');
@@ -120,7 +120,7 @@ function MachineSection({ report }: { report: Report }) {
         const site = VENDOR_SITE[g.vendor];
         return (
           <p key={g.name} className={styles.driverNote}>
-            O driver da {g.name} é de {g.driverDate} e pode estar desatualizado. O Lares não instala drivers.{' '}
+            O driver da {g.name} é de {g.driverDate} e pode estar desatualizado. O LARES não instala drivers.{' '}
             {site && (
               <button type="button" className={styles.linkBtn} onClick={() => void openComponentLink(site.id)}>
                 {site.label}
@@ -137,7 +137,7 @@ function ClaudeRow({ report }: { report: Report }) {
   const c = report.claude;
   const mark = claudeMark(report);
   let detail: string;
-  if (!c.path) detail = 'Não encontrei o Claude Code. Instale e abra o Lares de novo. Sem ele nada funciona.';
+  if (!c.path) detail = 'Não encontrei o Claude Code. Instale e abra o LARES de novo. Sem ele nada funciona.';
   else if (!c.version) detail = 'Encontrei o programa, mas ele não abriu. Reinstale o Claude Code.';
   else if (c.loggedIn === false) detail = `v${c.version} · login não feito. Rode claude login no terminal.`;
   else detail = [`v${c.version}`, c.loggedIn ? 'login feito' : 'login não confirmado'].join(' · ');
@@ -234,7 +234,7 @@ function BuildSection({ report }: { report: Report }) {
           <svg className={`${styles.chev} ${open ? styles.chevOpen : ''}`} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M9 6l6 6-6 6" />
           </svg>
-          Para compilar o Lares
+          Para compilar o LARES
           <span className={`${styles.toggleSummary} ${missing ? styles.summaryWarn : ''}`}>
             {missing ? `falta ${missing}` : `${ready} de ${report.build.length} prontos`}
           </span>

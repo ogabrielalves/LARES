@@ -1,4 +1,4 @@
-//! Ferramentas de desenvolvimento que o Lares procura: Node.js, Rust, Build Tools do Visual
+//! Ferramentas de desenvolvimento que o LARES procura: Node.js, Rust, Build Tools do Visual
 //! Studio (C++ e CMake), WebView2 e o Vulkan SDK (para compilar o whisper com GPU).
 //! Só olha; quem instala é o usuário (exceto o Vulkan SDK, que tem botão na aba Componentes).
 

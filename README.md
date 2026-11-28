@@ -1,32 +1,32 @@
-# Lares 🏠
+# LARES 🏠
 
 **Seus agentes de IA, todos em casa.**
 
-O Lares é um app de desktop para criar vários agentes de IA, cada um com seu nome, personagem e pasta de trabalho, e conversar com todos num lugar só. Pense num mensageiro em que cada contato é um agente cuidando de um projeto diferente.
+O LARES é um app de desktop para criar vários agentes de IA, cada um com seu nome, personagem e pasta de trabalho, e conversar com todos num lugar só. Pense num mensageiro em que cada contato é um agente cuidando de um projeto diferente.
 
 Cada agente pode pensar com o **Claude** ou com a **DeepSeek**. O app é leve (Tauri, Rust e React) e roda no **Windows** e no **Linux**.
 
-> O nome vem dos *Lares* da Roma antiga, os espíritos que guardavam a casa.
+> O nome vem dos *LARES* da Roma antiga, os espíritos que guardavam a casa.
 
-## Sumário
+## 📚 Sumário
 
-- [Programas e modelos](#programas-e-modelos)
-- [O que ele faz](#o-que-ele-faz)
-- [Requisitos](#requisitos)
-- [Instalando o projeto](#instalando-o-projeto)
-- [Rodando em desenvolvimento](#rodando-em-desenvolvimento)
-- [Gerando o executável](#gerando-o-executável)
-- [Primeiros passos](#primeiros-passos)
-- [Voz](#voz)
-- [Cofre, memória, instruções e habilidades](#cofre-memória-instruções-e-habilidades)
-- [Controle da máquina](#controle-da-máquina)
-- [Componentes](#componentes)
-- [Seus dados](#seus-dados)
-- [Como funciona por dentro](#como-funciona-por-dentro)
-- [Problemas comuns](#problemas-comuns)
-- [Limitações conhecidas](#limitações-conhecidas)
+- [Programas e modelos](#-programas-e-modelos)
+- [O que ele faz](#-o-que-ele-faz)
+- [Requisitos](#-requisitos)
+- [Instalando o projeto](#-instalando-o-projeto)
+- [Rodando em desenvolvimento](#-rodando-em-desenvolvimento)
+- [Gerando o executável](#-gerando-o-executável)
+- [Primeiros passos](#-primeiros-passos)
+- [Voz](#-voz)
+- [Cofre, memória, instruções e habilidades](#-cofre-memória-instruções-e-habilidades)
+- [Controle da máquina](#-controle-da-máquina)
+- [Componentes](#-componentes)
+- [Seus dados](#-seus-dados)
+- [Como funciona por dentro](#-como-funciona-por-dentro)
+- [Problemas comuns](#-problemas-comuns)
+- [Limitações conhecidas](#-limitações-conhecidas)
 
-## Programas e modelos
+## 🧠 Programas e modelos
 
 Ao criar um agente, você escolhe o **programa** e o **modelo** que vão pensar por ele.
 
@@ -41,9 +41,9 @@ Os dois rodam sobre o **Claude Code**. No agente DeepSeek, o app aponta o Claude
 
 > O que um agente lê para responder é enviado ao fornecedor do modelo dele (Anthropic ou DeepSeek). Leve isso em conta ao escolher o programa para cada projeto.
 
-## O que ele faz
+## ✨ O que ele faz
 
-### Agentes
+### 🤖 Agentes
 
 - **Quantos você quiser**, cada um com nome, título, descrição, cor e um entre 12 personagens que piscam e respiram.
 - **Modelos prontos** na criação: Desenvolvedor, Pesquisador, Escritor, Designer, Analista de dados, Revisor de código e Assistente pessoal. Ou comece em branco.
@@ -58,14 +58,14 @@ Os dois rodam sobre o **Claude Code**. No agente DeepSeek, o app aponta o Claude
 | Automático | Executa sozinho do começo ao fim |
 | Só leitura | Lê e analisa, sem alterar nada |
 
-### Conversa
+### 💬 Conversa
 
 - Lista de conversas com busca, mensagens não lidas e aviso de quem precisa de você.
 - Resposta em tempo real, com as ferramentas usadas e os pedidos de permissão no próprio chat.
 - Botão **Pausar**, que interrompe a tarefa atual sem encerrar o agente.
 - Anexo de arquivos, ditado por voz e resposta falada.
 
-### Acompanhamento
+### 📊 Acompanhamento
 
 - **Tela de Uso:** custo por agente e por dia, totais de tokens, cota do Claude e saldo da DeepSeek. No Claude o custo é uma estimativa pelo preço da API; na DeepSeek é medido pela queda do saldo.
 - **Contexto:** quanto da memória de conversa cada agente já usou, com botão para compactar.
@@ -76,7 +76,7 @@ Os dois rodam sobre o **Claude Code**. No agente DeepSeek, o app aponta o Claude
 
 A ilha, o dock, o tema e as notificações são ajustados em **Configurações**.
 
-## Requisitos
+## 📋 Requisitos
 
 Para **usar** o app:
 
@@ -90,11 +90,11 @@ Para **compilar**, além disso:
 - **Node.js** 18, 20 ou 22+.
 - **Rust**, instalado pelo [rustup](https://rustup.rs).
 
-### Windows
+### 🪟 Windows
 
 Instale o **Build Tools do Visual Studio** com o componente "Desenvolvimento para desktop com C++". O Rust precisa dele para compilar.
 
-### Linux (Ubuntu/Debian)
+### 🐧 Linux (Ubuntu/Debian)
 
 Instale as bibliotecas do Tauri e o `cmake`, usado para compilar o programa de voz:
 
@@ -103,7 +103,7 @@ sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev
   libssl-dev libayatana-appindicator3-dev librsvg2-dev pkg-config cmake
 ```
 
-### Conferindo
+### ✅ Conferindo
 
 ```bash
 node -v
@@ -111,15 +111,15 @@ cargo -V
 claude --version
 ```
 
-## Instalando o projeto
+## 📥 Instalando o projeto
 
 ```bash
-git clone https://github.com/ogabrielalves/lares.git
-cd lares
+git clone https://github.com/ogabrielalves/LARES.git
+cd LARES
 npm install
 ```
 
-## Rodando em desenvolvimento
+## 🚀 Rodando em desenvolvimento
 
 ```bash
 npm run tauri dev
@@ -127,7 +127,7 @@ npm run tauri dev
 
 A janela do app abre e a interface recarrega sozinha quando você muda o código. Na primeira vez o Rust leva alguns minutos para compilar tudo.
 
-### Conferindo o código
+### 🔍 Conferindo o código
 
 ```bash
 npm run typecheck                    # tipos do TypeScript
@@ -142,43 +142,43 @@ cd src-tauri && cargo test --lib     # testes do Rust
 | `npm run build` | Gera só a interface, em `dist/` |
 | `npm run tauri build` | Gera o app final |
 
-## Gerando o executável
+## 📦 Gerando o executável
 
 Cada sistema gera o seu: rode no Windows para ter o `.exe` e no Linux para ter o binário Linux.
 
 | Quero | Sistema | Comando | Onde sai (em `src-tauri/target/release/`) |
 |---|---|---|---|
-| Executável solto | Windows | `npm run tauri build -- --no-bundle` | `lares.exe` |
+| Executável solto | Windows | `npm run tauri build -- --no-bundle` | `LARES.exe` |
 | Instalador | Windows | `npm run tauri build` | `bundle/nsis/` |
-| Executável solto | Linux | `npm run tauri build -- --no-bundle` | `lares` |
+| Executável solto | Linux | `npm run tauri build -- --no-bundle` | `LARES` |
 | Pacote `.deb` | Linux | `npm run tauri build -- --bundles deb` | `bundle/deb/` |
 
 A compilação final demora mais que a de desenvolvimento, porque otimiza o tamanho do programa.
 
-### Windows 📦
+### 🪟 Windows
 
 ```bash
 npm run tauri build -- --no-bundle
 ```
 
-Copie o `lares.exe` para onde quiser e abra com duplo clique. Não precisa instalar nada, mas o computador precisa dos [requisitos de uso](#requisitos).
+Copie o `LARES.exe` para onde quiser e abra com duplo clique. Não precisa instalar nada, mas o computador precisa dos [requisitos de uso](#-requisitos).
 
 Para um instalador (NSIS), rode `npm run tauri build`. O instalador é gerado, mas instalar e abrir por ele ainda não foi testado.
 
-### Linux 🐧
+### 🐧 Linux
 
 Só o executável:
 
 ```bash
 npm run tauri build -- --no-bundle
-./src-tauri/target/release/lares
+./src-tauri/target/release/LARES
 ```
 
 Pacote `.deb`, que instala o app e o coloca no menu de aplicativos:
 
 ```bash
 npm run tauri build -- --bundles deb
-sudo dpkg -i src-tauri/target/release/bundle/deb/Lares_*_amd64.deb
+sudo dpkg -i src-tauri/target/release/bundle/deb/LARES_*_amd64.deb
 ```
 
 Para desinstalar: `sudo apt remove lares`.
@@ -191,32 +191,32 @@ Se aparecer "mau cabeçalho de arquivo" / "bad archive header", o seu usuário t
 ```bash
 cd src-tauri/target/release/bundle/deb
 rm -rf pkg && mkdir -p pkg/DEBIAN
-cp -a Lares_*_amd64/data/. pkg/
-cp Lares_*_amd64/control/control pkg/DEBIAN/
-dpkg-deb --root-owner-group -b pkg Lares_amd64.deb
-sudo dpkg -i Lares_amd64.deb
+cp -a LARES_*_amd64/data/. pkg/
+cp LARES_*_amd64/control/control pkg/DEBIAN/
+dpkg-deb --root-owner-group -b pkg LARES_amd64.deb
+sudo dpkg -i LARES_amd64.deb
 ```
 
 </details>
 
-## Primeiros passos
+## 👣 Primeiros passos
 
-1. Abra o Lares e confira **Configurações › Componentes**: o Claude Code deve aparecer instalado e com login.
+1. Abra o LARES e confira **Configurações › Componentes**: o Claude Code deve aparecer instalado e com login.
 2. Se for usar a DeepSeek, cole a chave em **Configurações › Integrações**.
 3. Clique em **Novo agente** e siga as 4 etapas: Começar, Identidade, Cérebro e Trabalho.
 4. Abra a conversa e peça a primeira tarefa.
 
-## Voz
+## 🎤 Voz
 
 A voz é opcional e tem duas partes.
 
-### Você falando (ditado)
+### 📝 Você falando (ditado)
 
 O microfone grava, percebe quando você para de falar, transcreve **no seu computador** com o `whisper.cpp` e envia. Nenhum áudio vai para a internet e não há custo.
 
 Na primeira vez, o app pergunta se pode baixar o modelo de voz (cerca de 200 MB). No Linux não há programa pronto para baixar, então o app compila o `whisper.cpp` no seu computador, o que leva alguns minutos e exige `cmake` e `g++`.
 
-### O agente falando
+### 🔊 O agente falando
 
 Usa o [Fish Audio](https://fish.audio), com o modelo gratuito `s2.1-pro-free`.
 
@@ -228,7 +228,7 @@ Em **Configurações › Comportamento** você escolhe se o agente fala um resum
 
 > Em Área de Trabalho Remota (RDP), ative a gravação de áudio local nas opções da conexão, senão o microfone não aparece.
 
-## Cofre, memória, instruções e habilidades
+## 🧰 Cofre, memória, instruções e habilidades
 
 | Recurso | Para que serve |
 |---|---|
@@ -237,25 +237,25 @@ Em **Configurações › Comportamento** você escolhe se o agente fala um resum
 | **Instruções** | Regras fixas de comportamento de um agente |
 | **Habilidades** | Passo a passo de tipos de tarefa (skills do Claude Code) |
 
-### Cofre
+### 🔐 Cofre
 
 Fica em **Configurações › Cofre**. No Windows os valores são cifrados com o DPAPI, na sua conta e no seu computador. **No Linux eles ficam em texto**, num arquivo com permissão 600.
 
 Itens com nome de variável (ex.: `DATABASE_URL`) viram variáveis de ambiente dos agentes iniciados depois. Se você passar um segredo no chat, o agente o guarda no Cofre e um cartão avisa. Pelo Cofre o agente só lista nomes e salva itens, mas, como os valores estão no ambiente dele, um comando que ele rode consegue lê-los. Guarde ali apenas o que seus agentes podem usar.
 
-### Memória
+### 💭 Memória
 
 Cada agente guarda fatos e preferências úteis para as próximas conversas (até 40, com 400 caracteres cada). Nas configurações do agente, em **Memórias**, você vê, adiciona, edita, apaga ou desliga o registro.
 
-### Instruções
+### 📄 Instruções
 
 Em **Instruções**, carregue um arquivo `.md` com as regras do agente, como um `AGENTS.md` (por exemplo, "sempre responda curto").
 
-### Habilidades
+### 🧩 Habilidades
 
 Em **Habilidades** você vê, cria, apaga e liga ou desliga as skills de cada agente. Elas vêm de três lugares: pessoais (`~/.claude/skills`), do projeto (`<pasta>/.claude/skills`) e sincronizadas da conta (só leitura).
 
-## Controle da máquina
+## 🎮 Controle da máquina
 
 Com a opção **Liberar controle da máquina** (configurações do agente, em **Permissões**), o agente pode ver a tela, abrir programas, clicar e digitar. Ela vem **desligada** e vale na hora.
 
@@ -266,9 +266,9 @@ Com a opção **Liberar controle da máquina** (configurações do agente, em **
 
 No Windows, a janela em que ele está mexendo ganha uma **borda e uma vinheta azul**. Os cliques passam por elas, elas ficam de fora dos prints e somem quando a resposta termina.
 
-### cua-driver
+### 🔌 cua-driver
 
-O Lares usa o [cua-driver](https://github.com/trycua/cua), da Cua (gratuito, licença MIT), que na maioria dos programas age nas janelas sem tirar o seu mouse do lugar. O cursor dele mostra o nome do agente.
+O LARES usa o [cua-driver](https://github.com/trycua/cua), da Cua (gratuito, licença MIT), que na maioria dos programas age nas janelas sem tirar o seu mouse do lugar. O cursor dele mostra o nome do agente.
 
 Se ele não estiver instalado, a tela de Agentes mostra o botão **Instalar**, que roda o instalador oficial sem iniciar com o sistema, sem se conectar a outros agentes e com as estatísticas de uso desligadas. Para instalar na mão:
 
@@ -283,11 +283,11 @@ curl -fsSL https://cua.ai/driver/install.sh | bash -s -- --no-connect --no-test
 
 Sem o cua-driver, o Windows usa um controle próprio mais simples, que mexe no seu mouse de verdade. No Linux, os agentes ficam sem acesso à tela.
 
-Para usar outro executável, defina `LARES_CUA_DRIVER` com o caminho, ou `LARES_CUA_DRIVER=off` para não usar. A extensão opcional `cua-perception` tem licença AGPL e fica bloqueada no Lares.
+Para usar outro executável, defina `LARES_CUA_DRIVER` com o caminho, ou `LARES_CUA_DRIVER=off` para não usar. A extensão opcional `cua-perception` tem licença AGPL e fica bloqueada no LARES.
 
-## Componentes
+## 🔧 Componentes
 
-Em **Configurações › Componentes** fica tudo o que o Lares usa no computador. Cada item é testado de verdade, ao abrir a aba e no botão **Verificar de novo**.
+Em **Configurações › Componentes** fica tudo o que o LARES usa no computador. Cada item é testado de verdade, ao abrir a aba e no botão **Verificar de novo**.
 
 - **Seu computador:** sistema, processador, memória e placa de vídeo. Se o driver de vídeo tiver mais de um ano, aparece o link do fabricante (o app não instala drivers).
 - **Essencial:** Claude Code, com versão, caminho e login.
@@ -300,9 +300,9 @@ Nada é instalado sem clique: antes aparecem tamanho, licença, origem e se vai 
 
 Relatório pelo terminal: `cd src-tauri && cargo test --lib relatorio -- --ignored --nocapture`.
 
-## Seus dados
+## 📁 Seus dados
 
-Tudo fica em `%LOCALAPPDATA%\Lares` (Windows) ou `~/.local/share/Lares` (Linux).
+Tudo fica em `%LOCALAPPDATA%\LARES` (Windows) ou `~/.local/share/LARES` (Linux).
 
 | Arquivo ou pasta | Conteúdo |
 |---|---|
@@ -319,11 +319,11 @@ Tudo fica em `%LOCALAPPDATA%\Lares` (Windows) ou `~/.local/share/Lares` (Linux).
 - **Limpar conversa** zera o histórico de um agente. O arquivo dele só some quando você apaga o agente.
 - Ao reabrir, o agente retoma a conversa (`claude --resume`). Essa parte é guardada pelo Claude Code em `~/.claude/projects`, que por padrão apaga conversas paradas há mais de 30 dias (`cleanupPeriodDays`). Nesse caso o histórico continua no chat e um aviso mostra que o agente começou do zero.
 
-### Vindo do Claudios
+### 🔄 Vindo do Claudios
 
-O app se chamava **Claudios**. Na primeira abertura, o Lares move os dados antigos para as pastas novas e passa a cifrar o Cofre com a chave nova. Feche o app antigo antes e não volte a usá-lo depois.
+O app se chamava **Claudios**. Na primeira abertura, o LARES move os dados antigos para as pastas novas e passa a cifrar o Cofre com a chave nova. Feche o app antigo antes e não volte a usá-lo depois.
 
-## Como funciona por dentro
+## 🔩 Como funciona por dentro
 
 ```
 src/              interface em React + TypeScript
@@ -351,7 +351,7 @@ O próprio executável também serve duas ferramentas aos agentes, via MCP:
 
 No Windows, os processos ficam presos a um Job Object, então nenhum sobra rodando se o app fechar de forma inesperada. No Linux eles são encerrados no fechamento normal, mas podem sobrar se o app travar.
 
-## Problemas comuns
+## 🆘 Problemas comuns
 
 | Problema | O que fazer |
 |---|---|
@@ -362,7 +362,7 @@ No Windows, os processos ficam presos a um Job Object, então nenhum sobra rodan
 | Build falha depois de mover ou renomear a pasta | Rode `cargo clean` dentro de `src-tauri` |
 | Microfone não aparece por RDP | Ative a gravação de áudio local na conexão |
 
-## Limitações conhecidas
+## 🚧 Limitações conhecidas
 
 - No Linux, só o Ubuntu 24.04 foi testado. Microfone, controle da máquina e instalação do cua-driver ainda não foram testados lá.
 - A borda e a vinheta azul só existem no Windows.

@@ -1,4 +1,4 @@
-//! Aba "Componentes": verifica tudo o que o Lares usa neste computador e instala,
+//! Aba "Componentes": verifica tudo o que o LARES usa neste computador e instala,
 //! remove ou testa cada parte, sempre a partir de um clique do usuário.
 
 use std::collections::HashSet;
@@ -112,7 +112,7 @@ pub struct WhisperReport {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ScreenReport {
-    /// Controle próprio do Lares (print, clique, teclado): só no Windows.
+    /// Controle próprio do LARES (print, clique, teclado): só no Windows.
     own_control: bool,
     cua: CuaStatus,
     /// O cua-driver respondeu à pergunta de versão.
@@ -224,7 +224,7 @@ pub async fn components_install(app: AppHandle, id: String) -> AppResult<()> {
     result
 }
 
-/// Remove um motor ou modelo baixado pelo Lares e devolve quantos bytes liberou.
+/// Remove um motor ou modelo baixado pelo LARES e devolve quantos bytes liberou.
 #[tauri::command]
 pub fn components_remove(id: String) -> AppResult<u64> {
     if JobGuard::is_running(&id) {
