@@ -1,20 +1,22 @@
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { Button } from '@/components/atoms/Button';
-import { Icon } from '@/components/atoms/Icon';
+import { Icon, type IconName } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { Bot } from '@/components/organisms/Bot';
 import { ModalLayout } from '@/components/templates/ModalLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
+import { memoryList, type MemoryView } from '@/services/memory';
 import { playPreview, stopPreview } from '@/services/speaker';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { voiceFor } from '@/stores/settingsStore';
-import { useUiStore } from '@/stores/uiStore';
+import { useUiStore, type AgentSettingsTab } from '@/stores/uiStore';
 import type { DeepseekModelId, Effort, ModelId, Personality } from '@/types/agent';
 import { effortName, modelName } from '@/utils/labels';
 import { voiceName, type Voice } from '@/utils/voices';
 import { ModelTab } from './parts/ModelTab';
 import { DEEPSEEK_EFFORTS, DEEPSEEK_MODELS, deepseekEffort, deepseekModelName, isDeepseekModel } from '@/services/deepseek';
 import { GeneralTab } from './parts/GeneralTab';
+import { MemoryTab } from './parts/MemoryTab';
 import { PermissionsTab } from './parts/PermissionsTab';
 import { PersonalityTab } from './parts/PersonalityTab';
 import { VoiceTab } from './parts/VoiceTab';
@@ -23,16 +25,33 @@ import styles from './ClaudeSettingsPage.module.css';
 const MAX_CHARS = 20000;
 const isMarkdown = (f: File) => /\.(md|markdown)$/i.test(f.name) || f.type === 'text/markdown';
 
-type Tab = 'geral' | 'modelo' | 'voz' | 'pers' | 'perm';
+type Tab = AgentSettingsTab;
 
-/** Configurações do agente (Claude ou DeepSeek). Permissões valem na hora; modelo, voz e personalidade só ao clicar em Salvar. */
-export function ClaudeSettingsPage({ id }: { id: string }) {
+/** Memória do agente, relida quando ele guarda algo novo (cada memória guardada vira um cartão no chat). */
+function useAgentMemory(id: string) {
+  const saves = useAgentsStore(
+    (s) => s.agents[id]?.items.reduce((n, it) => (it.kind === 'decision' && it.tone === 'memory' ? n + 1 : n), 0) ?? 0,
+  );
+  const [memory, setMemory] = useState<MemoryView | null>(null);
+  const reload = useCallback(() => {
+    void memoryList(id)
+      .then(setMemory)
+      .catch(() => setMemory({ enabled: true, items: [] }));
+  }, [id]);
+  useEffect(reload, [reload, saves]);
+  return { memory, reload };
+}
+
+/** Configurações do agente (Claude ou DeepSeek), com um menu lateral de seções.
+ *  Permissões e Memória valem na hora; modelo, voz e personalidade só ao clicar em Salvar. */
+export function ClaudeSettingsPage({ id, tab: initialTab }: { id: string; tab?: Tab }) {
   const agent = useAgentsStore((s) => s.agents[id]);
   const setVoice = useAgentsStore((s) => s.setVoice);
   const closeModal = useUiStore((s) => s.closeModal);
   const { configure, applyPersonality } = useAgentActions();
+  const { memory, reload: reloadMemory } = useAgentMemory(id);
 
-  const [tab, setTab] = useState<Tab>('geral');
+  const [tab, setTab] = useState<Tab>(initialTab ?? 'geral');
   const isDs = agent?.config.engine === 'deepseek';
   const [model, setModel] = useState<ModelId>(!isDs && agent && !isDeepseekModel(agent.config.model) ? agent.config.model : 'sonnet');
   const [dsModel, setDsModel] = useState<DeepseekModelId>(isDs && agent && isDeepseekModel(agent.config.model) ? agent.config.model : 'deepseek-flash');
@@ -82,16 +101,18 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
   };
 
   const modelLabel = `${isDs ? deepseekModelName(dsModel) : modelName(model)} · esforço ${effortName(effort)}`;
-  const tabs: { id: Tab; label: string; note: string }[] = [
-    { id: 'geral', label: 'Geral', note: '' },
-    { id: 'modelo', label: 'Modelo', note: isDs ? deepseekModelName(dsModel) : modelName(model) },
-    { id: 'voz', label: 'Voz', note: voiceName(voice) },
-    { id: 'pers', label: 'Personalidade', note: pers ? 'Ativa' : 'Nenhuma' },
-    { id: 'perm', label: 'Permissões', note: '' },
+  const memNote = !memory ? '' : !memory.enabled ? 'Desligada' : `${memory.items.length} ${memory.items.length === 1 ? 'memória' : 'memórias'}`;
+  const tabs: { id: Tab; label: string; note: string; icon: IconName }[] = [
+    { id: 'geral', label: 'Geral', note: '', icon: 'info' },
+    { id: 'modelo', label: 'Modelo', note: isDs ? deepseekModelName(dsModel) : modelName(model), icon: 'chip' },
+    { id: 'voz', label: 'Voz', note: voiceName(voice), icon: 'volume' },
+    { id: 'pers', label: 'Personalidade', note: pers ? 'Ativa' : 'Nenhuma', icon: 'user' },
+    { id: 'perm', label: 'Permissões', note: config.screenControl ? 'Máquina liberada' : 'Restrito', icon: 'shieldCheck' },
+    { id: 'mem', label: 'Memória', note: memNote, icon: 'bulb' },
   ];
 
   return (
-    <ModalLayout titleId="cc-titulo" maxWidth={720} onClose={closeModal}>
+    <ModalLayout titleId="cc-titulo" maxWidth={880} onClose={closeModal}>
       <div className={styles.shell} data-hue={config.color}>
         <div className={styles.top}>
           <Bot color={config.color} accessory={config.accessory} size={44} round label={config.name} />
@@ -104,43 +125,52 @@ export function ClaudeSettingsPage({ id }: { id: string }) {
           </IconButton>
         </div>
 
-        <div className={styles.tabs} role="tablist" aria-label="Seções">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              id={`cc-tab-${t.id}`}
-              aria-selected={t.id === tab}
-              aria-controls="cc-panel"
-              className={`${styles.tab} ${t.id === tab ? styles.tabOn : ''}`}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-              {t.note && <span className={styles.tabNote}>{t.note}</span>}
-            </button>
-          ))}
-        </div>
-
-        <div className={styles.body} id="cc-panel" role="tabpanel" aria-labelledby={`cc-tab-${tab}`} key={tab}>
-          {tab === 'geral' && <GeneralTab agent={agent} modelLabel={modelLabel} />}
-          {tab === 'modelo' &&
-            (isDs ? (
-              <ModelTab model={dsModel} effort={effort} onModel={setDsModel} onEffort={setEffort} options={DEEPSEEK_MODELS} levels={DEEPSEEK_EFFORTS} />
-            ) : (
-              <ModelTab model={model} effort={effort} onModel={setModel} onEffort={setEffort} />
+        <div className={styles.split}>
+          <nav className={styles.menu} role="tablist" aria-orientation="vertical" aria-label="Seções">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                id={`cc-tab-${t.id}`}
+                aria-selected={t.id === tab}
+                aria-controls="cc-panel"
+                title={t.label}
+                className={`${styles.menuItem} ${t.id === tab ? styles.menuOn : ''}`}
+                onClick={() => setTab(t.id)}
+              >
+                <span className={styles.menuIcon} aria-hidden="true">
+                  <Icon name={t.icon} size={17} />
+                </span>
+                <span className={styles.menuText}>
+                  <span className={styles.menuLabel}>{t.label}</span>
+                  {t.note && <span className={styles.menuNote}>{t.note}</span>}
+                </span>
+              </button>
             ))}
-          {tab === 'voz' && (
-            <VoiceTab
-              voice={voice}
-              playing={playing}
-              error={voiceError}
-              onPick={setVoiceId}
-              onTest={(v) => void testVoice(v)}
-            />
-          )}
-          {tab === 'perm' && <PermissionsTab agent={agent} />}
-          {tab === 'pers' && <PersonalityTab personality={pers} error={persError} onFile={(e) => void onFile(e)} onRemove={() => setPers(null)} />}
+          </nav>
+
+          <div className={styles.body} id="cc-panel" role="tabpanel" aria-labelledby={`cc-tab-${tab}`} key={tab}>
+            {tab === 'geral' && <GeneralTab agent={agent} modelLabel={modelLabel} />}
+            {tab === 'modelo' &&
+              (isDs ? (
+                <ModelTab model={dsModel} effort={effort} onModel={setDsModel} onEffort={setEffort} options={DEEPSEEK_MODELS} levels={DEEPSEEK_EFFORTS} />
+              ) : (
+                <ModelTab model={model} effort={effort} onModel={setModel} onEffort={setEffort} />
+              ))}
+            {tab === 'voz' && (
+              <VoiceTab
+                voice={voice}
+                playing={playing}
+                error={voiceError}
+                onPick={setVoiceId}
+                onTest={(v) => void testVoice(v)}
+              />
+            )}
+            {tab === 'perm' && <PermissionsTab agent={agent} />}
+            {tab === 'pers' && <PersonalityTab personality={pers} error={persError} onFile={(e) => void onFile(e)} onRemove={() => setPers(null)} />}
+            {tab === 'mem' && <MemoryTab agentId={id} name={config.name} memory={memory} reload={reloadMemory} />}
+          </div>
         </div>
 
         <div className={styles.footer}>

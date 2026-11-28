@@ -3,12 +3,16 @@ import { useShallow } from 'zustand/react/shallow';
 import type { Agent, AgentConfig, AgentEnvelope, Decision, Personality } from '@/types/agent';
 import { fileBaseName } from '@/utils/attachments';
 import { nextId, reduceAgent } from './agentReducer';
-import { initialVoiceId } from './settingsStore';
+import { newAgent } from './newAgent';
 
 type AgentsState = {
   agents: Record<string, Agent>;
   order: string[];
   addAgent: (id: string, config: AgentConfig) => void;
+  /** Traz de volta os agentes guardados da última vez (antes dos criados agora). */
+  restoreAgents: (list: Agent[]) => void;
+  /** A conversa não pôde ser retomada: avisa no chat e zera o que era da sessão antiga. */
+  forgetSession: (id: string) => void;
   removeAgent: (id: string) => void;
   applyEvent: (e: AgentEnvelope) => void;
   pushUser: (ids: string[], text: string, files?: string[]) => void;
@@ -27,34 +31,27 @@ export const useAgentsStore = create<AgentsState>((set) => ({
   order: [],
   addAgent: (id, config) =>
     set((s) => ({
-      agents: {
-        ...s.agents,
-        [id]: {
-          id,
-          config,
-          status: 'idle',
-          tool: null,
-          items: [],
-          permission: null,
-          task: '',
-          lastText: '',
-          personality: null,
-          contextUsed: 0,
-          contextWindow: 200_000,
-          totalTokens: 0,
-          costUsd: 0,
-          voice: { enabled: false, voiceId: initialVoiceId() },
-          streaming: '',
-          compacting: false,
-          contextReport: null,
-          contextLoading: false,
-          looping: false,
-          alive: true,
-          sessionId: null,
-        },
-      },
+      agents: { ...s.agents, [id]: newAgent(id, config) },
       order: [...s.order, id],
     })),
+
+  restoreAgents: (list) =>
+    set((s) => {
+      const added = list.filter((a) => !s.agents[a.id]);
+      return {
+        agents: { ...s.agents, ...Object.fromEntries(added.map((a) => [a.id, a])) },
+        order: [...added.map((a) => a.id), ...s.order],
+      };
+    }),
+
+  forgetSession: (id) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      const text = 'O Claude Code não tem mais a memória desta conversa. O histórico continua aqui, mas ele começa do zero.';
+      const items: Agent['items'] = [...a.items, { kind: 'notice', id: nextId('n'), at: Date.now(), text }];
+      return { agents: { ...s.agents, [id]: { ...a, sessionId: null, contextUsed: 0, costUsd: 0, items } } };
+    }),
 
   removeAgent: (id) =>
     set((s) => {

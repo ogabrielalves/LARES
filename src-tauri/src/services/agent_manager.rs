@@ -28,7 +28,8 @@ impl AgentManager {
 
     /// O `id` vem da interface (que já registra o agente antes de chamar),
     /// assim nenhum evento chega antes de a UI conhecer o Claude.
-    pub fn create(&self, app: AppHandle, id: String, mut cfg: AgentConfig) -> AppResult<()> {
+    /// `session`: conversa guardada a retomar. Devolve `false` se ela foi pedida mas não existe mais.
+    pub fn create(&self, app: AppHandle, id: String, mut cfg: AgentConfig, session: Option<String>) -> AppResult<bool> {
         // "Sem pasta": o Claude trabalha na pasta do usuário (perguntas, ajustes no PC).
         if cfg.project_path.trim().is_empty() {
             if let Some(home) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) {
@@ -39,11 +40,18 @@ impl AgentManager {
             return Err(AppError::InvalidFolder(cfg.project_path));
         }
         let mut agents = self.agents.lock().unwrap();
+        // A tela recarregou e o Claude continua rodando: não abre outro por cima.
+        if agents.get(&id).is_some_and(|h| !h.tx.is_closed()) {
+            return Ok(true);
+        }
+        let wanted = session.is_some();
+        let resume = claude_process::resumable(session);
+        let resumed = !wanted || resume.is_some();
         let (tx, rx) = mpsc::channel(64);
         // Claude e DeepSeek rodam no mesmo Claude Code (a DeepSeek só troca o endereço da API).
-        let join = tauri::async_runtime::spawn(claude_process::run(app, id.clone(), cfg, rx));
+        let join = tauri::async_runtime::spawn(claude_process::run(app, id.clone(), cfg, resume, rx));
         agents.insert(id, AgentHandle { tx, join });
-        Ok(())
+        Ok(resumed)
     }
 
     fn sender(&self, id: &str) -> AppResult<mpsc::Sender<Cmd>> {
@@ -74,7 +82,7 @@ impl AgentManager {
         Ok(())
     }
 
-    /// Encerra todos os Claudes e limpa o estado em memória.
+    /// Encerra todos os Claudes (as conversas guardadas no disco continuam).
     pub fn shutdown_all(&self) {
         let handles: Vec<AgentHandle> =
             self.agents.lock().unwrap().drain().map(|(_, h)| h).collect();

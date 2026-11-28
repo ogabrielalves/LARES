@@ -74,6 +74,21 @@ pub fn personality_note(personality: Option<&str>, delivered: bool) -> Option<St
     }
 }
 
+/// Bloco da memória do agente: a lista inteira, que substitui a anterior. Curto de propósito
+/// (vai uma vez por conversa; ver `infra::memory`). `None` quando não há nada a dizer.
+pub fn memory_note(items: &[(u32, String)], enabled: bool, had_before: bool) -> Option<String> {
+    let off = if enabled { "" } else { "
+(Registro desligado pelo usuário: não guarde memórias novas.)" };
+    if items.is_empty() {
+        return had_before.then(|| format!("[MEMÓRIA vazia: o usuário apagou as memórias; esqueça as anteriores.]{off}"));
+    }
+    let list = items.iter().map(|(n, t)| format!("{n}. {t}")).collect::<Vec<_>>().join("
+");
+    Some(format!("[MEMÓRIA — substitui a anterior]
+{list}{off}
+[FIM DA MEMÓRIA]"))
+}
+
 const ATTACH_HEADER: &str = "Arquivos anexados (abra e leia antes de responder):";
 const ATTACH_NO_TEXT: &str = "Veja os arquivos anexados.";
 
@@ -94,13 +109,14 @@ fn voice_rules(mode: VoiceMode) -> Option<&'static str> {
 }
 
 /// Monta o texto final enviado ao modelo, na ordem:
-/// aviso de tela, personalidade, texto do usuário, anexos e regras de voz.
-pub fn compose(msg: &Outgoing, screen: Option<bool>, personality: Option<String>) -> String {
+/// aviso de tela, personalidade, memória, texto do usuário, anexos e regras de voz.
+pub fn compose(msg: &Outgoing, screen: Option<bool>, personality: Option<String>, memory: Option<String>) -> String {
     let mut parts: Vec<String> = Vec::new();
     if let Some(on) = screen {
         parts.push(screen_note(on).into());
     }
     parts.extend(personality);
+    parts.extend(memory);
     let text = msg.text.trim();
     let files: Vec<&str> = msg.files.iter().map(|f| f.trim()).filter(|f| !f.is_empty()).collect();
     if files.is_empty() {
@@ -124,24 +140,25 @@ mod tests {
 
     #[test]
     fn plain_message_is_untouched() {
-        assert_eq!(compose(&msg("oi", &[], VoiceMode::Off), None, None), "oi");
+        assert_eq!(compose(&msg("oi", &[], VoiceMode::Off), None, None, None), "oi");
     }
 
     #[test]
     fn parts_come_in_order() {
         let p = personality_note(Some("Dev Java"), false);
-        let out = compose(&msg("oi", &["C:\\a.txt"], VoiceMode::Summary), Some(true), p);
+        let out = compose(&msg("oi", &["C:\\a.txt"], VoiceMode::Summary), Some(true), p, memory_note(&[(1, "Usa pnpm.".into())], true, false));
         let screen = out.find("LIBERADO").unwrap();
         let persona = out.find("Dev Java").unwrap();
+        let mem = out.find("1. Usa pnpm.").unwrap();
         let text = out.find("oi\n\nArquivos anexados").unwrap();
         let voice = out.find("[FALA]").unwrap();
-        assert!(screen < persona && persona < text && text < voice);
+        assert!(screen < persona && persona < mem && mem < text && text < voice);
         assert!(out.contains("- C:\\a.txt"));
     }
 
     #[test]
     fn attachments_without_text() {
-        let out = compose(&msg("  ", &["a.png"], VoiceMode::Off), None, None);
+        let out = compose(&msg("  ", &["a.png"], VoiceMode::Off), None, None, None);
         assert!(out.starts_with(ATTACH_NO_TEXT));
     }
 
@@ -149,6 +166,14 @@ mod tests {
     fn personality_removal_only_after_delivery() {
         assert!(personality_note(None, false).is_none());
         assert!(personality_note(None, true).unwrap().contains("removida"));
+    }
+
+    #[test]
+    fn memory_note_only_when_needed() {
+        assert!(memory_note(&[], true, false).is_none());
+        assert!(memory_note(&[], true, true).unwrap().contains("vazia"));
+        let n = memory_note(&[(3, "a".into())], false, false).unwrap();
+        assert!(n.contains("3. a") && n.contains("desligado"));
     }
 
     #[test]

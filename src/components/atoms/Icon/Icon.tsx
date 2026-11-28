@@ -59,6 +59,9 @@ const PATHS = {
   eraser: 'M3 21h18M5 21l-1.5-6 9-9 6 6-9 9M12.5 6l3-3 6 6-3 3',
   arrowUp: 'M12 19V5M5 12l7-7 7 7',
   checks: 'M2 12.5l4.5 4.5L15 8M10 15.5l1.5 1.5L21 8',
+  user: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  shieldCheck: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+  bulb: 'M12 3a6 6 0 0 0-6 6c0 2 1 3.5 2 4.5V17h8v-3.5c1-1 2-2.5 2-4.5a6 6 0 0 0-6-6zM9 21h6',
 } as const;
 
 export type IconName = keyof typeof PATHS;

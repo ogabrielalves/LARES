@@ -11,8 +11,9 @@ export const EVENT_CHANNEL = 'agent://event';
 /** Quais programas de agente estão instalados neste computador. */
 export const enginesStatus = () => invoke<EnginesStatus>('engines_status');
 
-export const createAgent = (id: string, config: AgentConfig) =>
-  invoke<void>('create_agent', { id, config });
+/** `session`: conversa a retomar. Devolve `false` se ela foi pedida mas o Claude Code não a tem mais. */
+export const createAgent = (id: string, config: AgentConfig, session: string | null = null) =>
+  invoke<boolean>('create_agent', { id, config, session });
 
 /** Manda a intenção (texto, anexos, voz); o backend escreve o que vai ao modelo (`src-tauri/src/prompts`). */
 export const sendMessage = (ids: string[], message: OutgoingMessage) =>

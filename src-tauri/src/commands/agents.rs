@@ -25,8 +25,9 @@ pub fn create_agent(
     manager: State<'_, AgentManager>,
     id: String,
     config: AgentConfig,
-) -> AppResult<()> {
-    manager.create(app, id, config)
+    session: Option<String>,
+) -> AppResult<bool> {
+    manager.create(app, id, config, session)
 }
 
 #[tauri::command]

@@ -8,7 +8,7 @@ import { useUiStore } from '@/stores/uiStore';
 import type { ChatItem, Decision, PendingPermission, ToolInput } from '@/types/agent';
 import { fileBaseName } from '@/utils/attachments';
 import { diffStats, lineDiff, type DiffLine } from '@/utils/diff';
-import { isComputerTool, isShellTool, summarizeTool, toolName, VAULT_SAVE_TOOL } from '@/utils/labels';
+import { isComputerTool, isShellTool, MEMORY_SAVE_TOOL, summarizeTool, toolName, VAULT_SAVE_TOOL } from '@/utils/labels';
 import styles from './Interactions.module.css';
 
 type ToolItem = Extract<ChatItem, { kind: 'tool' }>;
@@ -17,8 +17,8 @@ const str = (v: unknown) => (typeof v === 'string' ? v : '');
 /** Ferramentas que mexem em arquivos: viram um diff em vez de uma linha na Atividade. */
 export const EDIT_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
 /** Ferramentas que viram cartão próprio (ou somem: a resposta fica registrada como decisão). */
-// vault_save vira o cartão "Segredo guardado no Cofre" (agentReducer), não um cartão de ferramenta.
-export const HIDDEN_TOOLS = new Set(['TodoWrite', 'AskUserQuestion', 'ExitPlanMode', VAULT_SAVE_TOOL]);
+// vault_save e memory_save viram cartões próprios (agentReducer), não um cartão de ferramenta.
+export const HIDDEN_TOOLS = new Set(['TodoWrite', 'AskUserQuestion', 'ExitPlanMode', VAULT_SAVE_TOOL, MEMORY_SAVE_TOOL]);
 
 /** Caminho curto para mostrar: relativo à pasta do projeto quando estiver dentro dela. */
 export function shortPath(path: string, project: string): string {
@@ -62,8 +62,24 @@ export function PlanCard({ input, active = true }: { input: ToolInput; active?: 
 
 // ---------- Decisão já tomada ----------
 
-export function DecisionRow({ d }: { d: Decision }) {
+export function DecisionRow({ d, agentId }: { d: Decision; agentId?: string }) {
   const openModal = useUiStore((s) => s.openModal);
+  if (d.tone === 'memory' && agentId) {
+    return (
+      <button
+        type="button"
+        className={`${styles.answer} ${styles.vault}`}
+        title="Abrir a Memória do agente"
+        onClick={() => openModal({ name: 'claudeSettings', id: agentId, tab: 'mem' })}
+      >
+        <Icon name="bulb" size={16} strokeWidth={2.4} />
+        <span>
+          <strong>{d.title}</strong> {d.note}
+        </span>
+        <Icon name="external" size={14} />
+      </button>
+    );
+  }
   if (d.tone === 'vault') {
     return (
       <button

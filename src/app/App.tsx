@@ -11,6 +11,7 @@ import { useQuotaStore } from '@/stores/quotaStore';
 import { metaOf, useUsageStore } from '@/stores/usageStore';
 import { useUiStore } from '@/stores/uiStore';
 import { useIslandBridge } from '@/hooks/useIslandBridge';
+import { restoreAgents, usePersistence } from '@/hooks/usePersistence';
 import { AgentsPage } from '@/pages/Agents/AgentsPage';
 import { UsagePage } from '@/pages/Usage/UsagePage';
 import { ConversationPage } from '@/pages/Conversation/ConversationPage';
@@ -26,6 +27,7 @@ export function App() {
   const view = useUiStore((s) => s.view);
   const modal = useUiStore((s) => s.modal);
   useIslandBridge();
+  usePersistence();
 
   // Tema no <html>
   useEffect(() => {
@@ -104,7 +106,11 @@ export function App() {
       }
     }).then((fn) => {
       if (cancelled) fn();
-      else unlisten = fn;
+      else {
+        unlisten = fn;
+        // Só depois de ouvir os eventos: os Claudes guardados voltam a rodar.
+        void restoreAgents();
+      }
     });
     return () => {
       cancelled = true;
@@ -118,7 +124,7 @@ export function App() {
       {view.name === 'usage' && <UsagePage />}
       {view.name === 'conversation' && <ConversationPage id={view.id} />}
       {modal?.name === 'new' && <NewAgentPage />}
-      {modal?.name === 'claudeSettings' && <ClaudeSettingsPage id={modal.id} />}
+      {modal?.name === 'claudeSettings' && <ClaudeSettingsPage id={modal.id} tab={modal.tab} />}
       {modal?.name === 'settings' && <SettingsPage />}
       {modal?.name === 'voice' && <VoicePage id={modal.id} />}
       {modal?.name === 'personality' && <PersonalityPage id={modal.id} />}

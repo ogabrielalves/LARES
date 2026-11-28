@@ -1,6 +1,6 @@
 import type { Agent, AgentEvent, ChatItem } from '@/types/agent';
 import { parseContextReport } from '@/utils/contextReport';
-import { VAULT_SAVE_TOOL } from '@/utils/labels';
+import { MEMORY_SAVE_TOOL, VAULT_SAVE_TOOL } from '@/utils/labels';
 import { formatTokens } from '@/utils/usage';
 import { splitSpeech, withoutTags } from '@/utils/voiceStyle';
 
@@ -63,6 +63,12 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
         const name = typeof tool.input.name === 'string' ? tool.input.name : '';
         items.push({ kind: 'decision', id: nextId('d'), at: Date.now(), tone: 'vault', title: 'Segredo guardado no Cofre:', note: name });
       }
+      // Memória guardada (a ferramenta responde "Guardada"/"atualizada"; com o registro desligado, nada vira cartão).
+      const saved = typeof event.content === 'string' && /Guardada|atualizada/.test(event.content);
+      if (tool?.kind === 'tool' && tool.name === MEMORY_SAVE_TOOL && !event.isError && saved) {
+        const text = typeof tool.input.text === 'string' ? tool.input.text : '';
+        items.push({ kind: 'decision', id: nextId('d'), at: Date.now(), tone: 'memory', title: 'Memória guardada:', note: text });
+      }
       return { ...agent, items };
     }
 
@@ -97,7 +103,7 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
     }
 
     case 'cleared':
-      return { ...agent, items: [], streaming: '', lastText: '', contextUsed: 0, tool: null, permission: null, looping: false };
+      return { ...agent, sessionId: null, items: [], streaming: '', lastText: '', contextUsed: 0, tool: null, permission: null, looping: false };
 
     case 'turnDone':
       return { ...agent, compacting: false, streaming: '', lastText: withoutTags(splitSpeech(event.text).display) || agent.lastText };

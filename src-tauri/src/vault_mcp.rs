@@ -4,6 +4,7 @@
 //!
 //! - `vault_list`: nomes e notas dos itens, **nunca os valores**.
 //! - `vault_save`: guarda um segredo que o usuário passou no chat.
+//! - `memory_save`: guarda (ou corrige) uma memória do agente (ver `infra::memory`).
 //!
 //! Os valores chegam aos agentes só como variáveis de ambiente, na hora em que cada Claude
 //! começa (`claude_process::spawn_child`).
@@ -12,6 +13,7 @@ use std::io::{BufRead, Write};
 
 use serde_json::{json, Value};
 
+use crate::infra::memory::{self, AgentSave as MemorySave};
 use crate::infra::vault::{self, AgentSave};
 
 /// Argumento que faz o executável rodar como servidor do Cofre.
@@ -20,12 +22,14 @@ pub const FLAG: &str = "--vault-mcp";
 pub const SERVER: &str = "claudios";
 pub const TOOL_LIST: &str = "mcp__claudios__vault_list";
 pub const TOOL_SAVE: &str = "mcp__claudios__vault_save";
-/// Liberadas sem perguntar (o usuário já mandou o segredo; listar não mostra valores).
-pub const TOOLS: &[&str] = &[TOOL_LIST, TOOL_SAVE];
+pub const TOOL_MEMORY: &str = "mcp__claudios__memory_save";
+/// Liberadas sem perguntar (o usuário já mandou o segredo; listar não mostra valores;
+/// a memória o usuário liga, desliga e edita nas Configurações do agente).
+pub const TOOLS: &[&str] = &[TOOL_LIST, TOOL_SAVE, TOOL_MEMORY];
 
 const INSTRUCTIONS: &str = "Cofre do Claudios: senhas, chaves e variáveis guardadas só neste computador, cifradas na conta do usuário. \
 Use vault_list para ver o que já existe (só nomes) e vault_save para guardar um segredo que o usuário passou no chat. \
-Os valores chegam aos agentes como variáveis de ambiente com o mesmo nome.";
+Os valores chegam aos agentes como variáveis de ambiente com o mesmo nome. memory_save guarda o que vale lembrar em conversas futuras com este agente.";
 
 /// O valor nunca vai para a tela: some da entrada da ferramenta antes de chegar à interface.
 pub fn redact(tool_name: &str, input: &mut Value) {
@@ -37,8 +41,12 @@ pub fn redact(tool_name: &str, input: &mut Value) {
 }
 
 /// Entrada deste servidor no `--mcp-config` de um agente.
-pub fn server_entry(exe: &std::path::Path, label: &str) -> Value {
-    json!({ "type": "stdio", "command": exe, "args": [FLAG, crate::computer::LABEL_FLAG, label] })
+pub fn server_entry(exe: &std::path::Path, label: &str, agent_id: &str) -> Value {
+    json!({
+        "type": "stdio",
+        "command": exe,
+        "args": [FLAG, crate::computer::LABEL_FLAG, label, crate::computer::AGENT_FLAG, crate::computer::clean_id(agent_id)]
+    })
 }
 
 fn tools() -> Value {
@@ -63,6 +71,18 @@ Chame na hora, sem perguntar. Nunca invente nem peça o valor. Depois, diga ao u
                 },
                 "required": ["name", "value", "note"]
             }
+        },
+        {
+            "name": "memory_save",
+            "description": "Guarda uma memória deste agente para as próximas conversas: preferência do usuário, regra ou decisão do projeto, fato estável. Uma frase curta. Nunca segredos (vão para o Cofre) nem o que já está no código, no CLAUDE.md ou só vale para a tarefa de agora.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "text": { "type": "string", "description": "A memória, em uma frase curta (até 400 caracteres)." },
+                    "replaces": { "type": "integer", "description": "Número de uma memória da lista [MEMÓRIA] que ficou errada ou velha: ela é trocada por esta." }
+                },
+                "required": ["text"]
+            }
         }
     ])
 }
@@ -71,7 +91,7 @@ fn text(s: impl Into<String>) -> Value {
     json!({ "type": "text", "text": s.into() })
 }
 
-fn call_tool(name: &str, args: &Value, label: &str) -> Result<String, String> {
+fn call_tool(name: &str, args: &Value, label: &str, agent: &str) -> Result<String, String> {
     match name {
         "vault_list" => {
             let items = vault::names();
@@ -115,11 +135,23 @@ fn call_tool(name: &str, args: &Value, label: &str) -> Result<String, String> {
 Não repita o valor na resposta."
             ))
         }
+        "memory_save" => {
+            if agent.is_empty() {
+                return Err("Memória indisponível para este agente.".into());
+            }
+            let text = args["text"].as_str().unwrap_or("");
+            let replaces = args["replaces"].as_u64().and_then(|n| u32::try_from(n).ok());
+            Ok(match memory::agent_save(agent, text, replaces)? {
+                MemorySave::Created(n) => format!("Guardada como memória {n}."),
+                MemorySave::Replaced(n) => format!("Memória {n} atualizada."),
+                MemorySave::Disabled => "O usuário desligou o registro de memórias deste agente. Nada foi guardado; não tente de novo.".into(),
+            })
+        }
         _ => Err(format!("Ferramenta desconhecida: {name}")),
     }
 }
 
-fn handle(msg: &Value, label: &str) -> Option<Value> {
+fn handle(msg: &Value, label: &str, agent: &str) -> Option<Value> {
     let id = msg.get("id").filter(|v| !v.is_null())?.clone();
     let method = msg["method"].as_str().unwrap_or("");
     let result = match method {
@@ -135,7 +167,7 @@ fn handle(msg: &Value, label: &str) -> Option<Value> {
             let p = &msg["params"];
             let empty = json!({});
             let args = if p["arguments"].is_object() { &p["arguments"] } else { &empty };
-            Ok(match call_tool(p["name"].as_str().unwrap_or(""), args, label) {
+            Ok(match call_tool(p["name"].as_str().unwrap_or(""), args, label, agent) {
                 Ok(t) => json!({ "content": [text(t)] }),
                 Err(e) => json!({ "content": [text(e)], "isError": true }),
             })
@@ -156,6 +188,12 @@ pub fn run() {
         .and_then(|i| args.get(i + 1))
         .map(|s| crate::computer::clean_label(s))
         .unwrap_or_default();
+    let agent = args
+        .iter()
+        .position(|a| a == crate::computer::AGENT_FLAG)
+        .and_then(|i| args.get(i + 1))
+        .map(|s| crate::computer::clean_id(s))
+        .unwrap_or_default();
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout();
     for line in stdin.lock().lines() {
@@ -164,7 +202,7 @@ pub fn run() {
             continue;
         }
         let Ok(msg) = serde_json::from_str::<Value>(&line) else { continue };
-        if let Some(resp) = handle(&msg, &label) {
+        if let Some(resp) = handle(&msg, &label, &agent) {
             if writeln!(stdout, "{resp}").and_then(|_| stdout.flush()).is_err() {
                 break;
             }
@@ -189,16 +227,16 @@ mod tests {
 
     #[test]
     fn lists_tools_and_rejects_bad_names() {
-        let list = handle(&json!({"jsonrpc":"2.0","id":1,"method":"tools/list"}), "").unwrap();
+        let list = handle(&json!({"jsonrpc":"2.0","id":1,"method":"tools/list"}), "", "").unwrap();
         let names: Vec<&str> = list["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
-        assert_eq!(names, ["vault_list", "vault_save"]);
+        assert_eq!(names, ["vault_list", "vault_save", "memory_save"]);
         for t in TOOLS {
             assert!(names.contains(&t.trim_start_matches("mcp__claudios__")));
         }
         // nome que não é de variável falha antes de tocar no arquivo
         let call = json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"vault_save","arguments":{"name":"senha do banco","value":"x","note":""}}});
-        let r = handle(&call, "Ana").unwrap();
+        let r = handle(&call, "Ana", "").unwrap();
         assert_eq!(r["result"]["isError"], true);
-        assert!(handle(&json!({"jsonrpc":"2.0","method":"notifications/initialized"}), "").is_none());
+        assert!(handle(&json!({"jsonrpc":"2.0","method":"notifications/initialized"}), "", "").is_none());
     }
 }

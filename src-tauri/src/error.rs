@@ -14,6 +14,10 @@ pub enum AppError {
     Voice(String),
     #[error("{0}")]
     Computer(String),
+    #[error("Não consegui guardar a conversa: {0}")]
+    History(String),
+    #[error("{0}")]
+    Memory(String),
 }
 
 impl AppError {
@@ -25,6 +29,8 @@ impl AppError {
             Self::AgentGone => "agentGone",
             Self::Voice(_) => "voice",
             Self::Computer(_) => "computer",
+            Self::History(_) => "history",
+            Self::Memory(_) => "memory",
         }
     }
 }

@@ -22,6 +22,15 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .manage(AgentManager::new())
         .invoke_handler(tauri::generate_handler![
+            commands::history::history_load,
+            commands::history::history_save,
+            commands::history::history_delete,
+            commands::memory::memory_list,
+            commands::memory::memory_add,
+            commands::memory::memory_edit,
+            commands::memory::memory_delete,
+            commands::memory::memory_clear,
+            commands::memory::memory_set_enabled,
             commands::agents::create_agent,
             commands::agents::engines_status,
             commands::agents::send_message,

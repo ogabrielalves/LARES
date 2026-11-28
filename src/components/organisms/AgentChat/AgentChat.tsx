@@ -560,7 +560,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
                           case 'plan':
                             return <PlanCard key={b.key} input={b.tool.input} active={agent.status === 'thinking' || agent.status === 'runningTool'} />;
                           case 'decision':
-                            return <DecisionRow key={b.key} d={b.item} />;
+                            return <DecisionRow key={b.key} d={b.item} agentId={id} />;
                           case 'files':
                             return <FilesCard key={b.key} files={b.files} project={config.projectPath} />;
                           case 'permission':

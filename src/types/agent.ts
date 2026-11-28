@@ -124,10 +124,12 @@ export type PendingPermission = {
 
 /** Como você respondeu a um pedido do agente (fica no histórico da conversa). */
 /** `vault`: um segredo foi guardado no Cofre (o cartão abre o Cofre). */
-export type Decision = { tone: 'allow' | 'deny' | 'answer' | 'vault'; title: string; note?: string };
+export type Decision = { tone: 'allow' | 'deny' | 'answer' | 'vault' | 'memory'; title: string; note?: string };
 
 export type Agent = {
   id: string;
+  /** Quando foi criado (ms): mantém a ordem da lista entre aberturas do app. */
+  createdAt: number;
   config: AgentConfig;
   status: AgentStatus;
   tool: string | null;

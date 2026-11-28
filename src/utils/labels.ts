@@ -114,9 +114,12 @@ export const isComputerTool = (name: string) => name.startsWith(COMPUTER_PREFIX)
 
 /** Ferramentas do Cofre (servidor "claudios"). O valor do segredo nunca chega à tela. */
 export const VAULT_SAVE_TOOL = 'mcp__claudios__vault_save';
+/** O agente guardou uma memória (vira cartão no chat). */
+export const MEMORY_SAVE_TOOL = 'mcp__claudios__memory_save';
 const VAULT_NAMES: Record<string, string> = {
   mcp__claudios__vault_list: 'cofre',
   [VAULT_SAVE_TOOL]: 'guardar no cofre',
+  [MEMORY_SAVE_TOOL]: 'guardar memória',
 };
 
 export const toolName = (name: string) =>
@@ -148,6 +151,8 @@ export function summarizeTool(name: string, input: ToolInput): string {
       return str(input.description);
     case 'mcp__claudios__vault_save':
       return str(input.name);
+    case MEMORY_SAVE_TOOL:
+      return str(input.text);
     default:
       if (isComputerTool(name)) {
         const xy = typeof input.x === 'number' && typeof input.y === 'number' ? `${input.x}, ${input.y}` : '';

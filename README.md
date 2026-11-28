@@ -23,7 +23,15 @@ Ele é leve (feito com Tauri, Rust e React), tem cara de app de Mac e roda no Wi
 - **Tema claro e escuro**, animações e um boneco que reage ao que o Claude está fazendo. Quando ele precisa de você, aparece um sininho na etiqueta de status.
 - **Controle da máquina.** Com a chave "Liberar controle da máquina" ligada na conversa, o Claude abre programas, clica, digita e lê as janelas, usando o [cua-driver](https://github.com/trycua/cua). Uma borda e uma vinheta azul marcam a janela em que ele está mexendo. Veja [Controle da máquina](#controle-da-máquina-cua-driver).
 
-Quando você fecha o app, todos os Claudes são encerrados e nada fica salvo. É de propósito.
+Quando você fecha o app, os processos dos Claudes são encerrados, mas os agentes e as conversas ficam guardados e voltam na próxima abertura. Veja [Conversas guardadas](#conversas-guardadas).
+
+## Conversas guardadas
+
+Cada agente fica num arquivo em `%LOCALAPPDATA%\Claudios\agents` (no Linux, `~/.local/share/Claudios/agents`), com a configuração, a personalidade, a voz e o histórico do chat. O arquivo só é apagado quando você apaga o agente. A opção **Limpar conversa** do menu continua zerando o histórico daquele agente.
+
+Ao reabrir, o Claude retoma a conversa de onde parou (`claude --resume`). Essa memória é guardada pelo próprio Claude Code em `~/.claude/projects`, que por padrão apaga conversas paradas há mais de 30 dias (opção `cleanupPeriodDays`). Se isso acontecer, o histórico continua no chat e um aviso mostra que o Claude começou do zero.
+
+Os arquivos não são cifrados: o que você escreve no chat fica legível no disco.
 
 ## Antes de começar
 

@@ -1,7 +1,7 @@
 //! Um "actor" por Claude: dono do processo `claude`, recebe comandos por canal e emite eventos.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -103,9 +103,29 @@ pub fn build_args(engine: Engine, mode: PermissionMode, model: &str, effort: &st
     args
 }
 
-fn spawn_child(id: &str, cfg: &AgentConfig) -> AppResult<Child> {
+/// Existe a conversa `session` no Claude Code? (Ele apaga as antigas sozinho; sem ela o `--resume` falha.)
+fn session_in(projects: &Path, session: &str) -> bool {
+    let file = format!("{session}.jsonl");
+    std::fs::read_dir(projects).is_ok_and(|dirs| dirs.flatten().any(|d| d.path().join(&file).is_file()))
+}
+
+/// A sessão a retomar, só se o id for válido e a conversa ainda estiver no disco.
+pub fn resumable(session: Option<String>) -> Option<String> {
+    let session = session.filter(|s| uuid::Uuid::parse_str(s).is_ok())?;
+    let config = std::env::var_os("CLAUDE_CONFIG_DIR").map(PathBuf::from).or_else(|| {
+        let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))?;
+        Some(PathBuf::from(home).join(".claude"))
+    })?;
+    session_in(&config.join("projects"), &session).then_some(session)
+}
+
+fn spawn_child(id: &str, cfg: &AgentConfig, resume: Option<&str>) -> AppResult<Child> {
     let mut cmd = Command::new(claude_binary());
     cmd.args(build_args(cfg.engine, cfg.permission_mode, &cfg.model, &cfg.effort));
+    // Conversa guardada: o Claude volta lembrando do que foi dito.
+    if let Some(session) = resume {
+        cmd.args(["--resume", session]);
+    }
     // Cofre: itens com nome de variável (ex.: DATABASE_URL) ficam disponíveis para o Claude.
     for (k, v) in crate::infra::vault::env_vars() {
         cmd.env(k, v);
@@ -176,9 +196,9 @@ fn permission_response(request_id: &str, body: Value) -> Value {
     })
 }
 
-pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Receiver<Cmd>) {
+pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<String>, mut rx: mpsc::Receiver<Cmd>) {
     let out = Out { app, id };
-    let mut child = match spawn_child(&out.id, &cfg) {
+    let mut child = match spawn_child(&out.id, &cfg, resume.as_deref()) {
         Ok(c) => c,
         Err(e) => {
             out.emit(AgentEvent::Error { message: e.to_string() });
@@ -220,6 +240,10 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
     let mut persona_dirty = false;
     let mut persona_delivered = false;
     // Controle da máquina: vale na hora pelo arquivo; o Claude fica sabendo na próxima mensagem.
+    // Conversa nova: ela ainda não recebeu a memória (retomada: já recebeu o que a sessão guardou).
+    if resume.is_none() {
+        crate::infra::memory::reset_delivery(&out.id);
+    }
     let mut screen_on = cfg.screen_control;
     let mut screen_pending = true;
     crate::computer::set_screen_allowed(&out.id, screen_on);
@@ -235,10 +259,16 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                     } else {
                         None
                     };
-                    let content = prompts::compose(&message, screen_pending.then_some(screen_on), persona);
+                    // Memória: só vai quando a conversa ainda não conhece a versão atual (uma vez por conversa).
+                    let mem = crate::infra::memory::pending(&out.id);
+                    let mem_note = mem.as_ref().and_then(|p| prompts::memory_note(&p.items, p.enabled, p.had_before));
+                    let content = prompts::compose(&message, screen_pending.then_some(screen_on), persona, mem_note);
                     let msg = json!({"type":"user","message":{"role":"user","content":content}});
                     if write_json(&mut stdin, &msg).await {
                         screen_pending = false;
+                        if let Some(p) = &mem {
+                            crate::infra::memory::mark_delivered(&out.id, p.rev);
+                        }
                         if persona_dirty {
                             persona_delivered = personality.is_some();
                             persona_dirty = false;
@@ -273,6 +303,8 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                 Some(Cmd::Compact) => {
                     let msg = json!({"type":"user","message":{"role":"user","content":"/compact"}});
                     if write_json(&mut stdin, &msg).await {
+                        // O resumo pode não trazer a lista: ela vai de novo na próxima mensagem.
+                        crate::infra::memory::reset_delivery(&out.id);
                         out.status(AgentStatus::Thinking);
                     }
                 }
@@ -287,6 +319,7 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, mut rx: mpsc::Rec
                         persona_dirty = personality.is_some();
                         persona_delivered = false;
                         screen_pending = true;
+                        crate::infra::memory::reset_delivery(&out.id);
                     }
                 }
                 Some(Cmd::SetScreenControl(on)) => {
@@ -405,6 +438,17 @@ mod tests {
         let b = build_args(Engine::Claude, PermissionMode::Ask, "x; rm -rf", "???");
         assert!(b.windows(2).any(|w| w == ["--model", "sonnet"]));
         assert!(b.windows(2).any(|w| w == ["--effort", "high"]));
+    }
+
+    #[test]
+    fn finds_saved_session_in_any_project_folder() {
+        let root = std::env::temp_dir().join(format!("claudios-sessions-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(root.join("C--projeto")).unwrap();
+        std::fs::write(root.join("C--projeto").join("abc.jsonl"), "").unwrap();
+        assert!(session_in(&root, "abc"));
+        assert!(!session_in(&root, "outra"));
+        std::fs::remove_dir_all(root).unwrap();
+        assert_eq!(resumable(Some("--model".into())), None);
     }
 
     #[test]

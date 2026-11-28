@@ -1,6 +1,7 @@
 pub mod claude_process;
 pub mod deepseek;
 pub mod engines;
+pub mod history;
 pub mod job_object;
 pub mod stream_parser;
 pub mod sysinfo;
@@ -12,3 +13,4 @@ pub mod vault;
 pub mod mcp_config;
 pub mod deepseek_usage;
 pub mod claude_usage;
+pub mod memory;

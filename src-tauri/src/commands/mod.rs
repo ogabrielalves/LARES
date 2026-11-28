@@ -2,6 +2,8 @@ pub mod agents;
 pub mod components;
 pub mod computer;
 pub mod deepseek;
+pub mod history;
+pub mod memory;
 pub mod overlay;
 pub mod voice;
 pub mod vault;
