@@ -1,5 +1,6 @@
 import type { Agent, AgentEvent, ChatItem } from '@/types/agent';
 import { parseContextReport } from '@/utils/contextReport';
+import { VAULT_SAVE_TOOL } from '@/utils/labels';
 import { formatTokens } from '@/utils/usage';
 import { splitSpeech, withoutTags } from '@/utils/voiceStyle';
 
@@ -50,15 +51,20 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
       return { ...agent, items, lastText, looping, streaming: '' };
     }
 
-    case 'toolResult':
-      return {
-        ...agent,
-        items: agent.items.map((it): ChatItem =>
-          it.kind === 'tool' && it.toolUseId === event.toolUseId
-            ? { ...it, result: event.content, isError: event.isError }
-            : it,
-        ),
-      };
+    case 'toolResult': {
+      const items = agent.items.map((it): ChatItem =>
+        it.kind === 'tool' && it.toolUseId === event.toolUseId
+          ? { ...it, result: event.content, isError: event.isError }
+          : it,
+      );
+      // Segredo guardado no Cofre: aparece no chat como o "Você escolheu" (o valor nunca chega aqui).
+      const tool = agent.items.find((it) => it.kind === 'tool' && it.toolUseId === event.toolUseId);
+      if (tool?.kind === 'tool' && tool.name === VAULT_SAVE_TOOL && !event.isError) {
+        const name = typeof tool.input.name === 'string' ? tool.input.name : '';
+        items.push({ kind: 'decision', id: nextId('d'), at: Date.now(), tone: 'vault', title: 'Segredo guardado no Cofre:', note: name });
+      }
+      return { ...agent, items };
+    }
 
     case 'permission':
       return {

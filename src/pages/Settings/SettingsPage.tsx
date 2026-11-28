@@ -8,7 +8,7 @@ import { setVoiceKey, speak, voiceKeyReady } from '@/services/voice';
 import { deepseekBalance, deepseekKeyReady, formatBalance, openDeepseekSite, setDeepseekKey, testDeepseek } from '@/services/deepseek';
 import { DeepseekCard } from './parts/DeepseekCard';
 import { useSettingsStore, type SpeechMode } from '@/stores/settingsStore';
-import { useUiStore } from '@/stores/uiStore';
+import { useUiStore, type SettingsTab } from '@/stores/uiStore';
 import { DEFAULT_VOICE_ID } from '@/utils/voices';
 import { DisplayTab } from './parts/DisplayTab';
 import { BehaviorTab } from './parts/BehaviorTab';
@@ -19,7 +19,7 @@ import { VaultTab } from './parts/vault/VaultTab';
 import { useComponentsStore } from '@/stores/componentsStore';
 import styles from './SettingsPage.module.css';
 
-type Tab = 'aparencia' | 'comportamento' | 'integracoes' | 'componentes' | 'cofre';
+type Tab = SettingsTab;
 
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: 'aparencia', label: 'Aparência', icon: 'eye' },
@@ -34,7 +34,8 @@ export function SettingsPage() {
   const closeModal = useUiStore((s) => s.closeModal);
   const saved = useSettingsStore();
 
-  const [tab, setTab] = useState<Tab>('aparencia');
+  const startTab = useUiStore((s) => (s.modal?.name === 'settings' ? s.modal.tab : undefined));
+  const [tab, setTab] = useState<Tab>(startTab ?? 'aparencia');
   const [mode, setMode] = useState<SpeechMode>(saved.speechMode);
   const [notify, setNotify] = useState(saved.notifications);
   const [island, setIsland] = useState(saved.island);

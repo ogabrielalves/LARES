@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 
 export type Theme = 'light' | 'dark';
+/** Abas das Configurações do app (o modal pode abrir direto numa delas). */
+export type SettingsTab = 'aparencia' | 'comportamento' | 'integracoes' | 'componentes' | 'cofre';
 export type View = { name: 'agents' } | { name: 'usage' } | { name: 'conversation'; id: string };
-export type Modal = null | { name: 'new' } | { name: 'delete'; id: string } | { name: 'personality'; id: string } | { name: 'voice'; id: string } | { name: 'settings' } | { name: 'claudeSettings'; id: string };
+export type Modal = null | { name: 'new' } | { name: 'delete'; id: string } | { name: 'personality'; id: string } | { name: 'voice'; id: string } | { name: 'settings'; tab?: SettingsTab } | { name: 'claudeSettings'; id: string };
 
 const THEME_KEY = 'claudios-theme';
 

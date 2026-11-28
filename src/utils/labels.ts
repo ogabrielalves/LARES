@@ -113,9 +113,10 @@ const COMPUTER_NAMES: Record<string, string> = {
 export const isComputerTool = (name: string) => name.startsWith(COMPUTER_PREFIX);
 
 /** Ferramentas do Cofre (servidor "claudios"). O valor do segredo nunca chega à tela. */
+export const VAULT_SAVE_TOOL = 'mcp__claudios__vault_save';
 const VAULT_NAMES: Record<string, string> = {
   mcp__claudios__vault_list: 'cofre',
-  mcp__claudios__vault_save: 'guardar no cofre',
+  [VAULT_SAVE_TOOL]: 'guardar no cofre',
 };
 
 export const toolName = (name: string) =>

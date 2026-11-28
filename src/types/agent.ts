@@ -123,7 +123,8 @@ export type PendingPermission = {
 };
 
 /** Como você respondeu a um pedido do agente (fica no histórico da conversa). */
-export type Decision = { tone: 'allow' | 'deny' | 'answer'; title: string; note?: string };
+/** `vault`: um segredo foi guardado no Cofre (o cartão abre o Cofre). */
+export type Decision = { tone: 'allow' | 'deny' | 'answer' | 'vault'; title: string; note?: string };
 
 export type Agent = {
   id: string;
