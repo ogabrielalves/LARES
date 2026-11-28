@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import styles from './DrawerLayout.module.css';
 
-const OUT_MS = 230;
+const OUT_MS = 260;
 
 type DrawerLayoutProps = {
   titleId: string;
