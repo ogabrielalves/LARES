@@ -102,6 +102,8 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
   const [section, setSection] = useState<Section | null>(initialSection ?? null);
   const [draft, setDraft] = useState<Draft | null>(agent ? draftOf(agent) : null);
   const [name, setName] = useState(agent?.config.name ?? '');
+  const [title, setTitle] = useState(agent?.config.title ?? '');
+  const [description, setDescription] = useState(agent?.config.description ?? '');
   const [voiceError, setVoiceError] = useState('');
   const [instrError, setInstrError] = useState('');
   const [playing, setPlaying] = useState<string | null>(null);
@@ -141,6 +143,13 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
     const n = name.trim();
     if (!n) return setName(config.name);
     if (n !== config.name) setConfig(id, { name: n });
+  };
+
+  /** Título e descrição: só descrevem o agente (as regras dele ficam em Instruções). */
+  const saveMeta = () => {
+    const t = title.trim();
+    const d = description.trim();
+    if (t !== (config.title ?? '') || d !== (config.description ?? '')) setConfig(id, { title: t, description: d });
   };
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -224,6 +233,34 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
                 onChange={(e) => setName(e.target.value)}
                 onBlur={saveName}
                 onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+              />
+            </div>
+
+            <div className={styles.drField}>
+              <label htmlFor="ag-titulo" className={styles.drLabel}>Título</label>
+              <input
+                id="ag-titulo"
+                className={`${styles.drInput} selectable`}
+                value={title}
+                maxLength={60}
+                placeholder="Descreva o que seu agente faz"
+                onChange={(e) => setTitle(e.target.value)}
+                onBlur={saveMeta}
+                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+              />
+            </div>
+
+            <div className={styles.drField}>
+              <label htmlFor="ag-desc" className={styles.drLabel}>Descrição</label>
+              <textarea
+                id="ag-desc"
+                className={`${styles.drInput} ${styles.drArea} selectable`}
+                rows={3}
+                maxLength={400}
+                value={description}
+                placeholder="Descreva o agente"
+                onChange={(e) => setDescription(e.target.value)}
+                onBlur={saveMeta}
               />
             </div>
 

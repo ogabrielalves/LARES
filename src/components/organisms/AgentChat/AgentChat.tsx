@@ -392,6 +392,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
           <div className={styles.whoText}>
             <div className={styles.nameRow}>
               <h1 className={styles.name}>{config.name}</h1>
+              {config.title && <span className={styles.agentTitle} title={config.title}>{config.title}</span>}
               {agent.instructions && (
                 <button
                   type="button"

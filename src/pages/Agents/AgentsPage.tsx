@@ -127,6 +127,7 @@ export function AgentsPage() {
                     <div className={styles.rowBody}>
                       <div className={styles.rowTop}>
                         <span className={styles.rowName}>{a.config.name}</span>
+                        {a.config.title && <span className={styles.rowTitle} title={a.config.title}>{a.config.title}</span>}
                         <span className={styles.rowChip} title={a.config.projectPath}>{folderName(a.config.projectPath)}</span>
                         <span className={styles.rowTime}>{listTime(at)}</span>
                       </div>

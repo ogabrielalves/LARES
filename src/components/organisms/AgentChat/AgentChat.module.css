@@ -30,7 +30,8 @@
   justify-content: center;
 }
 .whoText { min-width: 0; }
-.nameRow { display: flex; align-items: center; gap: 8px; }
+.nameRow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.agentTitle { min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .name { font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }
 .instrBadge {
   width: 22px;

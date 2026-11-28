@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/atoms/Button';
-import { EngineIcon, engineName } from '@/components/atoms/EngineIcon';
 import { CharacterImg } from '@/components/atoms/CharacterImg';
+import { EngineIcon, engineName } from '@/components/atoms/EngineIcon';
 import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
-import { Bot } from '@/components/organisms/Bot';
 import { EffortPicker } from '@/components/molecules/EffortPicker';
 import { ModelPicker } from '@/components/molecules/ModelPicker';
+import { Bot } from '@/components/organisms/Bot';
 import { ModalLayout } from '@/components/templates/ModalLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { enginesStatus, errorMessage, pickFolder } from '@/services/agents';
@@ -15,34 +15,43 @@ import { useAgentsStore } from '@/stores/agentsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { DeepseekModelId, Effort, Engine, EnginesStatus, ModelId, PermissionMode } from '@/types/agent';
 import { CHARACTERS, MODES, avatarBlinkSrc, avatarSrc, characterOf, effortName, folderName, modeLabel, modelName } from '@/utils/labels';
+import { BLANK, TEMPLATES, instructionsFrom } from './templates';
 import styles from './NewAgentPage.module.css';
 
-const STEPS = ['Programa', 'Nome e modo', 'Projeto', 'Visual e modelo'];
+const STEPS = ['Começar', 'Identidade', 'Cérebro', 'Trabalho'];
 const LAST = STEPS.length;
+const DESC_MAX = 400;
 
+/** Novo agente em 4 etapas: modelo pronto, identidade, cérebro e trabalho. */
 export function NewAgentPage() {
   const closeModal = useUiStore((s) => s.closeModal);
   const openAgents = useUiStore((s) => s.openAgents);
+  const openConversation = useUiStore((s) => s.openConversation);
   const agents = useAgentsStore((s) => s.agents);
-  const usedAvatars = Object.values(agents).map((a) => a.config.accessory);
-  const { create } = useAgentActions();
+  const { create, applyInstructions } = useAgentActions();
+
+  const [freeAvatar] = useState(() => {
+    const used = Object.values(agents).map((a) => a.config.accessory);
+    return (CHARACTERS.find((c) => !used.includes(c.id)) ?? CHARACTERS[0]).id;
+  });
 
   const [step, setStep] = useState(1);
-  const [accessory, setAccessory] = useState<string>(() => (CHARACTERS.find((c) => !usedAvatars.includes(c.id)) ?? CHARACTERS[0]).id);
-  const character = characterOf(accessory) ?? CHARACTERS[0];
-  const color = character.color;
-  const [name, setName] = useState(() => character.name);
-  const [nameEdited, setNameEdited] = useState(false);
+  const [tpl, setTpl] = useState(BLANK);
+  const [accessory, setAccessory] = useState(freeAvatar);
+  const [name, setName] = useState('');
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [engines, setEngines] = useState<EnginesStatus | null>(null);
+  const [engine, setEngine] = useState<Engine | null>(null);
+  const [model, setModel] = useState<ModelId>('sonnet');
+  const [dsModel, setDsModel] = useState<DeepseekModelId>('deepseek-flash');
+  const [effort, setEffort] = useState<Effort>('high');
   const [mode, setMode] = useState<PermissionMode>('ask');
   const [project, setProject] = useState<string | null>(null);
   const [noFolder, setNoFolder] = useState(false);
-  const [model, setModel] = useState<ModelId>('sonnet');
-  const [effort, setEffort] = useState<Effort>('high');
-  const [error, setError] = useState('');
-  const [engines, setEngines] = useState<EnginesStatus | null>(null);
-  const [engine, setEngine] = useState<Engine | null>(null);
-  const [dsModel, setDsModel] = useState<DeepseekModelId>('deepseek-flash');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [createdId, setCreatedId] = useState<string | null>(null);
 
   // Claude e DeepSeek rodam no Claude Code: sem ele instalado, nenhum aparece.
   useEffect(() => {
@@ -51,10 +60,27 @@ export function NewAgentPage() {
       .catch(() => setEngines({ claude: false, deepseekKey: false }));
   }, []);
 
-  const nameOk = name.trim().length > 0;
-  const nextDisabled = (step === 1 && !engine) || (step === 2 && !nameOk) || (step === 3 && !project && !noFolder);
+  const character = characterOf(accessory) ?? CHARACTERS[0];
+  const color = character.color;
+  const template = TEMPLATES.find((t) => t.id === tpl) ?? TEMPLATES[0];
+  const finalName = name.trim() || character.name;
+  const isDs = engine === 'deepseek';
+  const effortNow = isDs ? deepseekEffort(effort) : effort;
   /** DeepSeek só cria com a chave salva. */
-  const engineReady = engine !== 'deepseek' || !!engines?.deepseekKey;
+  const engineReady = !!engine && (engine !== 'deepseek' || !!engines?.deepseekKey);
+  const missing = (step === 3 && !engineReady) || (step === 4 && !project && !noFolder);
+  const missingText = step === 3 ? (engine ? 'Falta a chave da DeepSeek' : 'Escolha o programa') : 'Escolha uma pasta ou "Sem pasta"';
+
+  const pickTemplate = (id: string) => {
+    const t = TEMPLATES.find((x) => x.id === id) ?? TEMPLATES[0];
+    setTpl(t.id);
+    setTitle(t.title);
+    setDescription(t.description);
+    setAccessory(t.avatar || freeAvatar);
+    setMode(t.mode);
+    setModel(t.model);
+    setEffort(t.effort);
+  };
 
   const choose = async () => {
     const picked = await pickFolder();
@@ -65,222 +91,269 @@ export function NewAgentPage() {
   };
 
   const submit = async () => {
-    if ((!project && !noFolder) || busy || !engine || !engineReady) return;
+    if (missing || busy || !engine) return;
     setBusy(true);
     setError('');
     try {
       const id = await create({
         engine,
-        name: name.trim(),
+        name: finalName,
+        title: title.trim(),
+        description: description.trim(),
         projectPath: project ?? '',
         color,
         accessory,
         permissionMode: mode,
-        model: engine === 'deepseek' ? dsModel : model,
-        effort: engine === 'deepseek' ? deepseekEffort(effort) : effort,
+        model: isDs ? dsModel : model,
+        effort: effortNow,
         screenControl: false,
       });
-      closeModal();
-      openAgents(id);
+      const text = instructionsFrom(finalName, title, description);
+      if (text) await applyInstructions(id, { name: 'Descrição do agente', text });
+      setCreatedId(id);
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
       setBusy(false);
     }
   };
 
-  return (
-    <ModalLayout titleId="novo-titulo" maxWidth={820} onClose={closeModal}>
-      <div className={styles.top}>
-        <h1 id="novo-titulo" className={styles.title}>Novo agente</h1>
-        <IconButton label="Fechar" tone="muted" size={40} onClick={closeModal}>
-          <Icon name="close" size={18} />
-        </IconButton>
-      </div>
+  const next = () => {
+    if (missing) return;
+    if (step < LAST) setStep(step + 1);
+    else void submit();
+  };
 
-      <ol className={styles.steps}>
-        {STEPS.map((label, i) => {
-          const n = i + 1;
-          const done = n < step;
-          const cur = n === step;
-          return (
-            <li key={label} className={styles.stepItem} style={{ flex: n < LAST ? '1 1 auto' : '0 0 auto' }}>
-              <span className={`${styles.dot} ${done || cur ? styles.dotOn : ''}`}>{done ? <Icon name="check" size={14} strokeWidth={2.6} /> : n}</span>
-              <span className={`${styles.stepLabel} ${cur ? styles.stepCur : ''} ${!cur && !done ? styles.stepOff : ''}`}>{label}</span>
-              {n < LAST && <span className={`${styles.line} ${done ? styles.lineOn : ''}`} aria-hidden="true" />}
-            </li>
-          );
-        })}
-      </ol>
+  const modelText = isDs ? `${deepseekModelName(dsModel)} · ${effortName(effortNow).toLowerCase()}` : `${modelName(model)} · ${effortName(effort).toLowerCase()}`;
+  const folderText = noFolder ? 'sem pasta' : project ? folderName(project) : '';
 
-      <div className={styles.body}>
-        <div className={styles.preview} data-hue={color}>
-          <Bot color={color} accessory={accessory} size={180} bob label="Prévia do novo Claude" />
-          <div className={styles.previewName}>{name || 'Sem nome'}</div>
-          <div className={styles.tags}>
-            <span className={styles.tag}>{modeLabel(mode)}</span>
-            {engine && <span className={styles.tag}><EngineIcon engine={engine} size={12} /> {engineName(engine)}</span>}
-            <span className={styles.tag}>{engine === 'deepseek' ? `${deepseekModelName(dsModel)} · ${effortName(deepseekEffort(effort))}` : `${modelName(model)} · ${effortName(effort)}`}</span>
-            <span className={`${styles.tag} ${styles.tagMono}`}>
-              <Icon name={noFolder ? 'folderOff' : 'folder'} size={13} />
-              {noFolder ? 'sem pasta' : project ? folderName(project) : 'sem projeto'}
-            </span>
+  if (createdId) {
+    return (
+      <ModalLayout titleId="ok-titulo" maxWidth={460} radius={22} onClose={closeModal}>
+        <div className={styles.done} data-hue={color}>
+          <Bot color={color} accessory={accessory} size={104} bob label={finalName} />
+          <h2 id="ok-titulo" className={styles.doneTitle}>{finalName} está pronto</h2>
+          <p className={styles.doneLine}>
+            {tpl === BLANK ? 'Agente em branco' : template.name} · {engine && engineName(engine)} {isDs ? deepseekModelName(dsModel) : modelName(model)}
+            {folderText && ` · ${folderText}`}
+          </p>
+          <div className={styles.doneActions}>
+            <Button size="lg" onClick={() => { closeModal(); openAgents(createdId); }}>Ver agentes</Button>
+            <Button variant="primary" size="lg" onClick={() => { closeModal(); openConversation(createdId); }}>Abrir conversa</Button>
           </div>
         </div>
+      </ModalLayout>
+    );
+  }
 
-        <div className={styles.form}>
+  return (
+    <ModalLayout titleId="na-titulo" maxWidth={1000} radius={22} onClose={closeModal}>
+      <div className={styles.shell}>
+        <div className={styles.top}>
+          <h1 id="na-titulo" className={styles.title}>Novo agente</h1>
+          <IconButton label="Fechar" tone="muted" size={40} onClick={closeModal}>
+            <Icon name="close" size={18} />
+          </IconButton>
+        </div>
+
+        <nav aria-label="Etapas" className={styles.steps}>
+          {STEPS.map((label, i) => {
+            const n = i + 1;
+            const cur = n === step;
+            const done = n < step;
+            return (
+              <button
+                key={label}
+                type="button"
+                className={`${styles.step} ${cur ? styles.stepCur : ''} ${done ? styles.stepDone : ''}`}
+                aria-current={cur ? 'step' : undefined}
+                disabled={!done}
+                onClick={() => done && setStep(n)}
+              >
+                <span className={styles.dot}>{done ? <Icon name="check" size={14} strokeWidth={2.6} /> : n}</span>
+                <span className={styles.stepName}>{label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className={styles.body}>
           {step === 1 && (
-            <div className={styles.pane}>
+            <section className={styles.pane} aria-label="Começar">
               <div>
-                <h2 className={styles.h2}>Qual IA vai rodar este agente?</h2>
-                <p className={styles.sub}>Os dois rodam no Claude Code instalado neste computador.</p>
+                <h2 className={styles.h2}>Por onde começar?</h2>
+                <p className={styles.sub}>Escolha um modelo pronto ou comece em branco. Tudo pode ser ajustado nas próximas etapas.</p>
               </div>
-              {engines === null ? (
-                <p className={styles.sub}>Procurando…</p>
-              ) : !engines.claude ? (
-                <p className={styles.error} role="alert">O Claude Code não está instalado. Instale o Claude Code e abra esta tela de novo.</p>
-              ) : (
-                <div className={styles.engines} role="radiogroup" aria-label="IA do agente">
-                  {(['claude', 'deepseek'] as const).map((e) => (
-                    <button key={e} type="button" role="radio" aria-checked={engine === e} className={`${styles.engine} ${engine === e ? styles.engineOn : ''}`} onClick={() => setEngine(e)}>
-                      <span className={styles.engineLogo}><EngineIcon engine={e} size={34} /></span>
-                      <span className={styles.engineName}>{engineName(e)}</span>
-                      <span className={styles.sub}>
-                        {e === 'claude'
-                          ? 'Usa sua conta do Claude (assinatura ou API).'
-                          : engines.deepseekKey
-                            ? 'Usa a sua chave da DeepSeek (cobra do saldo dela).'
-                            : 'Falta a chave: cole em Configurações › Integrações.'}
+              <div role="radiogroup" aria-label="Modelos de agente" className={styles.grid2}>
+                {TEMPLATES.map((t) => {
+                  const on = t.id === tpl;
+                  const ch = characterOf(t.avatar || freeAvatar) ?? CHARACTERS[0];
+                  return (
+                    <button key={t.id} type="button" role="radio" aria-checked={on} className={`${styles.card} ${on ? styles.cardOn : ''}`} onClick={() => pickTemplate(t.id)}>
+                      {t.id === BLANK ? (
+                        <span className={styles.blank} aria-hidden="true"><Icon name="plus" size={20} /></span>
+                      ) : (
+                        <Bot color={ch.color} accessory={ch.id} size={52} round label="" />
+                      )}
+                      <span className={styles.cardText}>
+                        <span className={styles.cardName}>{t.name}</span>
+                        <span className={styles.cardDesc}>{t.short}</span>
                       </span>
                     </button>
-                  ))}
-                </div>
-              )}
-              {engine === 'deepseek' && engines && !engines.deepseekKey && (
-                <p className={styles.error} role="alert">Para criar um agente DeepSeek, cole a chave em Configurações › Integrações › DeepSeek.</p>
-              )}
-            </div>
+                  );
+                })}
+              </div>
+            </section>
           )}
 
           {step === 2 && (
-            <div className={styles.pane}>
-              <div className={styles.field}>
-                <label htmlFor="nome" className={styles.label}>Nome</label>
-                <input id="nome" type="text" value={name} maxLength={24} onChange={(e) => { setName(e.target.value); setNameEdited(true); }} className={`${styles.input} selectable`} autoFocus />
+            <section className={styles.pane} aria-label="Identidade">
+              <div>
+                <h2 className={styles.h2}>Quem é o agente?</h2>
+                <p className={styles.sub}>Dê um nome, um título e conte o que ele faz.</p>
               </div>
-              <fieldset className={styles.fieldset}>
-                <legend className={styles.label}>Modo</legend>
-                <div className={styles.modes}>
+              <div className={styles.identity} data-hue={color}>
+                <Bot color={color} accessory={accessory} size={120} bob label="Avatar do agente" />
+                <div className={styles.identityFields}>
+                  <div className={styles.field}>
+                    <label htmlFor="na-nome" className={styles.label}>Nome</label>
+                    <input id="na-nome" className={`${styles.input} selectable`} value={name} maxLength={24} placeholder={character.name} onChange={(e) => setName(e.target.value)} autoFocus />
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor="na-titulo-f" className={styles.label}>Título</label>
+                    <input id="na-titulo-f" className={`${styles.input} selectable`} value={title} maxLength={60} placeholder="Descreva o que seu agente faz" onChange={(e) => setTitle(e.target.value)} />
+                  </div>
+                </div>
+              </div>
+              <div className={styles.field}>
+                <div className={styles.labelRow}>
+                  <label htmlFor="na-desc" className={styles.label}>Descrição</label>
+                  <span className={styles.counter}>{description.length} / {DESC_MAX}</span>
+                </div>
+                <textarea id="na-desc" className={`${styles.textarea} selectable`} rows={5} maxLength={DESC_MAX} value={description} placeholder="Conte o que ele faz, como deve falar e o que deve evitar." onChange={(e) => setDescription(e.target.value)} />
+                <span className={styles.hint}>A descrição vira a base das instruções do agente. Você pode mudar depois.</span>
+              </div>
+              <div className={styles.field}>
+                <span className={styles.label}>Avatar</span>
+                <div role="radiogroup" aria-label="Avatar" className={styles.avatars}>
+                  {CHARACTERS.map(({ id: n, name: who, color: c }) => (
+                    <button key={n} type="button" role="radio" aria-checked={n === accessory} aria-label={who} title={who} className={`${styles.avatarBtn} ${n === accessory ? styles.avatarOn : ''}`} onClick={() => setAccessory(n)}>
+                      <CharacterImg src={avatarSrc(n, c)} blinkSrc={avatarBlinkSrc(n, c)} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {step === 3 && (
+            <section className={styles.pane} aria-label="Cérebro">
+              <div>
+                <h2 className={styles.h2}>Cérebro</h2>
+                <p className={styles.sub}>Qual programa e qual modelo vão pensar por ele.</p>
+              </div>
+              <div className={styles.field}>
+                <span className={styles.label}>Programa</span>
+                {engines === null ? (
+                  <p className={styles.sub}>Procurando…</p>
+                ) : !engines.claude ? (
+                  <p className={styles.error} role="alert">O Claude Code não está instalado. Instale o Claude Code e abra esta tela de novo.</p>
+                ) : (
+                  <div role="radiogroup" aria-label="Programa" className={styles.grid2}>
+                    {(['claude', 'deepseek'] as const).map((e) => (
+                      <button key={e} type="button" role="radio" aria-checked={engine === e} className={`${styles.card} ${styles.cardTall} ${engine === e ? styles.cardOn : ''}`} onClick={() => setEngine(e)}>
+                        <span className={styles.logo}><EngineIcon engine={e} size={26} /></span>
+                        <span className={styles.cardText}>
+                          <span className={styles.cardName}>{engineName(e)}</span>
+                          <span className={styles.cardDesc}>
+                            {e === 'claude' ? 'Cota da assinatura (ou API).' : engines.deepseekKey ? 'Saldo pré-pago da sua chave.' : 'Falta a chave: cole em Configurações › Integrações.'}
+                          </span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {engine && (
+                <div className={styles.reveal}>
+                  <div className={styles.field}>
+                    <span className={styles.label}>Modelo</span>
+                    {isDs ? <ModelPicker value={dsModel} onChange={setDsModel} options={DEEPSEEK_MODELS} /> : <ModelPicker value={model} onChange={setModel} />}
+                  </div>
+                  <div className={styles.field}>
+                    <span className={styles.label}>Esforço</span>
+                    {isDs ? <EffortPicker value={effortNow} onChange={setEffort} levels={DEEPSEEK_EFFORTS} /> : <EffortPicker value={effort} onChange={setEffort} />}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+          {step === 4 && (
+            <section className={styles.pane} aria-label="Trabalho">
+              <div>
+                <h2 className={styles.h2}>Trabalho</h2>
+                <p className={styles.sub}>Como ele trabalha e em qual pasta.</p>
+              </div>
+              <div className={styles.field}>
+                <span className={styles.label}>Modo</span>
+                <div role="radiogroup" aria-label="Modo" className={styles.grid2}>
                   {MODES.map((m) => (
-                    <button key={m.id} type="button" aria-pressed={m.id === mode} onClick={() => setMode(m.id)} className={`${styles.mode} ${m.id === mode ? styles.modeOn : ''}`}>
+                    <button key={m.id} type="button" role="radio" aria-checked={m.id === mode} className={`${styles.card} ${m.id === mode ? styles.cardOn : ''}`} onClick={() => setMode(m.id)}>
                       <span className={styles.glyph} aria-hidden="true">{m.glyph}</span>
-                      <span className={styles.modeText}>
-                        <span className={styles.modeLabel}>{m.label}</span>
-                        <span className={styles.modeDesc}>{m.desc}</span>
+                      <span className={styles.cardText}>
+                        <span className={styles.cardName}>{m.label}</span>
+                        <span className={styles.cardDesc}>{m.desc}</span>
                       </span>
                     </button>
                   ))}
                 </div>
-              </fieldset>
-            </div>
-          )}
-
-          {step === 3 && (
-            <div className={styles.pane}>
-              <div>
-                <h2 className={styles.h2}>Em qual projeto ele vai trabalhar?</h2>
-                <p className={styles.sub}>Escolha a pasta do projeto no seu computador, ou crie ele sem pasta.</p>
               </div>
-              {project ? (
-                <div className={styles.picked}>
-                  <span className={styles.folderIcon}><Icon name="folder" size={22} fill="#5B9BF0" stroke="#3A73D9" strokeWidth={1.5} /></span>
-                  <div className={styles.pickedText}>
-                    <div className={styles.pickedName}>{folderName(project)}</div>
-                    <div className={`${styles.pickedPath} selectable`}>{project}</div>
-                  </div>
-                  <Button onClick={() => void choose()}>Trocar</Button>
-                </div>
-              ) : noFolder ? (
-                <div className={styles.picked}>
-                  <span className={`${styles.folderIcon} ${styles.folderOff}`}><Icon name="folderOff" size={22} strokeWidth={1.8} /></span>
-                  <div className={styles.pickedText}>
-                    <div className={styles.pickedTitle}>Sem pasta</div>
-                    <div className={styles.pickedPath}>Trabalha na sua pasta de usuário. Bom para perguntas ou arrumar algo no PC.</div>
-                  </div>
-                  <Button onClick={() => void choose()}>Escolher pasta</Button>
-                </div>
-              ) : (
-                <div className={styles.options}>
-                  <button type="button" className={styles.dropzone} onClick={() => void choose()}>
-                    <Icon name="folderPlus" size={32} strokeWidth={1.6} />
-                    <span className={styles.dropTitle}>Escolher pasta…</span>
-                    <span className={styles.sub}>Ele trabalha nos arquivos do projeto</span>
+              <div className={styles.field}>
+                <span className={styles.label}>Pasta do projeto</span>
+                <div className={styles.grid2}>
+                  <button type="button" className={`${styles.card} ${styles.cardTall} ${project ? styles.cardOn : ''}`} onClick={() => void choose()}>
+                    <span className={styles.logo} aria-hidden="true"><Icon name="folder" size={20} /></span>
+                    <span className={styles.cardText}>
+                      <span className={`${styles.cardName} ${project ? styles.mono : ''}`}>{project ? folderName(project) : 'Escolher pasta…'}</span>
+                      <span className={`${styles.cardDesc} ${styles.ellipsis}`} title={project ?? undefined}>{project ?? 'Abre o seletor de pastas'}</span>
+                    </span>
                   </button>
-                  <button type="button" className={`${styles.dropzone} ${styles.noFolder}`} onClick={() => setNoFolder(true)}>
-                    <Icon name="folderOff" size={32} strokeWidth={1.6} />
-                    <span className={styles.dropTitle}>Sem pasta</span>
-                    <span className={styles.sub}>Perguntas e ajustes no PC, na sua pasta de usuário</span>
+                  <button type="button" className={`${styles.card} ${styles.cardTall} ${noFolder ? styles.cardOn : ''}`} onClick={() => { setNoFolder(true); setProject(null); }}>
+                    <span className={styles.logo} aria-hidden="true"><Icon name="folderOff" size={20} /></span>
+                    <span className={styles.cardText}>
+                      <span className={styles.cardName}>Sem pasta</span>
+                      <span className={styles.cardDesc}>Perguntas e ajustes no PC, na sua pasta de usuário.</span>
+                    </span>
                   </button>
                 </div>
-              )}
-            </div>
-          )}
-
-          {step === 4 && (
-            <div className={styles.pane}>
-              <fieldset className={styles.fieldset}>
-                <legend className={styles.label}>Personagem <span className={styles.hint}>· define a cor do card</span></legend>
-                <div role="radiogroup" aria-label="Avatar" className={styles.avatars}>
-                  {CHARACTERS.map(({ id: n, name: who }) => (
-                    <button key={n} type="button" role="radio" aria-checked={n === accessory} aria-label={who} title={who} onClick={() => { setAccessory(n); if (!nameEdited) setName(who); }} className={styles.avatarBtn} style={{ borderColor: n === accessory ? 'var(--text)' : 'transparent' }}>
-                      <CharacterImg src={avatarSrc(n, color)} blinkSrc={avatarBlinkSrc(n, color)} />
-                    </button>
-                  ))}
+              </div>
+              <div className={styles.summary} data-hue={color}>
+                <Bot color={color} accessory={accessory} size={56} label="" />
+                <div className={styles.summaryText}>
+                  <div className={styles.summaryName}>{finalName}</div>
+                  <div className={styles.cardDesc}>{title.trim() || template.short}</div>
                 </div>
-              </fieldset>
-              {engine === 'deepseek' ? (
-                <>
-                  <fieldset className={styles.fieldset}>
-                    <legend className={styles.label}>Modelo</legend>
-                    <ModelPicker value={dsModel} onChange={setDsModel} options={DEEPSEEK_MODELS} />
-                  </fieldset>
-                  <fieldset className={styles.fieldset}>
-                    <legend className={styles.label}>Esforço</legend>
-                    <EffortPicker value={deepseekEffort(effort)} onChange={setEffort} levels={DEEPSEEK_EFFORTS} />
-                  </fieldset>
-                </>
-              ) : (
-                <>
-                  <fieldset className={styles.fieldset}>
-                    <legend className={styles.label}>Modelo</legend>
-                    <ModelPicker value={model} onChange={setModel} />
-                  </fieldset>
-                  <fieldset className={styles.fieldset}>
-                    <legend className={styles.label}>Esforço</legend>
-                    <EffortPicker value={effort} onChange={setEffort} />
-                  </fieldset>
-                </>
-              )}
+                <div className={styles.pills}>
+                  {engine && <span className={styles.pill}><EngineIcon engine={engine} size={12} /> {modelText}</span>}
+                  <span className={styles.pill}>{modeLabel(mode)}</span>
+                  {folderText && <span className={styles.pill}>{folderText}</span>}
+                </div>
+              </div>
               {error && <p className={styles.error} role="alert">{error}</p>}
-            </div>
+            </section>
           )}
         </div>
-      </div>
 
-      <div className={styles.footer}>
-        <span className={styles.stepCount}>Etapa {step} de {LAST}</span>
-        <div className={styles.actions}>
-          {step === 1 && <Button size="lg" onClick={closeModal}>Cancelar</Button>}
-          {step > 1 && <Button size="lg" onClick={() => setStep(step - 1)}>Voltar</Button>}
-          {step < LAST && (
-            <Button variant="primary" size="lg" disabled={nextDisabled} onClick={() => setStep(step + 1)} iconAfter={<Icon name="arrowRight" size={16} />}>
-              Continuar
+        <div className={styles.footer}>
+          <span className={styles.stepCount}>Etapa {step} de {LAST}</span>
+          <div className={styles.actions}>
+            {missing && <span className={styles.missing}>{missingText}</span>}
+            {step === 1 ? <Button size="lg" onClick={closeModal}>Cancelar</Button> : <Button size="lg" onClick={() => setStep(step - 1)}>Voltar</Button>}
+            <Button variant="primary" size="lg" disabled={missing || busy} onClick={next} style={{ padding: '0 24px' }}>
+              {step < LAST ? 'Continuar' : busy ? 'Criando…' : 'Criar agente'}
             </Button>
-          )}
-          {step === LAST && (
-            <Button variant="primary" size="lg" disabled={busy || !engineReady} onClick={() => void submit()} icon={<Icon name="plus" size={16} strokeWidth={2.2} />}>
-              {busy ? 'Criando…' : 'Criar agente'}
-            </Button>
-          )}
+          </div>
         </div>
       </div>
     </ModalLayout>

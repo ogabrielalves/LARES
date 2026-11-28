@@ -36,6 +36,10 @@ export type AgentConfig = {
   screenControl: boolean;
   /** Habilidades desligadas neste agente (somem do contexto dele). */
   disabledSkills?: string[];
+  /** O que o agente faz, em poucas palavras (aparece embaixo do nome). */
+  title?: string;
+  /** Como ele trabalha; na criação vira a base das instruções. */
+  description?: string;
 };
 
 export type Instructions = { name: string; text: string };

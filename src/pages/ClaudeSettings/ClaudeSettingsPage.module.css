@@ -9,6 +9,7 @@
 .drLabel { font-size: 14px; font-weight: 500; }
 .drInput { width: 100%; box-sizing: border-box; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--field); color: var(--text); font: 400 14px var(--font-ui); outline: none; }
 .drInput:focus { border-color: var(--text); }
+.drArea { height: auto; padding: 12px 14px; font: 400 14px/1.5 var(--font-ui); resize: vertical; }
 .drGroup { display: flex; flex-direction: column; gap: 8px; }
 .drGroupTitle { font-size: 13px; color: var(--muted); padding-left: 2px; }
 .drList { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 14px; background: var(--card); overflow: hidden; }
