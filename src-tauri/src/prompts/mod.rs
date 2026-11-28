@@ -1,5 +1,5 @@
 //! ÚNICO lugar com os textos que vão para o modelo: o prompt do sistema e os avisos que o app
-//! junta às mensagens (personalidade, controle da tela, voz, anexos, negações de permissão).
+//! junta às mensagens (instruções do agente, controle da tela, voz, anexos, negações de permissão).
 //! A tela só manda intenções (`Outgoing`, `DenyReason`); quem escreve as palavras é este módulo.
 //! As descrições das ferramentas de tela ficam junto delas, em `computer/`.
 
@@ -63,13 +63,14 @@ pub fn screen_note(allowed: bool) -> &'static str {
     }
 }
 
-/// Bloco da personalidade, ou o aviso de que ela foi removida (só se uma já tinha sido entregue).
-pub fn personality_note(personality: Option<&str>, delivered: bool) -> Option<String> {
-    match personality {
+/// Bloco das instruções do agente (regras fixas, como um AGENTS.md), ou o aviso de que foram
+/// removidas (só se já tinham sido entregues).
+pub fn instructions_note(instructions: Option<&str>, delivered: bool) -> Option<String> {
+    match instructions {
         Some(p) => Some(format!(
-            "[PERSONALIDADE — a partir de agora, assuma este papel e jeito de trabalhar; isto substitui qualquer personalidade anterior]\n{p}\n[FIM DA PERSONALIDADE]"
+            "[INSTRUÇÕES — regras fixas deste agente, como um AGENTS.md; valem para toda a conversa e substituem as anteriores]\n{p}\n[FIM DAS INSTRUÇÕES]"
         )),
-        None if delivered => Some("[A personalidade anterior foi removida; volte ao comportamento padrão.]".into()),
+        None if delivered => Some("[As instruções anteriores foram removidas; volte ao comportamento padrão.]".into()),
         None => None,
     }
 }
@@ -109,13 +110,13 @@ fn voice_rules(mode: VoiceMode) -> Option<&'static str> {
 }
 
 /// Monta o texto final enviado ao modelo, na ordem:
-/// aviso de tela, personalidade, memória, texto do usuário, anexos e regras de voz.
-pub fn compose(msg: &Outgoing, screen: Option<bool>, personality: Option<String>, memory: Option<String>) -> String {
+/// aviso de tela, instruções, memória, texto do usuário, anexos e regras de voz.
+pub fn compose(msg: &Outgoing, screen: Option<bool>, instructions: Option<String>, memory: Option<String>) -> String {
     let mut parts: Vec<String> = Vec::new();
     if let Some(on) = screen {
         parts.push(screen_note(on).into());
     }
-    parts.extend(personality);
+    parts.extend(instructions);
     parts.extend(memory);
     let text = msg.text.trim();
     let files: Vec<&str> = msg.files.iter().map(|f| f.trim()).filter(|f| !f.is_empty()).collect();
@@ -145,14 +146,14 @@ mod tests {
 
     #[test]
     fn parts_come_in_order() {
-        let p = personality_note(Some("Dev Java"), false);
+        let p = instructions_note(Some("Dev Java"), false);
         let out = compose(&msg("oi", &["C:\\a.txt"], VoiceMode::Summary), Some(true), p, memory_note(&[(1, "Usa pnpm.".into())], true, false));
         let screen = out.find("LIBERADO").unwrap();
-        let persona = out.find("Dev Java").unwrap();
+        let instr = out.find("Dev Java").unwrap();
         let mem = out.find("1. Usa pnpm.").unwrap();
         let text = out.find("oi\n\nArquivos anexados").unwrap();
         let voice = out.find("[FALA]").unwrap();
-        assert!(screen < persona && persona < mem && mem < text && text < voice);
+        assert!(screen < instr && instr < mem && mem < text && text < voice);
         assert!(out.contains("- C:\\a.txt"));
     }
 
@@ -163,9 +164,9 @@ mod tests {
     }
 
     #[test]
-    fn personality_removal_only_after_delivery() {
-        assert!(personality_note(None, false).is_none());
-        assert!(personality_note(None, true).unwrap().contains("removida"));
+    fn instructions_removal_only_after_delivery() {
+        assert!(instructions_note(None, false).is_none());
+        assert!(instructions_note(None, true).unwrap().contains("removida"));
     }
 
     #[test]

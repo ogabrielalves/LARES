@@ -97,7 +97,7 @@ export function AgentMenu({ agent }: { agent: Agent }) {
             <h2 id="limpar-titulo" className={styles.confirmTitle}>
               Limpar tudo de {config.name}?
             </h2>
-            <p className={styles.confirmText}>Apaga todas as mensagens e zera o contexto. As configurações, a voz e a personalidade continuam.</p>
+            <p className={styles.confirmText}>Apaga todas as mensagens e zera o contexto. As configurações, a voz e as instruções continuam.</p>
             <div className={styles.confirmBtns}>
               <Button size="lg" style={{ flex: 1 }} onClick={() => setConfirm(false)}>
                 Cancelar

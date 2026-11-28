@@ -88,13 +88,13 @@ pub fn open_path(path: String, reveal: Option<bool>) -> AppResult<()> {
 }
 
 #[tauri::command]
-pub async fn set_personality(
+pub async fn set_instructions(
     manager: State<'_, AgentManager>,
     ids: Vec<String>,
     text: Option<String>,
 ) -> AppResult<()> {
     for id in ids {
-        manager.send(&id, Cmd::SetPersonality(text.clone())).await?;
+        manager.send(&id, Cmd::SetInstructions(text.clone())).await?;
     }
     Ok(())
 }
@@ -115,6 +115,12 @@ pub async fn configure_agent(
 #[tauri::command]
 pub async fn set_screen_control(manager: State<'_, AgentManager>, id: String, enabled: bool) -> AppResult<()> {
     manager.send(&id, Cmd::SetScreenControl(enabled)).await
+}
+
+/// Liga e desliga habilidades de um Claude que já está rodando (a lista das desligadas).
+#[tauri::command]
+pub async fn set_skills(manager: State<'_, AgentManager>, id: String, disabled: Vec<String>) -> AppResult<()> {
+    manager.send(&id, Cmd::SetSkills(disabled)).await
 }
 
 #[tauri::command]

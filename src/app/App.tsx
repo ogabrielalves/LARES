@@ -19,7 +19,7 @@ import { DeleteAgentDialog } from '@/pages/DeleteAgent/DeleteAgentDialog';
 import { ClaudeSettingsPage } from '@/pages/ClaudeSettings/ClaudeSettingsPage';
 import { SettingsPage } from '@/pages/Settings/SettingsPage';
 import { VoicePage } from '@/pages/Voice/VoicePage';
-import { PersonalityPage } from '@/pages/Personality/PersonalityPage';
+import { InstructionsPage } from '@/pages/Instructions/InstructionsPage';
 import { NewAgentPage } from '@/pages/NewAgent/NewAgentPage';
 
 export function App() {
@@ -127,7 +127,7 @@ export function App() {
       {modal?.name === 'claudeSettings' && <ClaudeSettingsPage id={modal.id} tab={modal.tab} />}
       {modal?.name === 'settings' && <SettingsPage />}
       {modal?.name === 'voice' && <VoicePage id={modal.id} />}
-      {modal?.name === 'personality' && <PersonalityPage id={modal.id} />}
+      {modal?.name === 'instructions' && <InstructionsPage id={modal.id} />}
       {modal?.name === 'delete' && <DeleteAgentDialog id={modal.id} />}
     </>
   );

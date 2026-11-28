@@ -56,8 +56,8 @@ export const openPath = (path: string, reveal = false) => invoke<void>('open_pat
 
 export const deleteAgent = (id: string) => invoke<void>('delete_agent', { id });
 
-export const setPersonality = (ids: string[], text: string | null) =>
-  invoke<void>('set_personality', { ids, text });
+export const setInstructions = (ids: string[], text: string | null) =>
+  invoke<void>('set_instructions', { ids, text });
 
 export const onAgentEvent = (handler: (e: AgentEnvelope) => void): Promise<UnlistenFn> =>
   listen<AgentEnvelope>(EVENT_CHANNEL, (e) => handler(e.payload));

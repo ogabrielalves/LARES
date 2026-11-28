@@ -4,9 +4,9 @@ export type Theme = 'light' | 'dark';
 /** Abas das Configurações do app (o modal pode abrir direto numa delas). */
 export type SettingsTab = 'aparencia' | 'comportamento' | 'integracoes' | 'componentes' | 'cofre';
 /** Seções das Configurações do agente (o modal pode abrir direto numa delas). */
-export type AgentSettingsTab = 'geral' | 'modelo' | 'voz' | 'pers' | 'perm' | 'mem';
+export type AgentSettingsTab = 'geral' | 'modelo' | 'voz' | 'instr' | 'skills' | 'perm' | 'mem';
 export type View = { name: 'agents' } | { name: 'usage' } | { name: 'conversation'; id: string };
-export type Modal = null | { name: 'new' } | { name: 'delete'; id: string } | { name: 'personality'; id: string } | { name: 'voice'; id: string } | { name: 'settings'; tab?: SettingsTab } | { name: 'claudeSettings'; id: string; tab?: AgentSettingsTab };
+export type Modal = null | { name: 'new' } | { name: 'delete'; id: string } | { name: 'instructions'; id: string } | { name: 'voice'; id: string } | { name: 'settings'; tab?: SettingsTab } | { name: 'claudeSettings'; id: string; tab?: AgentSettingsTab };
 
 const THEME_KEY = 'claudios-theme';
 
@@ -36,6 +36,9 @@ type UiState = {
   openConversation: (id: string) => void;
   openModal: (m: Modal) => void;
   closeModal: () => void;
+  /** Texto a colocar na caixa de mensagem de um agente (ex.: "/habilidade "). `n` muda a cada pedido. */
+  composerFill: { id: string; text: string; n: number } | null;
+  fillComposer: (id: string, text: string) => void;
 };
 
 export const useUiStore = create<UiState>((set) => ({
@@ -60,4 +63,6 @@ export const useUiStore = create<UiState>((set) => ({
   openConversation: (id) => set({ view: { name: 'conversation', id }, selected: id }),
   openModal: (modal) => set({ modal }),
   closeModal: () => set({ modal: null }),
+  composerFill: null,
+  fillComposer: (id, text) => set((s) => ({ composerFill: { id, text, n: (s.composerFill?.n ?? 0) + 1 } })),
 }));

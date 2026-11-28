@@ -4,6 +4,7 @@ import { AttachmentList } from '@/components/molecules/AttachmentList';
 import { DictationBar } from '@/components/molecules/DictationBar';
 import { useDictation } from '@/hooks/useDictation';
 import { pickFiles } from '@/services/agents';
+import { useUiStore } from '@/stores/uiStore';
 import styles from './ChatComposer.module.css';
 
 type ChatComposerProps = {
@@ -34,6 +35,19 @@ export function ChatComposer({ id, name, onSend, disabled = false, voice, onTogg
   textRef.current = text;
   const filesRef = useRef(files);
   filesRef.current = files;
+
+  // Pedido de fora para preencher a caixa (ex.: "Usar no chat" de uma habilidade).
+  const fill = useUiStore((s) => (s.composerFill?.id === id ? s.composerFill : null));
+  useLayoutEffect(() => {
+    if (!fill) return;
+    setText(fill.text);
+    const el = ref.current;
+    if (el) {
+      el.focus();
+      el.setSelectionRange(fill.text.length, fill.text.length);
+    }
+    useUiStore.setState({ composerFill: null }); // usado: não volta ao trocar de tela
+  }, [fill]);
 
   // O campo cresce com o texto até um limite.
   useLayoutEffect(() => {

@@ -6,11 +6,12 @@ import { Bot } from '@/components/organisms/Bot';
 import { ModalLayout } from '@/components/templates/ModalLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { memoryList, type MemoryView } from '@/services/memory';
+import { skillsList, type Skill } from '@/services/skills';
 import { playPreview, stopPreview } from '@/services/speaker';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { voiceFor } from '@/stores/settingsStore';
 import { useUiStore, type AgentSettingsTab } from '@/stores/uiStore';
-import type { DeepseekModelId, Effort, ModelId, Personality } from '@/types/agent';
+import type { DeepseekModelId, Effort, ModelId, Instructions } from '@/types/agent';
 import { effortName, modelName } from '@/utils/labels';
 import { voiceName, type Voice } from '@/utils/voices';
 import { ModelTab } from './parts/ModelTab';
@@ -18,7 +19,8 @@ import { DEEPSEEK_EFFORTS, DEEPSEEK_MODELS, deepseekEffort, deepseekModelName, i
 import { GeneralTab } from './parts/GeneralTab';
 import { MemoryTab } from './parts/MemoryTab';
 import { PermissionsTab } from './parts/PermissionsTab';
-import { PersonalityTab } from './parts/PersonalityTab';
+import { InstructionsTab } from './parts/InstructionsTab';
+import { SkillsTab } from './parts/SkillsTab';
 import { VoiceTab } from './parts/VoiceTab';
 import styles from './ClaudeSettingsPage.module.css';
 
@@ -42,14 +44,28 @@ function useAgentMemory(id: string) {
   return { memory, reload };
 }
 
+/** Habilidades que o agente desta pasta enxerga (pessoais, do projeto e da conta). */
+function useSkills(projectPath: string) {
+  const [skills, setSkills] = useState<Skill[] | null>(null);
+  const reload = useCallback(() => {
+    void skillsList(projectPath)
+      .then(setSkills)
+      .catch(() => setSkills([]));
+  }, [projectPath]);
+  useEffect(reload, [reload]);
+  return { skills, reload };
+}
+
 /** Configurações do agente (Claude ou DeepSeek), com um menu lateral de seções.
- *  Permissões e Memória valem na hora; modelo, voz e personalidade só ao clicar em Salvar. */
+ *  Habilidades, Permissões e Memória valem na hora; modelo, voz e instruções só ao clicar em Salvar. */
 export function ClaudeSettingsPage({ id, tab: initialTab }: { id: string; tab?: Tab }) {
   const agent = useAgentsStore((s) => s.agents[id]);
   const setVoice = useAgentsStore((s) => s.setVoice);
   const closeModal = useUiStore((s) => s.closeModal);
-  const { configure, applyPersonality } = useAgentActions();
+  const { configure, applyInstructions } = useAgentActions();
+  const fillComposer = useUiStore((s) => s.fillComposer);
   const { memory, reload: reloadMemory } = useAgentMemory(id);
+  const { skills, reload: reloadSkills } = useSkills(agent?.config.projectPath ?? '');
 
   const [tab, setTab] = useState<Tab>(initialTab ?? 'geral');
   const isDs = agent?.config.engine === 'deepseek';
@@ -57,9 +73,9 @@ export function ClaudeSettingsPage({ id, tab: initialTab }: { id: string; tab?: 
   const [dsModel, setDsModel] = useState<DeepseekModelId>(isDs && agent && isDeepseekModel(agent.config.model) ? agent.config.model : 'deepseek-flash');
   const [effort, setEffort] = useState<Effort>(isDs ? deepseekEffort(agent?.config.effort ?? 'high') : (agent?.config.effort ?? 'high'));
   const [voice, setVoiceId] = useState<string>(voiceFor(agent?.voice.voiceId));
-  const [pers, setPers] = useState<Personality | null>(agent?.personality ?? null);
+  const [instr, setInstr] = useState<Instructions | null>(agent?.instructions ?? null);
   const [voiceError, setVoiceError] = useState('');
-  const [persError, setPersError] = useState('');
+  const [instrError, setInstrError] = useState('');
   const [playing, setPlaying] = useState<string | null>(null);
 
   useEffect(() => () => stopPreview(), []);
@@ -72,11 +88,11 @@ export function ClaudeSettingsPage({ id, tab: initialTab }: { id: string; tab?: 
     e.target.value = '';
     if (!f) return;
     if (!isMarkdown(f)) {
-      setPersError('Só arquivos .md são aceitos.');
+      setInstrError('Só arquivos .md são aceitos.');
       return;
     }
-    setPersError('');
-    setPers({ name: f.name, text: (await f.text()).slice(0, MAX_CHARS) });
+    setInstrError('');
+    setInstr({ name: f.name, text: (await f.text()).slice(0, MAX_CHARS) });
   };
 
   const testVoice = async (v: Voice) => {
@@ -96,17 +112,20 @@ export function ClaudeSettingsPage({ id, tab: initialTab }: { id: string; tab?: 
       if (dsModel !== config.model || effort !== config.effort) void configure(id, { model: dsModel, effort });
     } else if (model !== config.model || effort !== config.effort) void configure(id, { model, effort });
     if (voice !== agent.voice.voiceId) setVoice(id, { voiceId: voice });
-    if (pers?.text !== agent.personality?.text || pers?.name !== agent.personality?.name) void applyPersonality(id, pers);
+    if (instr?.text !== agent.instructions?.text || instr?.name !== agent.instructions?.name) void applyInstructions(id, instr);
     closeModal();
   };
 
   const modelLabel = `${isDs ? deepseekModelName(dsModel) : modelName(model)} · esforço ${effortName(effort)}`;
+  const skillsOn = skills ? skills.filter((s) => !(config.disabledSkills ?? []).includes(s.name)).length : 0;
+  const skillsNote = !skills ? '' : skills.length === 0 ? 'Nenhuma' : `${skillsOn} ${skillsOn === 1 ? 'ativa' : 'ativas'}`;
   const memNote = !memory ? '' : !memory.enabled ? 'Desligada' : `${memory.items.length} ${memory.items.length === 1 ? 'memória' : 'memórias'}`;
   const tabs: { id: Tab; label: string; note: string; icon: IconName }[] = [
     { id: 'geral', label: 'Geral', note: '', icon: 'info' },
     { id: 'modelo', label: 'Modelo', note: isDs ? deepseekModelName(dsModel) : modelName(model), icon: 'chip' },
     { id: 'voz', label: 'Voz', note: voiceName(voice), icon: 'volume' },
-    { id: 'pers', label: 'Personalidade', note: pers ? 'Ativa' : 'Nenhuma', icon: 'user' },
+    { id: 'instr', label: 'Instruções', note: instr ? 'Ativas' : 'Nenhuma', icon: 'user' },
+    { id: 'skills', label: 'Habilidades', note: skillsNote, icon: 'puzzle' },
     { id: 'perm', label: 'Permissões', note: config.screenControl ? 'Máquina liberada' : 'Restrito', icon: 'shieldCheck' },
     { id: 'mem', label: 'Memória', note: memNote, icon: 'bulb' },
   ];
@@ -168,7 +187,18 @@ export function ClaudeSettingsPage({ id, tab: initialTab }: { id: string; tab?: 
               />
             )}
             {tab === 'perm' && <PermissionsTab agent={agent} />}
-            {tab === 'pers' && <PersonalityTab personality={pers} error={persError} onFile={(e) => void onFile(e)} onRemove={() => setPers(null)} />}
+            {tab === 'instr' && <InstructionsTab instructions={instr} error={instrError} onFile={(e) => void onFile(e)} onRemove={() => setInstr(null)} />}
+            {tab === 'skills' && (
+              <SkillsTab
+                agent={agent}
+                skills={skills}
+                reload={reloadSkills}
+                onUse={(name) => {
+                  closeModal();
+                  fillComposer(id, `/${name} `);
+                }}
+              />
+            )}
             {tab === 'mem' && <MemoryTab agentId={id} name={config.name} memory={memory} reload={reloadMemory} />}
           </div>
         </div>

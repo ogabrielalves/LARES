@@ -7,23 +7,23 @@ import { ModalLayout } from '@/components/templates/ModalLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useUiStore } from '@/stores/uiStore';
-import type { Personality } from '@/types/agent';
-import styles from './PersonalityPage.module.css';
+import type { Instructions } from '@/types/agent';
+import styles from './InstructionsPage.module.css';
 
 const MAX_CHARS = 20000;
 
 const isMarkdown = (f: File) => /\.(md|markdown)$/i.test(f.name) || f.type === 'text/markdown';
 
-const SAMPLE: Personality = {
-  name: 'personalidade-dev.md',
-  text: '# Personalidade\n\nVocê é um parceiro de programação direto e amigável.\n\n## Tom\n- Fala em português, sem enrolação\n- Explica o porquê de cada mudança\n\n## Regras\n- Roda os testes antes de entregar\n- Pergunta antes de apagar arquivos\n- Mostra o plano antes de mudanças grandes',
+const SAMPLE: Instructions = {
+  name: 'AGENTS.md',
+  text: '# Instruções\n\n## Respostas\n- Sempre responda curto e em português\n- Explique o porquê de cada mudança\n\n## Trabalho\n- Rode os testes antes de entregar\n- Pergunte antes de apagar arquivos\n- Mostre o plano antes de mudanças grandes',
 };
 
-export function PersonalityPage({ id }: { id: string }) {
+export function InstructionsPage({ id }: { id: string }) {
   const agent = useAgentsStore((s) => s.agents[id]);
   const closeModal = useUiStore((s) => s.closeModal);
-  const { applyPersonality } = useAgentActions();
-  const [file, setFile] = useState<Personality | null>(agent?.personality ?? null);
+  const { applyInstructions } = useAgentActions();
+  const [file, setFile] = useState<Instructions | null>(agent?.instructions ?? null);
   const [over, setOver] = useState(false);
   const [error, setError] = useState('');
 
@@ -53,21 +53,21 @@ export function PersonalityPage({ id }: { id: string }) {
 
   const close = () => closeModal();
   const apply = () => {
-    void applyPersonality(id, file);
+    void applyInstructions(id, file);
     close();
   };
 
-  const removing = !file && !!agent.personality;
+  const removing = !file && !!agent.instructions;
   const lines = file ? file.text.split('\n').length : 0;
   const kb = file ? Math.max(1, Math.round(new Blob([file.text]).size / 1024)) : 0;
 
   return (
-    <ModalLayout titleId="pers-titulo" maxWidth={720} onClose={close}>
+    <ModalLayout titleId="instr-titulo" maxWidth={720} onClose={close}>
       <div className={styles.top} data-hue={config.color}>
         <Bot color={config.color} accessory={config.accessory} size={52} label={config.name} />
         <div className={styles.titles}>
-          <h1 id="pers-titulo" className={styles.title}>Personalidade do {config.name}</h1>
-          <p className={styles.sub}>Carregue um arquivo .md com o jeito de pensar, falar e trabalhar do Claude.</p>
+          <h1 id="instr-titulo" className={styles.title}>Instruções do {config.name}</h1>
+          <p className={styles.sub}>Carregue um arquivo .md com as regras fixas de comportamento do agente, como um AGENTS.md.</p>
         </div>
         <IconButton label="Fechar" tone="muted" size={40} onClick={close}>
           <Icon name="close" size={18} />
@@ -124,12 +124,12 @@ export function PersonalityPage({ id }: { id: string }) {
 
       <div className={styles.footer}>
         <span className={styles.note}>
-          {removing ? `Ao confirmar, ${config.name} volta ao comportamento padrão` : `Vale só para o ${config.name} e substitui a personalidade atual`}
+          {removing ? `Ao confirmar, ${config.name} volta ao comportamento padrão` : `Vale só para o ${config.name} e substitui as instruções atuais`}
         </span>
         <div className={styles.actions}>
           <Button size="lg" onClick={close}>Cancelar</Button>
           <Button variant="primary" size="lg" disabled={!file && !removing} onClick={apply}>
-            {removing ? 'Remover personalidade' : 'Aplicar personalidade'}
+            {removing ? 'Remover instruções' : 'Aplicar instruções'}
           </Button>
         </div>
       </div>

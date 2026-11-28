@@ -8,7 +8,7 @@ const SAVED = [
   'items',
   'task',
   'lastText',
-  'personality',
+  'instructions',
   'contextUsed',
   'contextWindow',
   'totalTokens',
@@ -38,4 +38,8 @@ export const isSaved = (v: SavedAgent | null | undefined): v is SavedAgent =>
   v?.version === 1 && typeof v.id === 'string' && typeof v.config?.name === 'string' && Array.isArray(v.items);
 
 /** Reconstrói o agente a partir do disco, parado e sem nada pendente. */
-export const fromSaved = (base: Agent, { version: _version, seen: _seen, ...saved }: SavedAgent): Agent => ({ ...base, ...saved });
+export const fromSaved = (base: Agent, { version: _version, seen: _seen, ...saved }: SavedAgent): Agent => {
+  // Versões antigas guardavam as instruções no campo "personality".
+  const { personality: legacy, ...rest } = saved as SavedFields & { personality?: Agent['instructions'] };
+  return { ...base, ...rest, instructions: rest.instructions ?? legacy ?? null };
+};

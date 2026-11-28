@@ -48,10 +48,12 @@ pub enum Cmd {
     Clear,
     /// Pede o detalhamento do contexto (`/context`, calculado localmente, sem custo).
     ContextReport,
-    /// Define (ou remove) a personalidade; vai junto com a próxima mensagem.
-    SetPersonality(Option<String>),
+    /// Define (ou remove) as instruções do agente (como um AGENTS.md); vão junto com a próxima mensagem.
+    SetInstructions(Option<String>),
     /// Liga ou desliga "Liberar controle da máquina" (vale na hora; o aviso vai com a próxima mensagem).
     SetScreenControl(bool),
+    /// Habilidades desligadas neste agente (a lista inteira).
+    SetSkills(Vec<String>),
     Shutdown,
 }
 
@@ -74,6 +76,18 @@ pub fn model_for(engine: Engine, model: &str) -> &'static str {
         Engine::Claude => valid_model(model).unwrap_or("sonnet"),
         Engine::Deepseek => deepseek::valid_model(model).unwrap_or(deepseek::DEFAULT_MODEL),
     }
+}
+
+/// `skillOverrides` do Claude Code: desligada = "off" (some do contexto); religada = "on".
+pub fn skill_overrides(off: &[String], turned_on: &[String]) -> Value {
+    let mut m = serde_json::Map::new();
+    for n in turned_on {
+        m.insert(n.clone(), json!("on"));
+    }
+    for n in off {
+        m.insert(n.clone(), json!("off"));
+    }
+    json!({ "skillOverrides": m })
 }
 
 pub fn build_args(engine: Engine, mode: PermissionMode, model: &str, effort: &str) -> Vec<&'static str> {
@@ -122,6 +136,10 @@ pub fn resumable(session: Option<String>) -> Option<String> {
 fn spawn_child(id: &str, cfg: &AgentConfig, resume: Option<&str>) -> AppResult<Child> {
     let mut cmd = Command::new(claude_binary());
     cmd.args(build_args(cfg.engine, cfg.permission_mode, &cfg.model, &cfg.effort));
+    // Habilidades desligadas neste agente: nem o nome entra no contexto.
+    if !cfg.disabled_skills.is_empty() {
+        cmd.arg("--settings").arg(skill_overrides(&cfg.disabled_skills, &[]).to_string());
+    }
     // Conversa guardada: o Claude volta lembrando do que foi dito.
     if let Some(session) = resume {
         cmd.args(["--resume", session]);
@@ -236,14 +254,15 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
     // Pedido pendente -> (entrada original, regras sugeridas para "sempre permitir").
     let mut pending: HashMap<String, (Value, Option<Value>)> = HashMap::new();
     let mut shutdown_requested = false;
-    let mut personality: Option<String> = None;
-    let mut persona_dirty = false;
-    let mut persona_delivered = false;
+    let mut instructions: Option<String> = None;
+    let mut instr_dirty = false;
+    let mut instr_delivered = false;
     // Controle da máquina: vale na hora pelo arquivo; o Claude fica sabendo na próxima mensagem.
     // Conversa nova: ela ainda não recebeu a memória (retomada: já recebeu o que a sessão guardou).
     if resume.is_none() {
         crate::infra::memory::reset_delivery(&out.id);
     }
+    let mut skills_off = cfg.disabled_skills.clone();
     let mut screen_on = cfg.screen_control;
     let mut screen_pending = true;
     crate::computer::set_screen_allowed(&out.id, screen_on);
@@ -254,24 +273,24 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
             cmd = rx.recv() => match cmd {
                 None | Some(Cmd::Shutdown) => { shutdown_requested = true; break; }
                 Some(Cmd::Send(message)) => {
-                    let persona = if persona_dirty {
-                        prompts::personality_note(personality.as_deref(), persona_delivered)
+                    let instr = if instr_dirty {
+                        prompts::instructions_note(instructions.as_deref(), instr_delivered)
                     } else {
                         None
                     };
                     // Memória: só vai quando a conversa ainda não conhece a versão atual (uma vez por conversa).
                     let mem = crate::infra::memory::pending(&out.id);
                     let mem_note = mem.as_ref().and_then(|p| prompts::memory_note(&p.items, p.enabled, p.had_before));
-                    let content = prompts::compose(&message, screen_pending.then_some(screen_on), persona, mem_note);
+                    let content = prompts::compose(&message, screen_pending.then_some(screen_on), instr, mem_note);
                     let msg = json!({"type":"user","message":{"role":"user","content":content}});
                     if write_json(&mut stdin, &msg).await {
                         screen_pending = false;
                         if let Some(p) = &mem {
                             crate::infra::memory::mark_delivered(&out.id, p.rev);
                         }
-                        if persona_dirty {
-                            persona_delivered = personality.is_some();
-                            persona_dirty = false;
+                        if instr_dirty {
+                            instr_delivered = instructions.is_some();
+                            instr_dirty = false;
                         }
                         out.status(AgentStatus::Thinking);
                     }
@@ -315,9 +334,9 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                 Some(Cmd::Clear) => {
                     let msg = json!({"type":"user","message":{"role":"user","content":"/clear"}});
                     if write_json(&mut stdin, &msg).await {
-                        // A conversa nova não lembra da personalidade: vai junto com a próxima mensagem.
-                        persona_dirty = personality.is_some();
-                        persona_delivered = false;
+                        // A conversa nova não lembra das instruções: vão junto com a próxima mensagem.
+                        instr_dirty = instructions.is_some();
+                        instr_delivered = false;
                         screen_pending = true;
                         crate::infra::memory::reset_delivery(&out.id);
                     }
@@ -332,9 +351,19 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                         crate::computer::signal_idle(&out.id); // some com a marcação azul na hora
                     }
                 }
-                Some(Cmd::SetPersonality(p)) => {
-                    personality = p.filter(|t| !t.trim().is_empty());
-                    persona_dirty = true;
+                Some(Cmd::SetSkills(off)) => {
+                    let turned_on: Vec<String> = skills_off.iter().filter(|n| !off.contains(n)).cloned().collect();
+                    let req = json!({
+                        "type": "control_request",
+                        "request_id": uuid::Uuid::new_v4().to_string(),
+                        "request": { "subtype": "apply_flag_settings", "settings": skill_overrides(&off, &turned_on) }
+                    });
+                    write_json(&mut stdin, &req).await;
+                    skills_off = off;
+                }
+                Some(Cmd::SetInstructions(p)) => {
+                    instructions = p.filter(|t| !t.trim().is_empty());
+                    instr_dirty = true;
                 }
                 Some(Cmd::Interrupt) => {
                     let req = json!({

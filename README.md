@@ -9,7 +9,7 @@ Ele é leve (feito com Tauri, Rust e React), tem cara de app de Mac e roda no Wi
 - **Vários Claudes ao mesmo tempo.** Cada um tem nome, cor, acessório, pasta de trabalho e um modo de permissão: Planejar, Perguntar antes, Automático ou Só leitura.
 - **Agentes e conversa.** Na tela de Agentes você vê a lista de conversas, com quem precisa de você e as mensagens não lidas. Na conversa, você acompanha as respostas, as ferramentas usadas e responde aos pedidos de permissão.
 - **Orquestração.** Abra quantos agentes quiser. O botão Pausar interrompe o que o Claude está fazendo naquele momento, sem fechá-lo.
-- **Personalidade.** Carregue um arquivo `.md` que diz ao Claude quem ele é e como deve trabalhar, por exemplo "especialista em backend com Java".
+- **Instruções.** Carregue um arquivo `.md` com as regras fixas de comportamento do agente, como um `AGENTS.md`, por exemplo "sempre responda curto".
 - **Uso e contexto.** Barras mostram o uso da sua cota (janela de 5 horas e semanal) e quanto do contexto cada Claude já gastou.
 - **Falar em vez de digitar.** O microfone grava, entende quando você para de falar, transcreve no seu próprio computador e envia a mensagem.
 - **Resposta por voz.** Se você ligar, o Claude responde em voz alta, com emoção, usando o Fish Audio. Uma janela de conversa por voz abre quando o áudio vai sair.
@@ -27,7 +27,7 @@ Quando você fecha o app, os processos dos Claudes são encerrados, mas os agent
 
 ## Conversas guardadas
 
-Cada agente fica num arquivo em `%LOCALAPPDATA%\Claudios\agents` (no Linux, `~/.local/share/Claudios/agents`), com a configuração, a personalidade, a voz e o histórico do chat. O arquivo só é apagado quando você apaga o agente. A opção **Limpar conversa** do menu continua zerando o histórico daquele agente.
+Cada agente fica num arquivo em `%LOCALAPPDATA%\Claudios\agents` (no Linux, `~/.local/share/Claudios/agents`), com a configuração, as instruções, a voz e o histórico do chat. O arquivo só é apagado quando você apaga o agente. A opção **Limpar conversa** do menu continua zerando o histórico daquele agente.
 
 Ao reabrir, o Claude retoma a conversa de onde parou (`claude --resume`). Essa memória é guardada pelo próprio Claude Code em `~/.claude/projects`, que por padrão apaga conversas paradas há mais de 30 dias (opção `cleanupPeriodDays`). Se isso acontecer, o histórico continua no chat e um aviso mostra que o Claude começou do zero.
 
@@ -195,7 +195,7 @@ A borda e a vinheta azul por enquanto só existem no Windows. A extensão opcion
 ```
 src/            interface em React + TypeScript
   components/     atoms, molecules, organisms e templates (Atomic Design)
-  pages/          Agentes, Conversa, Novo Claude, Personalidade, Voz...
+  pages/          Agentes, Conversa, Novo Claude, Instruções, Voz...
   stores/         estado com Zustand
   services/       a única camada que conversa com o backend
 src-tauri/      backend em Rust (Tauri)

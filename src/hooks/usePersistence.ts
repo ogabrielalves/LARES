@@ -1,7 +1,7 @@
 // Guarda os agentes e as conversas no disco e os traz de volta ao abrir o app.
 import { useEffect } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { createAgent, errorMessage, setPersonality } from '@/services/agents';
+import { createAgent, errorMessage, setInstructions } from '@/services/agents';
 import { deleteHistory, loadHistory, saveHistory } from '@/services/history';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { newAgent } from '@/stores/newAgent';
@@ -40,12 +40,12 @@ function flush() {
 }
 
 /** Volta a rodar um agente guardado, retomando a conversa. */
-async function reopen({ id, config, sessionId, personality, items }: SavedAgent) {
+async function reopen({ id, config, sessionId, instructions, items }: SavedAgent) {
   try {
     const resumed = await createAgent(id, config, sessionId);
     // Só avisa se havia conversa para lembrar.
     if (!resumed && items.some((i) => i.kind === 'user')) useAgentsStore.getState().forgetSession(id);
-    if (personality) await setPersonality([id], personality.text);
+    if (instructions) await setInstructions([id], instructions.text);
   } catch (e) {
     // Ex.: a pasta do projeto sumiu. O agente e o histórico continuam; tenta de novo na próxima abertura.
     const { applyEvent, agents } = useAgentsStore.getState();

@@ -392,13 +392,13 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
           <div className={styles.whoText}>
             <div className={styles.nameRow}>
               <h1 className={styles.name}>{config.name}</h1>
-              {agent.personality && (
+              {agent.instructions && (
                 <button
                   type="button"
-                  className={styles.persona}
-                  title={`Personalidade: ${agent.personality.name}`}
-                  aria-label={`Tem personalidade: ${agent.personality.name}. Abrir configurações.`}
-                  onClick={() => openModal({ name: 'claudeSettings', id })}
+                  className={styles.instrBadge}
+                  title={`Instruções: ${agent.instructions.name}`}
+                  aria-label={`Tem instruções: ${agent.instructions.name}. Abrir configurações.`}
+                  onClick={() => openModal({ name: 'claudeSettings', id, tab: 'instr' })}
                 >
                   <Icon name="sparkles" size={13} fill="currentColor" stroke="none" />
                 </button>
@@ -450,7 +450,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
               <div className={styles.emptyTitle}>{agent.totalTokens > 0 ? 'Conversa limpa' : `Converse com ${config.name}`}</div>
               <p>
                 {agent.totalTokens > 0
-                  ? `${config.name} começa do zero. Configurações, voz e personalidade continuam iguais.`
+                  ? `${config.name} começa do zero. Configurações, voz e instruções continuam iguais.`
                   : config.projectPath
                     ? `Trabalha na pasta ${folderName(config.projectPath)}.`
                     : 'Trabalha na sua pasta de usuário.'}

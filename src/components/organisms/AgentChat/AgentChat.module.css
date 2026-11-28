@@ -32,7 +32,7 @@
 .whoText { min-width: 0; }
 .nameRow { display: flex; align-items: center; gap: 8px; }
 .name { font-family: var(--font-display); font-weight: 700; font-size: 20px; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }
-.persona {
+.instrBadge {
   width: 22px;
   height: 22px;
   padding: 0;

@@ -1,5 +1,5 @@
 /* Altura fixa como no design; em janelas baixas encolhe junto com a janela. */
-.shell { height: 680px; max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
+.shell { position: relative; height: 680px; max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
 .top { display: flex; align-items: center; gap: 12px; padding: 16px 16px 16px 24px; border-bottom: 1px solid var(--border); flex: none; }
 .titleBox { min-width: 0; }
 .title { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
@@ -30,10 +30,10 @@
 /* Voz */
 .voicePanel { gap: 10px; }
 
-/* Personalidade */
-.persRow { display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--field); animation: 0.3s ease-out both var(--k-rise); }
+/* Instruções */
+.instrRow { display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--field); animation: 0.3s ease-out both var(--k-rise); }
 .md { font: 700 10px var(--font-mono); padding: 3px 6px; border-radius: 4px; background: #4c8eea; color: #fff; }
-.persName { flex: 1; min-width: 0; font: 500 14px var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.instrName { flex: 1; min-width: 0; font: 500 14px var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .swap { position: relative; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); font: 500 13px var(--font-ui); display: inline-flex; align-items: center; cursor: pointer; }
 .swap:hover { background: var(--chip); }
 .drop { position: relative; min-height: 200px; border-radius: 12px; border: 2px dashed var(--border); background: var(--field); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; text-align: center; transition: border-color 0.15s; }
@@ -71,6 +71,43 @@
   .menuItem { justify-content: center; padding: 8px 0; }
   .menuText { display: none; }
 }
+
+/* Habilidades */
+.panelSkills { gap: 14px; }
+.skBar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.skList { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.skRow { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); animation: 0.25s ease-out both var(--k-rise); }
+.skOpen { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px; border: none; border-radius: 10px; background: transparent; color: var(--text); text-align: left; cursor: pointer; font-family: var(--font-ui); }
+.skOpen:hover { background: var(--hover); }
+.skIcon { flex: none; width: 40px; height: 40px; border-radius: 11px; background: var(--file-bg); color: var(--file-fg); display: inline-flex; align-items: center; justify-content: center; }
+.skText { flex: 1; min-width: 0; }
+.skTitle { display: flex; align-items: center; gap: 8px; }
+.skName { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skTag { flex: none; font-size: 11px; font-weight: 500; color: var(--muted); background: var(--chip); padding: 1px 7px; border-radius: 999px; }
+.skDesc { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skAsk { flex: none; font-size: 13px; font-weight: 600; }
+
+/* Janela por cima (detalhe e nova habilidade) */
+.sheetBack { position: absolute; inset: 0; z-index: 5; background: var(--overlay); display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; border-radius: inherit; animation: 0.15s ease-out both ccFade; }
+@keyframes ccFade { from { opacity: 0; } }
+.sheet { width: 100%; max-width: 660px; max-height: 100%; display: flex; flex-direction: column; background: var(--win); border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.6); overflow: hidden; animation: 0.22s ease-out both var(--k-rise); }
+.sheetTop { display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px 22px; }
+.sheetTitle { margin: 0; flex: 1; min-width: 0; font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheetBody { flex: 1; min-height: 0; overflow: auto; padding: 4px 22px 24px; display: flex; flex-direction: column; gap: 18px; }
+.sheetDesc { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+.skHero { position: relative; overflow: hidden; padding: 44px 28px; border-radius: 18px; background: linear-gradient(120deg, #c9688a 0%, #e8559b 48%, #b2478f 100%); flex: none; }
+.skGlow { position: absolute; left: 30%; top: -30px; width: 160px; height: 160px; border-radius: 50%; background: rgba(255, 214, 120, 0.55); filter: blur(46px); pointer-events: none; }
+.skTry { position: relative; width: 100%; max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; border: none; border-radius: 14px; background: var(--card); color: var(--text); box-shadow: 0 16px 36px -16px rgba(0, 0, 0, 0.5); text-align: left; cursor: pointer; font-family: var(--font-ui); transition: transform 0.15s; }
+.skTry:hover { transform: translateY(-1px); }
+.skChip { flex: none; max-width: 52%; padding: 4px 8px; border-radius: 7px; background: var(--file-bg); color: var(--file-fg); font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skTryText { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skTryGo { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--chip); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.skSection { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: var(--muted); }
+.skField { display: flex; flex-direction: column; gap: 6px; }
+.skLabel { font-size: 13px; font-weight: 600; }
+.skHint { font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
+.skArea { border-color: var(--border); }
+.skArea:focus { border-color: var(--text); }
 
 /* Memória */
 .panelMemory { gap: 14px; }

@@ -14,3 +14,4 @@ pub mod mcp_config;
 pub mod deepseek_usage;
 pub mod claude_usage;
 pub mod memory;
+pub mod skills;

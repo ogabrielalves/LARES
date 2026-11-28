@@ -18,6 +18,8 @@ pub enum AppError {
     History(String),
     #[error("{0}")]
     Memory(String),
+    #[error("{0}")]
+    Skills(String),
 }
 
 impl AppError {
@@ -31,6 +33,7 @@ impl AppError {
             Self::Computer(_) => "computer",
             Self::History(_) => "history",
             Self::Memory(_) => "memory",
+            Self::Skills(_) => "skills",
         }
     }
 }

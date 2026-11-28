@@ -5,7 +5,7 @@ import { useAgentsStore } from '@/stores/agentsStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { metaOf, useUsageStore } from '@/stores/usageStore';
 import { useUiStore } from '@/stores/uiStore';
-import type { AgentConfig, Decision, DenyReason, Personality, ToolInput, VoiceMode } from '@/types/agent';
+import type { AgentConfig, Decision, DenyReason, Instructions, ToolInput, VoiceMode } from '@/types/agent';
 import { isBusy } from '@/utils/labels';
 
 /** Ações que juntam backend + store. Os componentes usam só isto. */
@@ -85,10 +85,10 @@ export function useAgentActions() {
     [],
   );
 
-  const applyPersonality = useCallback(async (id: string, p: Personality | null) => {
-    useAgentsStore.getState().setPersonality(id, p);
+  const applyInstructions = useCallback(async (id: string, p: Instructions | null) => {
+    useAgentsStore.getState().setInstructions(id, p);
     try {
-      await api.setPersonality([id], p ? p.text : null);
+      await api.setInstructions([id], p ? p.text : null);
     } catch {
       /* o agente pode ter encerrado */
     }
@@ -138,5 +138,5 @@ export function useAgentActions() {
     }
   }, []);
 
-  return { refreshContext, sendTo, create, remove, pause, pauseAll, respond, applyPersonality, configure, compact, clear };
+  return { refreshContext, sendTo, create, remove, pause, pauseAll, respond, applyInstructions, configure, compact, clear };
 }

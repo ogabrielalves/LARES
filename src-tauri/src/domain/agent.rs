@@ -43,6 +43,9 @@ pub struct AgentConfig {
     /// "Liberar controle da máquina": pode usar mouse, teclado e ver a tela.
     #[serde(default)]
     pub screen_control: bool,
+    /// Habilidades desligadas neste agente (somem do contexto dele).
+    #[serde(default)]
+    pub disabled_skills: Vec<String>,
 }
 
 fn default_model() -> String {

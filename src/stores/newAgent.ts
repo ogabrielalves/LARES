@@ -12,7 +12,7 @@ export const newAgent = (id: string, config: AgentConfig): Agent => ({
   permission: null,
   task: '',
   lastText: '',
-  personality: null,
+  instructions: null,
   contextUsed: 0,
   contextWindow: 200_000,
   totalTokens: 0,

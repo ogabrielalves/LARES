@@ -34,9 +34,11 @@ export type AgentConfig = {
   effort: Effort;
   /** "Liberar controle da máquina": pode usar mouse, teclado e ver a tela. */
   screenControl: boolean;
+  /** Habilidades desligadas neste agente (somem do contexto dele). */
+  disabledSkills?: string[];
 };
 
-export type Personality = { name: string; text: string };
+export type Instructions = { name: string; text: string };
 
 export type ToolInput = Record<string, unknown>;
 
@@ -140,7 +142,7 @@ export type Agent = {
   /** Última resposta do Claude (para o card). */
   lastText: string;
   /** Arquivo .md que diz ao Claude quem ele é. */
-  personality: Personality | null;
+  instructions: Instructions | null;
   /** Contexto ocupado na última chamada, janela do modelo, tokens novos acumulados e custo. */
   contextUsed: number;
   contextWindow: number;
