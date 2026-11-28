@@ -1,5 +1,7 @@
 # LARES 🏠
 
+**Português (Brasil)** · [English](README.en.md)
+
 **Seus agentes de IA, todos em casa.**
 
 O LARES é um app de desktop para criar vários agentes de IA, cada um com seu nome, personagem e pasta de trabalho, e conversar com todos num lugar só. Pense num mensageiro em que cada contato é um agente cuidando de um projeto diferente.
