@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { DEFAULT_VOICE_ID, VOICES } from '@/utils/voices';
+import { DEFAULT_VOICE_ID, REPLACED_VOICES, VOICES } from '@/utils/voices';
 
 /** Chave antiga da "voz padrão" (não existe mais); só serve de ponto de partida para Claudes novos. */
 const LEGACY_VOICE_KEY = 'lares-voice';
@@ -66,10 +66,11 @@ export const useSettingsStore = create<SettingsState>((set) => ({
 
 /** Voz com que um Claude novo começa (cada Claude escolhe a sua depois). */
 export const initialVoiceId = (): string => {
-  const legacy = read(LEGACY_VOICE_KEY);
-  return isVoice(legacy) ? legacy : DEFAULT_VOICE_ID;
+  return voiceFor(read(LEGACY_VOICE_KEY));
 };
 
 /** Voz de um Claude (se a dele não existir mais, usa a primeira da lista). */
-export const voiceFor = (agentVoiceId: string | null | undefined): string =>
-  isVoice(agentVoiceId) ? agentVoiceId : DEFAULT_VOICE_ID;
+export const voiceFor = (agentVoiceId: string | null | undefined): string => {
+  const id = (agentVoiceId && REPLACED_VOICES[agentVoiceId]) || agentVoiceId;
+  return isVoice(id) ? id : DEFAULT_VOICE_ID;
+};
