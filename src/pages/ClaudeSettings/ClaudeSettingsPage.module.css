@@ -38,6 +38,8 @@
 .legend { display: flex; align-items: center; font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 10px; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .note { font-size: 14px; color: var(--muted); }
+.contents { display: contents; }
+.brainWarn { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--danger); font-weight: 500; }
 .error { font-size: 13px; color: var(--danger); }
 
 /* Voz */

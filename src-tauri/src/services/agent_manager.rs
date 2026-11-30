@@ -4,10 +4,11 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use tauri::async_runtime::JoinHandle;
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 use tokio::sync::mpsc;
 
 use crate::domain::agent::{AgentConfig, Engine};
+use crate::domain::event::{AgentEnvelope, AgentEvent};
 use crate::error::{AppError, AppResult};
 use crate::infra::claude_process::{self, Cmd};
 use crate::infra::{opencode, opencode_process};
@@ -61,6 +62,19 @@ impl AgentManager {
         };
         agents.insert(id, AgentHandle { tx, join });
         Ok(resumed)
+    }
+
+    /// Troca o cérebro: encerra o processo atual e abre outro, numa sessão nova, com a nova
+    /// configuração. Toda troca funciona igual: a tela entrega ao novo cérebro um resumo da conversa.
+    pub async fn restart(&self, app: AppHandle, id: String, cfg: AgentConfig) -> AppResult<()> {
+        let old = self.agents.lock().unwrap().remove(&id);
+        if let Some(h) = old {
+            let _ = h.tx.send(Cmd::Shutdown).await;
+            let _ = tokio::time::timeout(Duration::from_secs(4), h.join).await;
+        }
+        // Depois do `exited` do processo antigo: a tela volta a mostrar o agente vivo.
+        let _ = app.emit(claude_process::EVENT_CHANNEL, AgentEnvelope { agent_id: id.clone(), event: AgentEvent::Restarted });
+        self.create(app, id, cfg, None).map(|_| ())
     }
 
     fn sender(&self, id: &str) -> AppResult<mpsc::Sender<Cmd>> {

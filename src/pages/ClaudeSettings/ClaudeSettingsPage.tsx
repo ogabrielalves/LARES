@@ -2,12 +2,15 @@ import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/atoms/Button';
 import { Icon, type IconName } from '@/components/atoms/Icon';
+import { engineShort } from '@/components/atoms/EngineIcon';
 import { IconButton } from '@/components/atoms/IconButton';
+import { engineBlocker } from '@/components/molecules/EnginePicker';
 import { Bot } from '@/components/organisms/Bot';
 import { DrawerLayout } from '@/components/templates/DrawerLayout';
 import { ModalLayout } from '@/components/templates/ModalLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
-import { DEEPSEEK_EFFORTS, DEEPSEEK_MODELS, deepseekEffort, deepseekModelName, isDeepseekModel } from '@/services/deepseek';
+import { deepseekEffort, deepseekModelName, isDeepseekModel } from '@/services/deepseek';
+import { enginesStatus } from '@/services/agents';
 import { memoryList, type MemoryView } from '@/services/memory';
 import { opencodeModelName } from '@/services/opencode';
 import { skillsList, type Skill } from '@/services/skills';
@@ -15,13 +18,13 @@ import { playPreview, stopPreview } from '@/services/speaker';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { voiceFor } from '@/stores/settingsStore';
 import { useUiStore, type AgentSettingsTab } from '@/stores/uiStore';
-import type { Agent, DeepseekModelId, Effort, Instructions, ModelId } from '@/types/agent';
+import type { Agent, DeepseekModelId, Effort, Engine, EnginesStatus, Instructions, ModelId } from '@/types/agent';
 import { effortName, modelName } from '@/utils/labels';
 import { voiceName, type Voice } from '@/utils/voices';
 import { GeneralTab } from './parts/GeneralTab';
 import { InstructionsTab } from './parts/InstructionsTab';
 import { MemoryTab } from './parts/MemoryTab';
-import { ModelTab, OpencodeModelTab } from './parts/ModelTab';
+import { BrainTab } from './parts/ModelTab';
 import { PermissionsTab } from './parts/PermissionsTab';
 import { SkillsTab } from './parts/SkillsTab';
 import { UsageTab } from './parts/UsageTab';
@@ -35,7 +38,7 @@ type Section = AgentSettingsTab;
 
 const TITLES: Record<Section, string> = {
   geral: 'Contexto e detalhes',
-  modelo: 'Modelo',
+  modelo: 'Cérebro e modelo',
   voz: 'Voz',
   instr: 'Instruções',
   skills: 'Habilidades',
@@ -72,13 +75,14 @@ function useSkills(projectPath: string) {
 }
 
 /** Rascunho das seções que só valem ao clicar em Concluir (modelo, voz e instruções). */
-type Draft = { model: ModelId; dsModel: DeepseekModelId; ocModel: string; effort: Effort; voice: string; instr: Instructions | null };
+type Draft = { engine: Engine; model: ModelId; dsModel: DeepseekModelId; ocModel: string; effort: Effort; voice: string; instr: Instructions | null };
 
 const draftOf = (agent: Agent): Draft => {
   const isDs = agent.config.engine === 'deepseek';
   const isOc = agent.config.engine === 'opencode';
   const m = agent.config.model;
   return {
+    engine: agent.config.engine,
     model: !isDs && !isOc && (m === 'opus' || m === 'sonnet' || m === 'haiku') ? m : 'sonnet',
     dsModel: isDs && isDeepseekModel(m) ? m : 'deepseek-flash',
     ocModel: isOc ? m : '',
@@ -99,7 +103,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
   const setConfig = useAgentsStore((s) => s.setConfig);
   const closeModal = useUiStore((s) => s.closeModal);
   const fillComposer = useUiStore((s) => s.fillComposer);
-  const { configure, applyInstructions } = useAgentActions();
+  const { configure, switchEngine, applyInstructions } = useAgentActions();
   const { memory, reload: reloadMemory } = useAgentMemory(id);
   const { skills, reload: reloadSkills } = useSkills(agent?.config.projectPath ?? '');
 
@@ -111,14 +115,17 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
   const [voiceError, setVoiceError] = useState('');
   const [instrError, setInstrError] = useState('');
   const [playing, setPlaying] = useState<string | null>(null);
+  const [engines, setEngines] = useState<EnginesStatus | null>(null);
 
   useEffect(() => () => stopPreview(), []);
 
   if (!agent || !draft) return null;
   const { config } = agent;
-  const isDs = config.engine === 'deepseek';
-  const isOc = config.engine === 'opencode';
-  const nameOf = (d: Draft) => (isOc ? opencodeModelName(d.ocModel) : isDs ? deepseekModelName(d.dsModel) : modelName(d.model));
+  const modelOf = (d: Draft) => (d.engine === 'opencode' ? d.ocModel : d.engine === 'deepseek' ? d.dsModel : d.model);
+  const nameOf = (d: Draft) =>
+    d.engine === 'opencode' ? opencodeModelName(d.ocModel) : d.engine === 'deepseek' ? deepseekModelName(d.dsModel) : modelName(d.model);
+  const effortOf = (d: Draft) => (d.engine === 'deepseek' ? deepseekEffort(d.effort) : d.effort);
+  const blocked = draft.engine !== config.engine ? engineBlocker(draft.engine, engines) : null;
   const patch = (p: Partial<Draft>) => setDraft({ ...draft, ...p });
 
   const open = (s: Section) => {
@@ -126,6 +133,11 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
     setVoiceError('');
     setInstrError('');
     setSection(s);
+    if (s === 'modelo') {
+      void enginesStatus()
+        .then(setEngines)
+        .catch(() => setEngines({ claude: false, deepseekKey: false, opencode: false }));
+    }
   };
   const closeSection = () => {
     stopPreview();
@@ -135,8 +147,14 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
   /** Concluir: aplica o que a janela mudou. */
   const done = () => {
     if (section === 'modelo') {
-      const m = isOc ? draft.ocModel : isDs ? draft.dsModel : draft.model;
-      if (m !== config.model || draft.effort !== config.effort) void configure(id, { model: m, effort: draft.effort });
+      const m = modelOf(draft);
+      const effort = effortOf(draft);
+      if (draft.engine !== config.engine) {
+        if (blocked) return; // o aviso já está na janela
+        void switchEngine(id, { engine: draft.engine, model: m, effort });
+      } else if (m !== config.model || effort !== config.effort) {
+        void configure(id, { model: m, effort });
+      }
     }
     if (section === 'voz' && draft.voice !== agent.voice.voiceId) setVoice(id, { voiceId: draft.voice });
     if (section === 'instr' && (draft.instr?.text !== agent.instructions?.text || draft.instr?.name !== agent.instructions?.name)) {
@@ -184,7 +202,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
 
   // As linhas mostram o que está valendo (não o rascunho da janela aberta).
   const live = draftOf(agent);
-  const curModel = nameOf(live);
+  const curModel = `${engineShort(live.engine)} · ${nameOf(live)}`;
   const modelLabel = `${nameOf(draft)} · esforço ${effortName(draft.effort)}`;
   const ctxPct = agent.contextWindow ? Math.round((agent.contextUsed / agent.contextWindow) * 100) : 0;
   const skillsOn = skills ? skills.filter((s) => !(config.disabledSkills ?? []).includes(s.name)).length : 0;
@@ -299,14 +317,22 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
                 </div>
                 <div className={styles.subBody} key={section}>
                   {section === 'geral' && <GeneralTab agent={agent} modelLabel={modelLabel} />}
-                  {section === 'modelo' &&
-                    (isOc ? (
-                      <OpencodeModelTab model={draft.ocModel} effort={draft.effort} onModel={(m) => patch({ ocModel: m })} onEffort={(e) => patch({ effort: e })} />
-                    ) : isDs ? (
-                      <ModelTab model={draft.dsModel} effort={draft.effort} onModel={(m) => patch({ dsModel: m })} onEffort={(e) => patch({ effort: e })} options={DEEPSEEK_MODELS} levels={DEEPSEEK_EFFORTS} />
-                    ) : (
-                      <ModelTab model={draft.model} effort={draft.effort} onModel={(m) => patch({ model: m })} onEffort={(e) => patch({ effort: e })} />
-                    ))}
+                  {section === 'modelo' && (
+                    <BrainTab
+                      engine={draft.engine}
+                      engines={engines}
+                      blocked={blocked}
+                      onEngine={(e) => patch({ engine: e, effort: e === 'deepseek' ? deepseekEffort(draft.effort) : draft.effort })}
+                      model={draft.model}
+                      dsModel={draft.dsModel}
+                      ocModel={draft.ocModel}
+                      effort={draft.effort}
+                      onModel={(m) => patch({ model: m })}
+                      onDsModel={(m) => patch({ dsModel: m })}
+                      onOcModel={(m) => patch({ ocModel: m })}
+                      onEffort={(e) => patch({ effort: e })}
+                    />
+                  )}
                   {section === 'voz' && (
                     <VoiceTab voice={draft.voice} playing={playing} error={voiceError} onPick={(v) => patch({ voice: v })} onTest={(v) => void testVoice(v)} />
                   )}
@@ -329,7 +355,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
                   {section === 'perm' && <PermissionsTab agent={agent} />}
                 </div>
                 <div className={styles.footer}>
-                  <Button variant="primary" size="lg" onClick={done} style={{ padding: '0 22px' }}>
+                  <Button variant="primary" size="lg" onClick={done} disabled={section === 'modelo' && !!blocked} style={{ padding: '0 22px' }}>
                     Concluir
                   </Button>
                 </div>

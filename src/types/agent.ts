@@ -73,6 +73,8 @@ export type AgentEvent =
   | { type: 'textDelta'; text: string }
   | { type: 'context'; used: number }
   | { type: 'cleared' }
+  /** Voltou a rodar com outro cérebro (conversa nova). */
+  | { type: 'restarted' }
   | { type: 'contextReport'; text: string }
   | { type: 'compacted'; preTokens: number; postTokens: number }
   | {
@@ -169,4 +171,6 @@ export type Agent = {
   looping: boolean;
   alive: boolean;
   sessionId: string | null;
+  /** Resumo da conversa a entregar ao novo cérebro junto da próxima mensagem (depois de trocar de programa). */
+  handoff: string | null;
 };

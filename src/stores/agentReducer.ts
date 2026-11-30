@@ -105,6 +105,9 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
     case 'cleared':
       return { ...agent, sessionId: null, items: [], streaming: '', lastText: '', contextUsed: 0, tool: null, permission: null, looping: false };
 
+    case 'restarted':
+      return { ...agent, alive: true, status: 'idle', sessionId: null, contextUsed: 0, costUsd: 0, streaming: '', tool: null, permission: null, looping: false, compacting: false, contextLoading: false };
+
     case 'turnDone':
       return { ...agent, compacting: false, streaming: '', lastText: withoutTags(splitSpeech(event.text).display) || agent.lastText };
 

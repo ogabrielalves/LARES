@@ -28,6 +28,8 @@ pub enum AgentEvent {
     TurnDone { ok: bool, text: String },
     Error { message: String },
     Exited { code: Option<i32> },
+    /// O agente voltou a rodar com outro cérebro (o processo anterior foi encerrado; conversa nova).
+    Restarted,
     /// Contexto ocupado na última chamada à API.
     Context { used: u64 },
     /// Tokens novos gastos no turno, janela do modelo e custo.

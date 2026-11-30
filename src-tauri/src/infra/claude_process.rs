@@ -120,19 +120,25 @@ pub fn build_args(engine: Engine, mode: PermissionMode, model: &str, effort: &st
 }
 
 /// Existe a conversa `session` no Claude Code? (Ele apaga as antigas sozinho; sem ela o `--resume` falha.)
-fn session_in(projects: &Path, session: &str) -> bool {
+fn session_in(projects: &Path, session: &str) -> Option<PathBuf> {
     let file = format!("{session}.jsonl");
-    std::fs::read_dir(projects).is_ok_and(|dirs| dirs.flatten().any(|d| d.path().join(&file).is_file()))
+    std::fs::read_dir(projects).ok()?.flatten().map(|d| d.path().join(&file)).find(|p| p.is_file())
 }
 
-/// A sessão a retomar, só se o id for válido e a conversa ainda estiver no disco.
-pub fn resumable(session: Option<String>) -> Option<String> {
-    let session = session.filter(|s| uuid::Uuid::parse_str(s).is_ok())?;
+/// Arquivo da conversa guardada, só se o id for válido.
+fn session_file(session: &str) -> Option<PathBuf> {
+    uuid::Uuid::parse_str(session).ok()?;
     let config = std::env::var_os("CLAUDE_CONFIG_DIR").map(PathBuf::from).or_else(|| {
         let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"))?;
         Some(PathBuf::from(home).join(".claude"))
     })?;
-    session_in(&config.join("projects"), &session).then_some(session)
+    session_in(&config.join("projects"), session)
+}
+
+/// A sessão a retomar, só se o id for válido e a conversa ainda estiver no disco.
+pub fn resumable(session: Option<String>) -> Option<String> {
+    let session = session?;
+    session_file(&session).is_some().then_some(session)
 }
 
 fn spawn_child(id: &str, cfg: &AgentConfig, resume: Option<&str>) -> AppResult<Child> {
@@ -477,8 +483,8 @@ mod tests {
         let root = std::env::temp_dir().join(format!("lares-sessions-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(root.join("C--projeto")).unwrap();
         std::fs::write(root.join("C--projeto").join("abc.jsonl"), "").unwrap();
-        assert!(session_in(&root, "abc"));
-        assert!(!session_in(&root, "outra"));
+        assert!(session_in(&root, "abc").is_some());
+        assert!(session_in(&root, "outra").is_none());
         std::fs::remove_dir_all(root).unwrap();
         assert_eq!(resumable(Some("--model".into())), None);
     }

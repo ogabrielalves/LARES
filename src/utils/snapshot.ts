@@ -15,6 +15,7 @@ const SAVED = [
   'costUsd',
   'voice',
   'sessionId',
+  'handoff',
 ] as const;
 
 type SavedFields = Pick<Agent, (typeof SAVED)[number]>;

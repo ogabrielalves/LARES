@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { CharacterImg } from '@/components/atoms/CharacterImg';
 import { EngineIcon, engineName } from '@/components/atoms/EngineIcon';
+import { EnginePicker, engineBlocker } from '@/components/molecules/EnginePicker';
 import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { EffortPicker } from '@/components/molecules/EffortPicker';
@@ -23,7 +24,6 @@ import styles from './NewAgentPage.module.css';
 const STEPS = ['Começar', 'Identidade', 'Cérebro', 'Trabalho'];
 const LAST = STEPS.length;
 const DESC_MAX = 400;
-const ENGINES: Engine[] = ['claude', 'deepseek', 'opencode'];
 
 /** Novo agente em 4 etapas: modelo pronto, identidade, cérebro e trabalho. */
 export function NewAgentPage() {
@@ -71,23 +71,10 @@ export function NewAgentPage() {
   const isDs = engine === 'deepseek';
   const isOc = engine === 'opencode';
   const effortNow = isDs ? deepseekEffort(effort) : effort;
-  /** O que falta para criar com este programa (`null`: nada). */
-  const blocker = (e: Engine): string | null => {
-    if (!engines) return 'Procurando…';
-    if (e === 'opencode') return engines.opencode ? null : 'O OpenCode não está instalado';
-    if (!engines.claude) return 'O Claude Code não está instalado';
-    if (e === 'deepseek' && !engines.deepseekKey) return 'Falta a chave da DeepSeek';
-    return null;
-  };
+  const blocker = (e: Engine) => engineBlocker(e, engines);
   const engineBlock = engine ? blocker(engine) : 'Escolha o programa';
   const missing = (step === 3 && !!engineBlock) || (step === 4 && !project && !noFolder);
   const missingText = step === 3 ? (engineBlock ?? '') : 'Escolha uma pasta ou "Sem pasta"';
-  const engineDesc = (e: Engine): string => {
-    const block = blocker(e);
-    if (e === 'claude') return block ?? 'Cota da assinatura (ou API).';
-    if (e === 'deepseek') return block === 'Falta a chave da DeepSeek' ? 'Falta a chave: cole em Configurações › Integrações.' : (block ?? 'Saldo pré-pago da sua chave.');
-    return block ? 'Não instalado: veja opencode.ai.' : 'Vários modelos, de vários provedores.';
-  };
   const chosenModel = isOc ? ocModel : isDs ? dsModel : model;
   const chosenModelName = isOc ? opencodeModelName(ocModel) : isDs ? deepseekModelName(dsModel) : modelName(model);
 
@@ -279,17 +266,7 @@ export function NewAgentPage() {
                 ) : !engines.claude && !engines.opencode ? (
                   <p className={styles.error} role="alert">Nenhum programa instalado. Instale o Claude Code ou o OpenCode e abra esta tela de novo.</p>
                 ) : (
-                  <div role="radiogroup" aria-label="Programa" className={styles.grid3}>
-                    {ENGINES.map((e) => (
-                      <button key={e} type="button" role="radio" aria-checked={engine === e} className={`${styles.card} ${styles.cardTall} ${engine === e ? styles.cardOn : ''}`} onClick={() => setEngine(e)}>
-                        <span className={styles.logo}><EngineIcon engine={e} size={e === 'opencode' ? 24 : 26} /></span>
-                        <span className={styles.cardText}>
-                          <span className={styles.cardName}>{engineName(e)}</span>
-                          <span className={styles.cardDesc}>{engineDesc(e)}</span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                  <EnginePicker value={engine} onChange={setEngine} engines={engines} />
                 )}
               </div>
               {engine && (

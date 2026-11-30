@@ -25,4 +25,5 @@ export const newAgent = (id: string, config: AgentConfig): Agent => ({
   looping: false,
   alive: true,
   sessionId: null,
+  handoff: null,
 });

@@ -13,6 +13,10 @@ type AgentsState = {
   restoreAgents: (list: Agent[]) => void;
   /** A conversa não pôde ser retomada: avisa no chat e zera o que era da sessão antiga. */
   forgetSession: (id: string) => void;
+  /** Guarda (ou, com `null`, descarta) o resumo a entregar ao novo cérebro. */
+  setHandoff: (id: string, handoff: string | null) => void;
+  /** Escreve um aviso no chat (não vai para o agente). */
+  addNotice: (id: string, text: string) => void;
   removeAgent: (id: string) => void;
   applyEvent: (e: AgentEnvelope) => void;
   pushUser: (ids: string[], text: string, files?: string[]) => void;
@@ -21,7 +25,7 @@ type AgentsState = {
   addDecision: (id: string, d: Decision) => void;
   setInstructions: (id: string, p: Instructions | null) => void;
   setVoice: (id: string, patch: Partial<Agent['voice']>) => void;
-  setConfig: (id: string, patch: Partial<Pick<AgentConfig, 'name' | 'title' | 'description' | 'model' | 'effort' | 'screenControl' | 'disabledSkills'>>) => void;
+  setConfig: (id: string, patch: Partial<Pick<AgentConfig, 'engine' | 'name' | 'title' | 'description' | 'model' | 'effort' | 'screenControl' | 'disabledSkills'>>) => void;
   setCompacting: (id: string, compacting: boolean) => void;
   setContextLoading: (id: string, loading: boolean) => void;
 };
@@ -51,6 +55,20 @@ export const useAgentsStore = create<AgentsState>((set) => ({
       const text = 'O Claude Code não tem mais a memória desta conversa. O histórico continua aqui, mas ele começa do zero.';
       const items: Agent['items'] = [...a.items, { kind: 'notice', id: nextId('n'), at: Date.now(), text }];
       return { agents: { ...s.agents, [id]: { ...a, sessionId: null, contextUsed: 0, costUsd: 0, items } } };
+    }),
+
+  setHandoff: (id, handoff) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      return { agents: { ...s.agents, [id]: { ...a, handoff } } };
+    }),
+
+  addNotice: (id, text) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      return { agents: { ...s.agents, [id]: { ...a, items: [...a.items, { kind: 'notice', id: nextId('n'), at: Date.now(), text }] } } };
     }),
 
   removeAgent: (id) =>

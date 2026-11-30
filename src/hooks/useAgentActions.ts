@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { engineName } from '@/components/atoms/EngineIcon';
 import * as api from '@/services/agents';
 import { forgetSpeech, stopSpeech } from '@/services/speaker';
 import { useAgentsStore } from '@/stores/agentsStore';
@@ -6,6 +7,7 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import { metaOf, useUsageStore } from '@/stores/usageStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { AgentConfig, Decision, DenyReason, Instructions, ToolInput, VoiceMode } from '@/types/agent';
+import { buildHandoff, withHandoff } from '@/utils/handoff';
 import { isBusy } from '@/utils/labels';
 
 /** Ações que juntam backend + store. Os componentes usam só isto. */
@@ -19,8 +21,15 @@ export function useAgentActions() {
     try {
       // Cada Claude recebe as regras de voz só se a voz dele estiver ligada (o backend escreve as regras).
       const on: VoiceMode = useSettingsStore.getState().speechMode === 'live' ? 'live' : 'summary';
-      const withVoice = targets.filter((id) => agents[id].voice.enabled);
-      const plain = targets.filter((id) => !agents[id].voice.enabled);
+      // Quem acabou de trocar de cérebro recebe antes o resumo da conversa (sozinho, uma vez).
+      const handoff = targets.filter((id) => agents[id].handoff);
+      for (const id of handoff) {
+        await api.sendMessage([id], { text: withHandoff(agents[id].handoff, text), files, voice: agents[id].voice.enabled ? on : 'off' });
+        useAgentsStore.getState().setHandoff(id, null);
+      }
+      const rest = targets.filter((id) => !agents[id].handoff);
+      const withVoice = rest.filter((id) => agents[id].voice.enabled);
+      const plain = rest.filter((id) => !agents[id].voice.enabled);
       if (plain.length) await api.sendMessage(plain, { text, files, voice: 'off' });
       if (withVoice.length) await api.sendMessage(withVoice, { text, files, voice: on });
     } catch (e) {
@@ -103,6 +112,26 @@ export function useAgentActions() {
     }
   }, []);
 
+  /** Troca o programa (Claude, DeepSeek, OpenCode) e o modelo sem perder a conversa. Toda troca é igual:
+   *  sessão nova, e o novo cérebro recebe um resumo da conversa junto da próxima mensagem. */
+  const switchEngine = useCallback(async (id: string, patch: Pick<AgentConfig, 'engine' | 'model' | 'effort'>) => {
+    const { agents, setConfig, setHandoff, addNotice, applyEvent } = useAgentsStore.getState();
+    const a = agents[id];
+    if (!a) return;
+    stopSpeech(id);
+    setConfig(id, patch);
+    const config = { ...a.config, ...patch };
+    try {
+      await api.switchEngine(id, config);
+      // Refeito do chat a cada troca (já inclui o que um resumo anterior ainda não entregue diria).
+      setHandoff(id, buildHandoff(a.items));
+      if (a.instructions) await api.setInstructions([id], a.instructions.text);
+      addNotice(id, `Cérebro trocado para ${engineName(patch.engine)}.`);
+    } catch (e) {
+      applyEvent({ agentId: id, event: { type: 'error', message: `Não consegui trocar o cérebro: ${api.errorMessage(e)}` } });
+    }
+  }, []);
+
   const compact = useCallback(async (id: string) => {
     const { agents, setCompacting, applyEvent } = useAgentsStore.getState();
     if (!agents[id]?.alive || agents[id].compacting) return;
@@ -138,5 +167,5 @@ export function useAgentActions() {
     }
   }, []);
 
-  return { refreshContext, sendTo, create, remove, pause, pauseAll, respond, applyInstructions, configure, compact, clear };
+  return { refreshContext, sendTo, create, remove, pause, pauseAll, respond, applyInstructions, configure, switchEngine, compact, clear };
 }
