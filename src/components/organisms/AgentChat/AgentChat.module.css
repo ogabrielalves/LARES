@@ -107,6 +107,7 @@
   gap: 2px;
   animation: 0.18s ease-out both var(--k-pop);
 }
+.menuAt { position: fixed; right: auto; z-index: 900; }
 .menuItem { height: 40px; padding: 0 12px; border-radius: 9px; border: none; background: transparent; color: var(--text); font: 500 14px var(--font-ui); text-align: left; display: flex; align-items: center; gap: 10px; }
 .menuItem:hover:not(:disabled) { background: var(--hover); }
 .menuItem:disabled { opacity: 0.45; }

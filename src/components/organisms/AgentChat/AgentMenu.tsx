@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { Icon } from '@/components/atoms/Icon';
 import { ModalLayout } from '@/components/templates/ModalLayout';
@@ -8,32 +8,130 @@ import type { Agent } from '@/types/agent';
 import { isBusy } from '@/utils/labels';
 import styles from './AgentChat.module.css';
 
+/** Dá para limpar agora: vivo, parado e com algo para apagar. */
+export const canClear = (agent: Agent) =>
+  agent.alive && !isBusy(agent.status) && !agent.compacting && (agent.items.length > 0 || agent.contextUsed > 0);
+
+/** Confirmação de "Limpar conversa". */
+export function ClearConfirm({ agent, onClose }: { agent: Agent; onClose: () => void }) {
+  const { clear } = useAgentActions();
+  return (
+    <ModalLayout titleId="limpar-titulo" maxWidth={420} role="alertdialog" onClose={onClose}>
+      <div className={styles.confirm}>
+        <h2 id="limpar-titulo" className={styles.confirmTitle}>
+          Limpar tudo de {agent.config.name}?
+        </h2>
+        <p className={styles.confirmText}>Apaga todas as mensagens e zera o contexto. As configurações, a voz e as instruções continuam.</p>
+        <div className={styles.confirmBtns}>
+          <Button size="lg" style={{ flex: 1 }} onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            size="lg"
+            variant="danger"
+            style={{ flex: 1 }}
+            onClick={() => {
+              onClose();
+              void clear(agent.id);
+            }}
+          >
+            Limpar tudo
+          </Button>
+        </div>
+      </div>
+    </ModalLayout>
+  );
+}
+
+/** Fecha o menu ao clicar fora, apertar Esc, rolar ou a janela perder o foco. */
+function useDismiss(open: boolean, ref: RefObject<HTMLElement | null>, close: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('blur', close);
+    document.addEventListener('scroll', close, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('blur', close);
+      document.removeEventListener('scroll', close, true);
+    };
+  }, [open, ref, close]);
+}
+
+/** Menu do botão direito numa conversa da lista: limpar conversa e apagar agente. */
+export function AgentContextMenu({ agent, x, y, onClose }: { agent: Agent; x: number; y: number; onClose: () => void }) {
+  const openModal = useUiStore((s) => s.openModal);
+  const [confirm, setConfirm] = useState(false);
+  const [menu, setMenu] = useState(true);
+  const ref = useRef<HTMLDivElement>(null);
+  const closeMenu = useCallback(() => {
+    setMenu(false);
+    if (!confirm) onClose();
+  }, [confirm, onClose]);
+  useDismiss(menu, ref, closeMenu);
+
+  // Não deixa o menu sair da janela.
+  const W = 224;
+  const H = 104;
+  const left = Math.min(x, window.innerWidth - W - 8);
+  const top = Math.min(y, window.innerHeight - H - 8);
+
+  return (
+    <>
+      {menu && (
+        <div ref={ref} role="menu" aria-label={`Opções de ${agent.config.name}`} className={`${styles.menu} ${styles.menuAt}`} style={{ left, top }}>
+          <button
+            type="button"
+            role="menuitem"
+            className={styles.menuItem}
+            disabled={!canClear(agent)}
+            autoFocus
+            onClick={() => {
+              setMenu(false);
+              setConfirm(true);
+            }}
+          >
+            <Icon name="eraser" size={16} />
+            Limpar conversa
+          </button>
+          <div className={styles.menuSep} />
+          <button
+            type="button"
+            role="menuitem"
+            className={`${styles.menuItem} ${styles.menuDanger}`}
+            onClick={() => {
+              onClose();
+              openModal({ name: 'delete', id: agent.id });
+            }}
+          >
+            <Icon name="trash" size={16} />
+            Apagar agente
+          </button>
+        </div>
+      )}
+      {confirm && <ClearConfirm agent={agent} onClose={onClose} />}
+    </>
+  );
+}
+
 /** Botão "⋯" do cabeçalho: tema, limpar conversa (com confirmação) e apagar agente. */
 export function AgentMenu({ agent }: { agent: Agent }) {
-  const { id, config } = agent;
+  const { id } = agent;
   const theme = useUiStore((s) => s.theme);
   const setTheme = useUiStore((s) => s.setTheme);
   const openModal = useUiStore((s) => s.openModal);
-  const { clear } = useAgentActions();
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
-  const canClear = agent.alive && !isBusy(agent.status) && !agent.compacting && (agent.items.length > 0 || agent.contextUsed > 0);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(open, ref, close);
   const dark = theme === 'dark';
 
   return (
@@ -67,7 +165,7 @@ export function AgentMenu({ agent }: { agent: Agent }) {
             type="button"
             role="menuitem"
             className={styles.menuItem}
-            disabled={!canClear}
+            disabled={!canClear(agent)}
             onClick={() => {
               setOpen(false);
               setConfirm(true);
@@ -91,32 +189,7 @@ export function AgentMenu({ agent }: { agent: Agent }) {
           </button>
         </div>
       )}
-      {confirm && (
-        <ModalLayout titleId="limpar-titulo" maxWidth={420} role="alertdialog" onClose={() => setConfirm(false)}>
-          <div className={styles.confirm}>
-            <h2 id="limpar-titulo" className={styles.confirmTitle}>
-              Limpar tudo de {config.name}?
-            </h2>
-            <p className={styles.confirmText}>Apaga todas as mensagens e zera o contexto. As configurações, a voz e as instruções continuam.</p>
-            <div className={styles.confirmBtns}>
-              <Button size="lg" style={{ flex: 1 }} onClick={() => setConfirm(false)}>
-                Cancelar
-              </Button>
-              <Button
-                size="lg"
-                variant="danger"
-                style={{ flex: 1 }}
-                onClick={() => {
-                  setConfirm(false);
-                  void clear(id);
-                }}
-              >
-                Limpar tudo
-              </Button>
-            </div>
-          </div>
-        </ModalLayout>
-      )}
+      {confirm && <ClearConfirm agent={agent} onClose={() => setConfirm(false)} />}
     </div>
   );
 }

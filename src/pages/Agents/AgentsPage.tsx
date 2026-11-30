@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { Icon } from '@/components/atoms/Icon';
 import { AppRail } from '@/components/organisms/AppRail';
-import { AgentChat } from '@/components/organisms/AgentChat';
+import { AgentChat, AgentContextMenu } from '@/components/organisms/AgentChat';
 import { Bot } from '@/components/organisms/Bot';
 import { ScreenControlBanner } from '@/components/organisms/ScreenControlBanner';
 import { useAgentList } from '@/stores/agentsStore';
@@ -21,6 +21,8 @@ export function AgentsPage() {
   const { selected, select, seen, openModal, openConversation } = useUiStore();
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab>('todos');
+  /** Menu do botão direito aberto numa conversa. */
+  const [ctx, setCtx] = useState<{ id: string; x: number; y: number } | null>(null);
 
   // Sempre tem um agente aberto quando existe algum.
   const current = agents.find((a) => a.id === selected) ?? null;
@@ -120,6 +122,10 @@ export function AgentsPage() {
                     aria-current={on ? 'true' : undefined}
                     onClick={() => select(a.id)}
                     onDoubleClick={() => openConversation(a.id)}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      setCtx({ id: a.id, x: e.clientX, y: e.clientY });
+                    }}
                     title="Clique duas vezes para abrir em tela cheia"
                   >
                     <div className={styles.rowAvatar} data-tone={statusTone(a.status)}>
@@ -163,6 +169,10 @@ export function AgentsPage() {
           {agents.length === 0 && <div className={styles.none}>Nenhum agente ainda.</div>}
         </div>
       </aside>
+
+      {ctx && agents.some((a) => a.id === ctx.id) && (
+        <AgentContextMenu key={`${ctx.id}-${ctx.x}-${ctx.y}`} agent={agents.find((a) => a.id === ctx.id)!} x={ctx.x} y={ctx.y} onClose={() => setCtx(null)} />
+      )}
 
       <div className={styles.chatArea}>
         <ScreenControlBanner />
