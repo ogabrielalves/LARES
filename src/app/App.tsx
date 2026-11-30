@@ -20,6 +20,7 @@ import { ClaudeSettingsPage } from '@/pages/ClaudeSettings/ClaudeSettingsPage';
 import { SettingsPage } from '@/pages/Settings/SettingsPage';
 import { VoicePage } from '@/pages/Voice/VoicePage';
 import { InstructionsPage } from '@/pages/Instructions/InstructionsPage';
+import { Splash } from '@/components/organisms/Splash';
 import { NewAgentPage } from '@/pages/NewAgent/NewAgentPage';
 
 export function App() {
@@ -130,6 +131,7 @@ export function App() {
       {modal?.name === 'voice' && <VoicePage id={modal.id} />}
       {modal?.name === 'instructions' && <InstructionsPage id={modal.id} />}
       {modal?.name === 'delete' && <DeleteAgentDialog id={modal.id} />}
+      <Splash />
     </>
   );
 }

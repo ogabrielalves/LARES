@@ -13,7 +13,7 @@ import { folderName } from '@/utils/labels';
 import styles from './AgentsPage.module.css';
 
 type Tab = 'todos' | 'nao';
-type Row = { agent: Agent; at: number | null; unread: number; needs: boolean; preview: string };
+type Row = { agent: Agent; at: number | null; unread: number; needs: boolean; working: boolean; preview: string };
 
 /** Tela de Agentes: lista de conversas à esquerda e o chat do agente escolhido. */
 export function AgentsPage() {
@@ -36,6 +36,8 @@ export function AgentsPage() {
           at: lastAt(agent),
           unread: agent.id === selected ? 0 : unreadCount(agent, seen[agent.id]),
           needs: agent.status === 'waitingUser' && !!agent.permission,
+          // Pensando, rodando uma ferramenta ou escrevendo a resposta.
+          working: agent.status === 'thinking' || agent.status === 'runningTool' || !!agent.streaming,
           preview: previewOf(agent),
         }))
         .sort((a, b) => (b.at ?? 0) - (a.at ?? 0)),
@@ -108,7 +110,7 @@ export function AgentsPage() {
                 {s.title}
                 <span className={`${styles.cnt} ${s.tone}`}>{s.rows.length}</span>
               </h2>
-              {s.rows.map(({ agent: a, at, unread: n, needs: ask, preview }) => {
+              {s.rows.map(({ agent: a, at, unread: n, needs: ask, working, preview }) => {
                 const on = a.id === selected;
                 return (
                   <button
@@ -132,6 +134,13 @@ export function AgentsPage() {
                         <span className={styles.rowTime}>{listTime(at)}</span>
                       </div>
                       <div className={styles.rowBottom}>
+                        {working && (
+                          <span className={styles.typing} role="img" aria-label="Trabalhando">
+                            <span />
+                            <span />
+                            <span />
+                          </span>
+                        )}
                         <span className={styles.rowPreview}>{preview}</span>
                         {n > 0 && (
                           <span className={styles.unread} aria-label={`${n} ${n === 1 ? 'mensagem nova' : 'mensagens novas'}`}>
