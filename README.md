@@ -153,7 +153,7 @@ Cada sistema gera o seu: rode no Windows para ter o `.exe` e no Linux para ter o
 | Executável solto | Windows | `npm run tauri build -- --no-bundle` | `LARES.exe` |
 | Instalador | Windows | `npm run tauri build` | `bundle/nsis/` |
 | Executável solto | Linux | `npm run tauri build -- --no-bundle` | `LARES` |
-| Pacote `.deb` | Linux | `npm run tauri build -- --bundles deb` | `bundle/deb/` |
+| Pacote `.deb` | Linux | `npm run build:deb` | `bundle/deb/` |
 
 A compilação final demora mais que a de desenvolvimento, porque otimiza o tamanho do programa.
 
@@ -179,27 +179,11 @@ npm run tauri build -- --no-bundle
 Pacote `.deb`, que instala o app e o coloca no menu de aplicativos:
 
 ```bash
-npm run tauri build -- --bundles deb
-sudo dpkg -i src-tauri/target/release/bundle/deb/LARES_*_amd64.deb
+npm run build:deb
+sudo apt install ./src-tauri/target/release/bundle/deb/LARES_*_amd64.deb
 ```
 
 Para desinstalar: `sudo apt remove lares`.
-
-<details>
-<summary>O <code>dpkg</code> diz que o arquivo está corrompido</summary>
-
-Se aparecer "mau cabeçalho de arquivo" / "bad archive header", o seu usuário tem um UID grande demais para o formato do pacote (comum em usuários de domínio). Monte o `.deb` de novo com o `dpkg-deb`, a partir da pasta que o Tauri deixa pronta:
-
-```bash
-cd src-tauri/target/release/bundle/deb
-rm -rf pkg && mkdir -p pkg/DEBIAN
-cp -a LARES_*_amd64/data/. pkg/
-cp LARES_*_amd64/control/control pkg/DEBIAN/
-dpkg-deb --root-owner-group -b pkg LARES_amd64.deb
-sudo dpkg -i LARES_amd64.deb
-```
-
-</details>
 
 ## 👣 Primeiros passos
 
