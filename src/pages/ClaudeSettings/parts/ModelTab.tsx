@@ -1,5 +1,6 @@
 import { EffortPicker } from '@/components/molecules/EffortPicker';
 import { ModelPicker } from '@/components/molecules/ModelPicker';
+import { OpencodeModelPicker } from '@/components/molecules/OpencodeModelPicker';
 import type { Effort } from '@/types/agent';
 import styles from '../ClaudeSettingsPage.module.css';
 
@@ -25,6 +26,19 @@ export function ModelTab<T extends string>({ model, effort, onModel, onEffort, o
       <fieldset className={styles.fieldset}>
         <legend className={styles.legend}>Esforço</legend>
         <EffortPicker value={effort} onChange={onEffort} levels={levels} />
+      </fieldset>
+    </div>
+  );
+}
+
+/** Aba Modelo de um agente OpenCode: os modelos vêm do próprio OpenCode. */
+export function OpencodeModelTab({ model, effort, onModel, onEffort }: Omit<ModelTabProps<string>, 'options' | 'levels'>) {
+  return (
+    <div className={`${styles.panel} ${styles.panelModel}`}>
+      <OpencodeModelPicker value={model} onChange={onModel} />
+      <fieldset className={styles.fieldset}>
+        <legend className={styles.legend}>Esforço</legend>
+        <EffortPicker value={effort} onChange={onEffort} />
       </fieldset>
     </div>
   );

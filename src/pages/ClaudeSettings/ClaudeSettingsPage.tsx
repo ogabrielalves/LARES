@@ -9,6 +9,7 @@ import { ModalLayout } from '@/components/templates/ModalLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { DEEPSEEK_EFFORTS, DEEPSEEK_MODELS, deepseekEffort, deepseekModelName, isDeepseekModel } from '@/services/deepseek';
 import { memoryList, type MemoryView } from '@/services/memory';
+import { opencodeModelName } from '@/services/opencode';
 import { skillsList, type Skill } from '@/services/skills';
 import { playPreview, stopPreview } from '@/services/speaker';
 import { useAgentsStore } from '@/stores/agentsStore';
@@ -20,7 +21,7 @@ import { voiceName, type Voice } from '@/utils/voices';
 import { GeneralTab } from './parts/GeneralTab';
 import { InstructionsTab } from './parts/InstructionsTab';
 import { MemoryTab } from './parts/MemoryTab';
-import { ModelTab } from './parts/ModelTab';
+import { ModelTab, OpencodeModelTab } from './parts/ModelTab';
 import { PermissionsTab } from './parts/PermissionsTab';
 import { SkillsTab } from './parts/SkillsTab';
 import { UsageTab } from './parts/UsageTab';
@@ -71,13 +72,16 @@ function useSkills(projectPath: string) {
 }
 
 /** Rascunho das seções que só valem ao clicar em Concluir (modelo, voz e instruções). */
-type Draft = { model: ModelId; dsModel: DeepseekModelId; effort: Effort; voice: string; instr: Instructions | null };
+type Draft = { model: ModelId; dsModel: DeepseekModelId; ocModel: string; effort: Effort; voice: string; instr: Instructions | null };
 
 const draftOf = (agent: Agent): Draft => {
   const isDs = agent.config.engine === 'deepseek';
+  const isOc = agent.config.engine === 'opencode';
+  const m = agent.config.model;
   return {
-    model: !isDs && !isDeepseekModel(agent.config.model) ? agent.config.model : 'sonnet',
-    dsModel: isDs && isDeepseekModel(agent.config.model) ? agent.config.model : 'deepseek-flash',
+    model: !isDs && !isOc && (m === 'opus' || m === 'sonnet' || m === 'haiku') ? m : 'sonnet',
+    dsModel: isDs && isDeepseekModel(m) ? m : 'deepseek-flash',
+    ocModel: isOc ? m : '',
     effort: isDs ? deepseekEffort(agent.config.effort) : agent.config.effort,
     voice: voiceFor(agent.voice.voiceId),
     instr: agent.instructions ?? null,
@@ -113,6 +117,8 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
   if (!agent || !draft) return null;
   const { config } = agent;
   const isDs = config.engine === 'deepseek';
+  const isOc = config.engine === 'opencode';
+  const nameOf = (d: Draft) => (isOc ? opencodeModelName(d.ocModel) : isDs ? deepseekModelName(d.dsModel) : modelName(d.model));
   const patch = (p: Partial<Draft>) => setDraft({ ...draft, ...p });
 
   const open = (s: Section) => {
@@ -129,7 +135,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
   /** Concluir: aplica o que a janela mudou. */
   const done = () => {
     if (section === 'modelo') {
-      const m = isDs ? draft.dsModel : draft.model;
+      const m = isOc ? draft.ocModel : isDs ? draft.dsModel : draft.model;
       if (m !== config.model || draft.effort !== config.effort) void configure(id, { model: m, effort: draft.effort });
     }
     if (section === 'voz' && draft.voice !== agent.voice.voiceId) setVoice(id, { voiceId: draft.voice });
@@ -178,8 +184,8 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
 
   // As linhas mostram o que está valendo (não o rascunho da janela aberta).
   const live = draftOf(agent);
-  const curModel = isDs ? deepseekModelName(live.dsModel) : modelName(live.model);
-  const modelLabel = `${isDs ? deepseekModelName(draft.dsModel) : modelName(draft.model)} · esforço ${effortName(draft.effort)}`;
+  const curModel = nameOf(live);
+  const modelLabel = `${nameOf(draft)} · esforço ${effortName(draft.effort)}`;
   const ctxPct = agent.contextWindow ? Math.round((agent.contextUsed / agent.contextWindow) * 100) : 0;
   const skillsOn = skills ? skills.filter((s) => !(config.disabledSkills ?? []).includes(s.name)).length : 0;
   const memValue = !memory ? '' : !memory.enabled ? 'Desligada' : `${memory.items.length} ${memory.items.length === 1 ? 'salva' : 'salvas'}`;
@@ -294,7 +300,9 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
                 <div className={styles.subBody} key={section}>
                   {section === 'geral' && <GeneralTab agent={agent} modelLabel={modelLabel} />}
                   {section === 'modelo' &&
-                    (isDs ? (
+                    (isOc ? (
+                      <OpencodeModelTab model={draft.ocModel} effort={draft.effort} onModel={(m) => patch({ ocModel: m })} onEffort={(e) => patch({ effort: e })} />
+                    ) : isDs ? (
                       <ModelTab model={draft.dsModel} effort={draft.effort} onModel={(m) => patch({ dsModel: m })} onEffort={(e) => patch({ effort: e })} options={DEEPSEEK_MODELS} levels={DEEPSEEK_EFFORTS} />
                     ) : (
                       <ModelTab model={draft.model} effort={draft.effort} onModel={(m) => patch({ model: m })} onEffort={(e) => patch({ effort: e })} />

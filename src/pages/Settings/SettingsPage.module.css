@@ -24,21 +24,31 @@
 .prefTitle { font-size: 15px; font-weight: 600; }
 .prefHint { font-size: 13px; color: var(--muted); margin-top: 2px; }
 
-/* Integrações */
-.integration { display: flex; flex-direction: column; gap: 12px; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--field-alt); }
-.intHead { display: flex; align-items: center; gap: 12px; }
-.intIcon { width: 40px; height: 40px; border-radius: 10px; background: var(--chip); display: inline-flex; align-items: center; justify-content: center; }
-.intText { flex: 1; min-width: 0; }
-.badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+/* Integrações: um cartão por serviço, que abre e fecha */
+.intCard { border: 1px solid var(--border); border-radius: 14px; background: var(--field-alt); overflow: hidden; }
+.intToggle { width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 16px 18px; border: none; background: transparent; color: var(--text); text-align: left; cursor: pointer; font-family: var(--font-ui); transition: background 0.15s; }
+.intToggle:hover { background: var(--hover); }
+.intIcon { flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--chip); color: var(--text); display: inline-flex; align-items: center; justify-content: center; }
+.intText { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.chev { flex: none; display: inline-flex; color: var(--muted); transform: rotate(90deg); transition: transform 0.2s; }
+.chevOpen { transform: rotate(-90deg); }
+.intPanel { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px 18px; border-top: 1px solid var(--border); animation: 0.2s ease-out both var(--k-rise); }
+.intField { display: flex; flex-direction: column; gap: 6px; }
+.intActions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.intActions > button { display: inline-flex; align-items: center; gap: 8px; }
+.badge { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
 .badgeDot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .badgeOk { background: var(--ok-bg); color: var(--ok); }
 .badgeWarn { background: var(--warn-bg); color: var(--warn-fg); }
 .badgeNeutral { background: var(--chip); color: var(--text); }
-.keyLabel { font-size: 13px; font-weight: 600; margin-top: 4px; }
-.keyRow { display: flex; gap: 10px; flex-wrap: wrap; }
-.keyBox { flex: 1 1 280px; display: flex; align-items: center; height: 46px; border-radius: 11px; border: 1px solid var(--border); background: var(--card); padding: 0 4px 0 12px; transition: border-color 0.2s; }
+.keyLabel { font-size: 13px; font-weight: 600; }
+.keyBox { display: flex; align-items: center; height: 46px; border-radius: 11px; border: 1px solid var(--border); background: var(--card); padding: 0 4px 0 12px; transition: border-color 0.2s; }
+.keyBox:focus-within { border-color: var(--text); }
 .input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; color: var(--text); padding: 0 4px; font: 14px var(--font-mono); }
-.keyRow .testKey { height: 46px; }
+.selectWrap { position: relative; }
+.select { width: 100%; box-sizing: border-box; height: 46px; padding: 0 40px 0 14px; border-radius: 11px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: 500 14px var(--font-ui); appearance: none; -webkit-appearance: none; cursor: pointer; outline: none; }
+.select:focus { border-color: var(--text); }
+.selectChev { position: absolute; right: 14px; top: 15px; display: inline-flex; color: var(--muted); pointer-events: none; transform: rotate(90deg); }
 .statusRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
 .link { margin-left: auto; background: none; border: 0; padding: 0; color: var(--text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--text); animation: 0.8s linear infinite var(--k-spin); }

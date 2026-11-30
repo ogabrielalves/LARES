@@ -100,6 +100,7 @@ export function UsagePage() {
     `${agents.length} ${agents.length === 1 ? 'agente' : 'agentes'}`,
     engines.has('claude') ? 'Claude: estimativa pelo preço da API' : '',
     engines.has('deepseek') ? 'DeepSeek: pela queda do saldo' : '',
+    engines.has('opencode') ? 'OpenCode: custo informado por ele' : '',
     'USD',
   ]
     .filter(Boolean)

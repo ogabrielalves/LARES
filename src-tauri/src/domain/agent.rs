@@ -22,6 +22,8 @@ pub enum Engine {
     Claude,
     /// DeepSeek, rodando no próprio Claude Code apontado para a API da DeepSeek.
     Deepseek,
+    /// OpenCode (`opencode acp`): outro programa, com vários provedores de modelo.
+    Opencode,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -34,7 +36,7 @@ pub struct AgentConfig {
     pub color: String,
     pub accessory: String,
     pub permission_mode: PermissionMode,
-    /// "opus", "sonnet" ou "haiku".
+    /// "opus", "sonnet" ou "haiku"; no OpenCode, "provedor/modelo" (vazio = o padrão dele).
     #[serde(default = "default_model")]
     pub model: String,
     /// "low", "medium", "high" ou "max".

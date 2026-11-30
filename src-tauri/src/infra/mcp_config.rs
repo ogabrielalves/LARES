@@ -11,7 +11,8 @@ pub struct McpConfig {
     pub allowed: Vec<&'static str>,
 }
 
-pub fn write(agent_id: &str, name: &str) -> Option<McpConfig> {
+/// Servidores MCP do LARES para este agente (nome -> entrada) e as ferramentas liberadas sem perguntar.
+pub fn servers(agent_id: &str, name: &str) -> Option<(serde_json::Map<String, serde_json::Value>, Vec<&'static str>)> {
     let exe = std::env::current_exe().ok()?;
     let label = crate::computer::clean_label(name);
     let mut servers = serde_json::Map::new();
@@ -22,7 +23,22 @@ pub fn write(agent_id: &str, name: &str) -> Option<McpConfig> {
         // Olhar a tela é liberado sem perguntar; clicar e digitar seguem o modo de permissão.
         allowed.extend_from_slice(crate::computer::READ_ONLY_TOOLS);
     }
+    Some((servers, allowed))
+}
+
+pub fn write(agent_id: &str, name: &str) -> Option<McpConfig> {
+    let (servers, allowed) = servers(agent_id, name)?;
     let path = std::env::temp_dir().join(format!("lares-mcp-{}.json", crate::computer::clean_id(agent_id)));
     std::fs::write(&path, json!({ "mcpServers": servers }).to_string()).ok()?;
     Some(McpConfig { path, allowed })
+}
+
+/// Os mesmos servidores no formato do ACP (`session/new`): `[{name, command, args, env}]`.
+pub fn acp_servers(agent_id: &str, name: &str) -> serde_json::Value {
+    let Some((servers, _)) = servers(agent_id, name) else { return json!([]) };
+    let list: Vec<serde_json::Value> = servers
+        .into_iter()
+        .map(|(name, e)| json!({ "name": name, "command": e["command"], "args": e["args"], "env": [] }))
+        .collect();
+    json!(list)
 }

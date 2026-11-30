@@ -75,6 +75,8 @@ pub fn model_for(engine: Engine, model: &str) -> &'static str {
     match engine {
         Engine::Claude => valid_model(model).unwrap_or("sonnet"),
         Engine::Deepseek => deepseek::valid_model(model).unwrap_or(deepseek::DEFAULT_MODEL),
+        // O OpenCode tem actor próprio (`opencode_process`); não passa por aqui.
+        Engine::Opencode => "sonnet",
     }
 }
 
@@ -299,6 +301,7 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                     let ok = match cfg.engine {
                         Engine::Claude => valid_model(&m),
                         Engine::Deepseek => deepseek::valid_model(&m),
+                        Engine::Opencode => None,
                     };
                     if let Some(m) = ok {
                         let req = json!({

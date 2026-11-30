@@ -13,10 +13,40 @@ pub async fn claude_usage() -> AppResult<String> {
     crate::infra::claude_usage::usage_text().await
 }
 
-/// Claude Code instalado? Chave da DeepSeek salva?
+/// Claude Code instalado? Chave da DeepSeek salva? OpenCode instalado?
 #[tauri::command]
 pub fn engines_status() -> crate::infra::engines::EnginesStatus {
     crate::infra::engines::status()
+}
+
+/// Modelos que o OpenCode deste computador oferece (`opencode models`).
+#[tauri::command]
+pub async fn opencode_models() -> AppResult<Vec<crate::infra::opencode::OpencodeModel>> {
+    crate::infra::opencode::models().await
+}
+
+/// Provedores do OpenCode e quais têm chave salva (as chaves nunca voltam para a tela).
+#[tauri::command]
+pub fn opencode_providers() -> Vec<crate::infra::opencode_keys::ProviderInfo> {
+    crate::infra::opencode_keys::providers()
+}
+
+/// Guarda a chave de um provedor do OpenCode (vazia apaga).
+#[tauri::command]
+pub fn opencode_set_key(provider: String, key: String) -> AppResult<()> {
+    crate::infra::opencode_keys::set_key(&provider, &key)
+}
+
+/// Confere a chave (a digitada, ou a salva) de um provedor do OpenCode.
+#[tauri::command]
+pub async fn opencode_test_key(provider: String, key: Option<String>) -> AppResult<String> {
+    crate::infra::opencode_keys::test(&provider, key.as_deref()).await
+}
+
+/// Abre a página do OpenCode sobre as chaves dos provedores.
+#[tauri::command]
+pub fn opencode_open_docs() -> AppResult<()> {
+    crate::infra::opencode_keys::open_docs()
 }
 
 #[tauri::command]

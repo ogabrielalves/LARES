@@ -7,9 +7,10 @@ use tauri::async_runtime::JoinHandle;
 use tauri::AppHandle;
 use tokio::sync::mpsc;
 
-use crate::domain::agent::AgentConfig;
+use crate::domain::agent::{AgentConfig, Engine};
 use crate::error::{AppError, AppResult};
 use crate::infra::claude_process::{self, Cmd};
+use crate::infra::{opencode, opencode_process};
 
 struct AgentHandle {
     tx: mpsc::Sender<Cmd>,
@@ -45,11 +46,19 @@ impl AgentManager {
             return Ok(true);
         }
         let wanted = session.is_some();
-        let resume = claude_process::resumable(session);
+        let resume = match cfg.engine {
+            // O OpenCode confere na hora de abrir; se a conversa sumiu, ele começa outra e avisa.
+            Engine::Opencode => session.filter(|s| opencode::valid_session(s)),
+            Engine::Claude | Engine::Deepseek => claude_process::resumable(session),
+        };
         let resumed = !wanted || resume.is_some();
         let (tx, rx) = mpsc::channel(64);
-        // Claude e DeepSeek rodam no mesmo Claude Code (a DeepSeek só troca o endereço da API).
-        let join = tauri::async_runtime::spawn(claude_process::run(app, id.clone(), cfg, resume, rx));
+        // Claude e DeepSeek rodam no mesmo Claude Code (a DeepSeek só troca o endereço da API);
+        // o OpenCode tem actor próprio, que fala o protocolo ACP.
+        let join = match cfg.engine {
+            Engine::Opencode => tauri::async_runtime::spawn(opencode_process::run(app, id.clone(), cfg, resume, rx)),
+            Engine::Claude | Engine::Deepseek => tauri::async_runtime::spawn(claude_process::run(app, id.clone(), cfg, resume, rx)),
+        };
         agents.insert(id, AgentHandle { tx, join });
         Ok(resumed)
     }

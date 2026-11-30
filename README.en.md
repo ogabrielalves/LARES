@@ -6,7 +6,7 @@
 
 LARES is a desktop app for creating several AI agents, each with its own name, character and working folder, and talking to all of them in one place. Think of a messenger where every contact is an agent taking care of a different project.
 
-Each agent can think with **Claude** or with **DeepSeek**. The app is lightweight (Tauri, Rust and React) and runs on **Windows** and **Linux**.
+Each agent can think with **Claude**, **DeepSeek** or **OpenCode**. The app is lightweight (Tauri, Rust and React) and runs on **Windows** and **Linux**.
 
 > The name comes from the *Lares* of ancient Rome, the spirits that guarded the home.
 
@@ -38,8 +38,11 @@ When you create an agent, you pick the **program** and the **model** that will d
 |---|---|---|---|
 | **Claude** | Opus, Sonnet, Haiku | Claude Code installed and logged in | Subscription quota (or API) |
 | **DeepSeek** | V4 Flash, V4 Pro | Claude Code installed and a DeepSeek key | Prepaid balance of the key |
+| **OpenCode** | Whatever your OpenCode offers (`opencode models`) | OpenCode installed and configured | By each model's provider |
 
 Both run on top of **Claude Code**. For a DeepSeek agent, the app points Claude Code to DeepSeek's Anthropic-compatible endpoint (`https://api.deepseek.com/anthropic`). That is why the terminal, files, permissions, compaction and screen control work the same way in both.
+
+**OpenCode:** a separate program. The app talks to it over the ACP protocol (`opencode acp`). Terminal, files, permissions, resuming conversations, the Vault and screen control work. Skills and the 5h/7d quota are Claude Code only, and `/context` only shows the total.
 
 **To use DeepSeek:** create a key at [platform.deepseek.com](https://platform.deepseek.com/api_keys), paste it in **Configurações › Integrações › DeepSeek** (Settings › Integrations) and run the connection test. The agent's conversation shows the account balance.
 

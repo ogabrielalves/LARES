@@ -1,5 +1,5 @@
-//! Quais programas de agente dá para usar neste computador: o Claude Code, e a DeepSeek
-//! (que roda no próprio Claude Code, então precisa dele instalado).
+//! Quais programas de agente dá para usar neste computador: o Claude Code, a DeepSeek
+//! (que roda no próprio Claude Code, então precisa dele instalado) e o OpenCode.
 
 use std::path::PathBuf;
 
@@ -12,6 +12,8 @@ pub struct EnginesStatus {
     pub claude: bool,
     /// Chave da DeepSeek salva em Configurações › Integrações.
     pub deepseek_key: bool,
+    /// OpenCode instalado.
+    pub opencode: bool,
 }
 
 pub fn home() -> Option<PathBuf> {
@@ -82,8 +84,22 @@ pub fn find_claude() -> Option<PathBuf> {
     find_in(&dirs, "claude")
 }
 
+/// Caminho do OpenCode, se instalado (o instalador oficial põe em `~/.opencode/bin`).
+pub fn find_opencode() -> Option<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(h) = home() {
+        dirs.push(h.join(".opencode").join("bin"));
+    }
+    dirs.extend(search_dirs());
+    find_in(&dirs, "opencode")
+}
+
 pub fn status() -> EnginesStatus {
-    EnginesStatus { claude: find_claude().is_some(), deepseek_key: super::deepseek::has_key() }
+    EnginesStatus {
+        claude: find_claude().is_some(),
+        deepseek_key: super::deepseek::has_key(),
+        opencode: find_opencode().is_some(),
+    }
 }
 
 /// Estado do Claude Code para a aba Componentes: achado, versão e login (verificados rodando o programa).

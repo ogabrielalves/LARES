@@ -44,14 +44,15 @@ export function App() {
         useQuotaStore.getState().set(ev.fiveHour, ev.sevenDay);
         return;
       }
-      // Custo do Claude: o total da sessão vem acumulado; o que conta é quanto subiu neste turno.
+      // Custo do Claude e do OpenCode: o total da sessão vem acumulado; o que conta é quanto subiu neste turno.
       const prevCost = useAgentsStore.getState().agents[e.agentId]?.costUsd ?? 0;
       useAgentsStore.getState().applyEvent(e);
       const a = useAgentsStore.getState().agents[e.agentId];
       if (!a) return;
       if (ev.type === 'turnUsage') {
-        const isClaude = a.config.engine !== 'deepseek';
-        const cost = isClaude && ev.costUsd != null ? (ev.costUsd >= prevCost ? ev.costUsd - prevCost : ev.costUsd) : 0;
+        // DeepSeek: o gasto vem da queda do saldo (abaixo), não do turno.
+        const cumulative = a.config.engine !== 'deepseek';
+        const cost = cumulative && ev.costUsd != null ? (ev.costUsd >= prevCost ? ev.costUsd - prevCost : ev.costUsd) : 0;
         useUsageStore.getState().add(e.agentId, metaOf(a), {
           cost,
           input: ev.input,

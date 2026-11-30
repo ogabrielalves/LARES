@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { engineName } from '@/components/atoms/EngineIcon';
 import { deepseekBalance, formatBalance } from '@/services/deepseek';
 import type { Agent } from '@/types/agent';
 import { fileBaseName } from '@/utils/attachments';
@@ -57,7 +58,7 @@ export function GeneralTab({ agent, modelLabel }: GeneralTabProps) {
   const files = touchedFiles(agent);
 
   const rows: { k: string; v: string; mono?: boolean; danger?: boolean }[] = [
-    { k: 'Programa', v: isDs ? 'DeepSeek' : 'Claude Code' },
+    { k: 'Programa', v: engineName(config.engine ?? 'claude') },
     { k: 'Projeto', v: folderName(config.projectPath), mono: true },
     { k: 'Modelo', v: modelLabel },
     { k: 'Tokens', v: agent.totalTokens.toLocaleString('pt-BR') },

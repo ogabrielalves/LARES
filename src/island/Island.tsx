@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { primaryMonitor } from '@tauri-apps/api/window';
-import { EngineIcon, engineName } from '@/components/atoms/EngineIcon';
+import { EngineIcon, engineName, engineShort } from '@/components/atoms/EngineIcon';
 import { CharacterImg } from '@/components/atoms/CharacterImg';
 import { Icon } from '@/components/atoms/Icon';
 import {
@@ -211,7 +211,7 @@ export function Island() {
                   <span className={styles.name}>{a.name}</span>
                   <span className={styles.engine}>
                     <EngineIcon engine={a.engine} size={14} />
-                    {a.engine === 'deepseek' ? 'DeepSeek' : 'Claude'}
+                    {engineShort(a.engine)}
                   </span>
                 </span>
                 {a.detail && <span className={styles.detail}>{a.detail}</span>}

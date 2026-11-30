@@ -13,13 +13,16 @@ export type AgentStatus =
   | 'paused'
   | 'error';
 
-/** Quem roda o agente: Claude, ou DeepSeek (no próprio Claude Code, pela API da DeepSeek). */
-export type Engine = 'claude' | 'deepseek';
+/** Quem roda o agente: Claude, DeepSeek (no próprio Claude Code, pela API da DeepSeek) ou OpenCode. */
+export type Engine = 'claude' | 'deepseek' | 'opencode';
 
 /** Modelos da DeepSeek oferecidos no app. */
 export type DeepseekModelId = 'deepseek-flash' | 'deepseek-v4-pro';
 
-export type EnginesStatus = { claude: boolean; deepseekKey: boolean };
+export type EnginesStatus = { claude: boolean; deepseekKey: boolean; opencode: boolean };
+
+/** Modelo oferecido pelo OpenCode deste computador (`opencode models`). */
+export type OpencodeModel = { id: string; provider: string; name: string; free: boolean };
 
 export type AgentConfig = {
   engine: Engine;
@@ -29,8 +32,8 @@ export type AgentConfig = {
   /** Número do avatar ("1" a "12"). Guardado no campo antigo `accessory`. */
   accessory: string;
   permissionMode: PermissionMode;
-  /** Modelo do Claude (opus/sonnet/haiku) ou da DeepSeek. */
-  model: ModelId | DeepseekModelId;
+  /** Modelo do Claude (opus/sonnet/haiku), da DeepSeek ou do OpenCode ("provedor/modelo"; vazio = o padrão dele). */
+  model: ModelId | DeepseekModelId | string;
   effort: Effort;
   /** "Liberar controle da máquina": pode usar mouse, teclado e ver a tela. */
   screenControl: boolean;

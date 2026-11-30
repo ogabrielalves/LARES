@@ -3,16 +3,12 @@ import { Button } from '@/components/atoms/Button';
 import { Icon, type IconName } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { ModalLayout } from '@/components/templates/ModalLayout';
-import { errorMessage } from '@/services/agents';
-import { setVoiceKey, speak, voiceKeyReady } from '@/services/voice';
-import { deepseekBalance, deepseekKeyReady, formatBalance, openDeepseekSite, setDeepseekKey, testDeepseek } from '@/services/deepseek';
-import { DeepseekCard } from './parts/DeepseekCard';
+import { voiceKeyReady } from '@/services/voice';
 import { useSettingsStore, type SpeechMode } from '@/stores/settingsStore';
 import { useUiStore, type SettingsTab } from '@/stores/uiStore';
-import { DEFAULT_VOICE_ID } from '@/utils/voices';
 import { DisplayTab } from './parts/DisplayTab';
 import { BehaviorTab } from './parts/BehaviorTab';
-import { IntegrationsTab, type KeyStatus } from './parts/IntegrationsTab';
+import { IntegrationsTab } from './parts/IntegrationsTab';
 import { ComponentsTab } from './parts/components/ComponentsTab';
 import { summary } from './parts/components/logic';
 import { VaultTab } from './parts/vault/VaultTab';
@@ -40,73 +36,22 @@ export function SettingsPage() {
   const [notify, setNotify] = useState(saved.notifications);
   const [island, setIsland] = useState(saved.island);
   const [dock, setDock] = useState(saved.dock);
-  const [key, setKey] = useState('');
-  const [show, setShow] = useState(false);
+  // Chave do Fish Audio: sem ela a aba Integrações ganha um aviso. As chaves são salvas nos cartões.
   const [hasSavedKey, setHasSavedKey] = useState(false);
-  const [status, setStatus] = useState<KeyStatus>({ kind: 'idle', text: '' });
-  const [saving, setSaving] = useState(false);
-  // DeepSeek
-  const [dsKey, setDsKey] = useState('');
-  const [dsShow, setDsShow] = useState(false);
-  const [dsHasKey, setDsHasKey] = useState(false);
-  const [dsStatus, setDsStatus] = useState<KeyStatus>({ kind: 'idle', text: '' });
-  const [dsBalance, setDsBalance] = useState<string | null>(null);
 
   useEffect(() => {
     void voiceKeyReady().then(setHasSavedKey).catch(() => setHasSavedKey(false));
-    void deepseekKeyReady()
-      .then((has) => {
-        setDsHasKey(has);
-        if (has) void deepseekBalance().then((b) => setDsBalance(formatBalance(b))).catch(() => undefined);
-      })
-      .catch(() => setDsHasKey(false));
   }, []);
 
-  const testDs = async () => {
-    if (!dsKey.trim() && !dsHasKey) {
-      setDsStatus({ kind: 'err', text: 'Cole uma chave antes de testar.' });
-      return;
-    }
-    setDsStatus({ kind: 'testing', text: 'Testando conexão…' });
-    try {
-      const answer = await testDeepseek(dsKey);
-      setDsStatus({ kind: 'ok', text: `Conexão funcionando. ${answer}` });
-    } catch (e) {
-      setDsStatus({ kind: 'err', text: errorMessage(e) });
-    }
-  };
-  const testKey = async () => {
-    if (!key.trim() && !hasSavedKey) {
-      setStatus({ kind: 'err', text: 'Cole uma chave antes de testar.' });
-      return;
-    }
-    setStatus({ kind: 'testing', text: 'Testando conexão…' });
-    try {
-      await speak('Ok.', DEFAULT_VOICE_ID, key);
-      setStatus({ kind: 'ok', text: 'Conexão funcionando.' });
-    } catch (e) {
-      setStatus({ kind: 'err', text: errorMessage(e) });
-    }
+  const save = () => {
+    saved.setSpeechMode(mode);
+    saved.setNotifications(notify);
+    saved.setIsland(island);
+    saved.setDock(dock);
+    closeModal();
   };
 
-  const save = async () => {
-    setSaving(true);
-    try {
-      if (key.trim()) await setVoiceKey(key);
-      if (dsKey.trim()) await setDeepseekKey(dsKey);
-      saved.setSpeechMode(mode);
-      saved.setNotifications(notify);
-      saved.setIsland(island);
-      saved.setDock(dock);
-      closeModal();
-    } catch (e) {
-      setStatus({ kind: 'err', text: errorMessage(e) });
-      setTab('integracoes');
-      setSaving(false);
-    }
-  };
-
-  const missingKey = !hasSavedKey && status.kind !== 'ok';
+  const missingKey = !hasSavedKey;
   const compReport = useComponentsStore((s) => s.report);
   const compProblems = compReport ? summary(compReport).problems : 0;
 
@@ -147,41 +92,13 @@ export function SettingsPage() {
             {tab === 'comportamento' && <BehaviorTab mode={mode} notify={notify} onMode={setMode} onNotify={setNotify} />}
             {tab === 'componentes' && <ComponentsTab onGoTo={setTab} />}
             {tab === 'cofre' && <VaultTab />}
-            {tab === 'integracoes' && (
-              <IntegrationsTab
-                keyValue={key}
-                show={show}
-                hasSavedKey={hasSavedKey}
-                status={status}
-                onKey={(v) => {
-                  setKey(v);
-                  setStatus({ kind: 'idle', text: '' });
-                }}
-                onToggleShow={() => setShow((v) => !v)}
-                onTest={() => void testKey()}
-              >
-                <DeepseekCard
-                  keyValue={dsKey}
-                  show={dsShow}
-                  hasSavedKey={dsHasKey}
-                  status={dsStatus}
-                  balance={dsBalance}
-                  onKey={(v) => {
-                    setDsKey(v);
-                    setDsStatus({ kind: 'idle', text: '' });
-                  }}
-                  onToggleShow={() => setDsShow((v) => !v)}
-                  onTest={() => void testDs()}
-                  onSite={() => void openDeepseekSite().catch(() => undefined)}
-                />
-              </IntegrationsTab>
-            )}
+            {tab === 'integracoes' && <IntegrationsTab fishSaved={hasSavedKey} onFishSaved={() => setHasSavedKey(true)} />}
           </div>
         </div>
 
         <div className={styles.footer}>
           <Button size="lg" onClick={closeModal}>Cancelar</Button>
-          <Button variant="primary" size="lg" disabled={saving} onClick={() => void save()} style={{ padding: '0 22px' }}>
+          <Button variant="primary" size="lg" onClick={save} style={{ padding: '0 22px' }}>
             Salvar
           </Button>
         </div>

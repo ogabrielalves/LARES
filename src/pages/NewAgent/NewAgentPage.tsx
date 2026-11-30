@@ -6,11 +6,13 @@ import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { EffortPicker } from '@/components/molecules/EffortPicker';
 import { ModelPicker } from '@/components/molecules/ModelPicker';
+import { OpencodeModelPicker } from '@/components/molecules/OpencodeModelPicker';
 import { Bot } from '@/components/organisms/Bot';
 import { ModalLayout } from '@/components/templates/ModalLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { enginesStatus, errorMessage, pickFolder } from '@/services/agents';
 import { DEEPSEEK_EFFORTS, DEEPSEEK_MODELS, deepseekEffort, deepseekModelName } from '@/services/deepseek';
+import { OPENCODE_DEFAULT, opencodeModelName } from '@/services/opencode';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { DeepseekModelId, Effort, Engine, EnginesStatus, ModelId, PermissionMode } from '@/types/agent';
@@ -21,6 +23,7 @@ import styles from './NewAgentPage.module.css';
 const STEPS = ['Começar', 'Identidade', 'Cérebro', 'Trabalho'];
 const LAST = STEPS.length;
 const DESC_MAX = 400;
+const ENGINES: Engine[] = ['claude', 'deepseek', 'opencode'];
 
 /** Novo agente em 4 etapas: modelo pronto, identidade, cérebro e trabalho. */
 export function NewAgentPage() {
@@ -45,6 +48,7 @@ export function NewAgentPage() {
   const [engine, setEngine] = useState<Engine | null>(null);
   const [model, setModel] = useState<ModelId>('sonnet');
   const [dsModel, setDsModel] = useState<DeepseekModelId>('deepseek-flash');
+  const [ocModel, setOcModel] = useState<string>(OPENCODE_DEFAULT);
   const [effort, setEffort] = useState<Effort>('high');
   const [mode, setMode] = useState<PermissionMode>('ask');
   const [project, setProject] = useState<string | null>(null);
@@ -53,11 +57,11 @@ export function NewAgentPage() {
   const [error, setError] = useState('');
   const [createdId, setCreatedId] = useState<string | null>(null);
 
-  // Claude e DeepSeek rodam no Claude Code: sem ele instalado, nenhum aparece.
+  // Claude e DeepSeek rodam no Claude Code; o OpenCode é outro programa.
   useEffect(() => {
     void enginesStatus()
       .then(setEngines)
-      .catch(() => setEngines({ claude: false, deepseekKey: false }));
+      .catch(() => setEngines({ claude: false, deepseekKey: false, opencode: false }));
   }, []);
 
   const character = characterOf(accessory) ?? CHARACTERS[0];
@@ -65,11 +69,27 @@ export function NewAgentPage() {
   const template = TEMPLATES.find((t) => t.id === tpl) ?? TEMPLATES[0];
   const finalName = name.trim() || character.name;
   const isDs = engine === 'deepseek';
+  const isOc = engine === 'opencode';
   const effortNow = isDs ? deepseekEffort(effort) : effort;
-  /** DeepSeek só cria com a chave salva. */
-  const engineReady = !!engine && (engine !== 'deepseek' || !!engines?.deepseekKey);
-  const missing = (step === 3 && !engineReady) || (step === 4 && !project && !noFolder);
-  const missingText = step === 3 ? (engine ? 'Falta a chave da DeepSeek' : 'Escolha o programa') : 'Escolha uma pasta ou "Sem pasta"';
+  /** O que falta para criar com este programa (`null`: nada). */
+  const blocker = (e: Engine): string | null => {
+    if (!engines) return 'Procurando…';
+    if (e === 'opencode') return engines.opencode ? null : 'O OpenCode não está instalado';
+    if (!engines.claude) return 'O Claude Code não está instalado';
+    if (e === 'deepseek' && !engines.deepseekKey) return 'Falta a chave da DeepSeek';
+    return null;
+  };
+  const engineBlock = engine ? blocker(engine) : 'Escolha o programa';
+  const missing = (step === 3 && !!engineBlock) || (step === 4 && !project && !noFolder);
+  const missingText = step === 3 ? (engineBlock ?? '') : 'Escolha uma pasta ou "Sem pasta"';
+  const engineDesc = (e: Engine): string => {
+    const block = blocker(e);
+    if (e === 'claude') return block ?? 'Cota da assinatura (ou API).';
+    if (e === 'deepseek') return block === 'Falta a chave da DeepSeek' ? 'Falta a chave: cole em Configurações › Integrações.' : (block ?? 'Saldo pré-pago da sua chave.');
+    return block ? 'Não instalado: veja opencode.ai.' : 'Vários modelos, de vários provedores.';
+  };
+  const chosenModel = isOc ? ocModel : isDs ? dsModel : model;
+  const chosenModelName = isOc ? opencodeModelName(ocModel) : isDs ? deepseekModelName(dsModel) : modelName(model);
 
   const pickTemplate = (id: string) => {
     const t = TEMPLATES.find((x) => x.id === id) ?? TEMPLATES[0];
@@ -104,7 +124,7 @@ export function NewAgentPage() {
         color,
         accessory,
         permissionMode: mode,
-        model: isDs ? dsModel : model,
+        model: chosenModel,
         effort: effortNow,
         screenControl: false,
       });
@@ -124,7 +144,7 @@ export function NewAgentPage() {
     else void submit();
   };
 
-  const modelText = isDs ? `${deepseekModelName(dsModel)} · ${effortName(effortNow).toLowerCase()}` : `${modelName(model)} · ${effortName(effort).toLowerCase()}`;
+  const modelText = `${chosenModelName} · ${effortName(effortNow).toLowerCase()}`;
   const folderText = noFolder ? 'sem pasta' : project ? folderName(project) : '';
 
   if (createdId) {
@@ -134,7 +154,7 @@ export function NewAgentPage() {
           <Bot color={color} accessory={accessory} size={104} bob label={finalName} />
           <h2 id="ok-titulo" className={styles.doneTitle}>{finalName} está pronto</h2>
           <p className={styles.doneLine}>
-            {tpl === BLANK ? 'Agente em branco' : template.name} · {engine && engineName(engine)} {isDs ? deepseekModelName(dsModel) : modelName(model)}
+            {tpl === BLANK ? 'Agente em branco' : template.name} · {engine && engineName(engine)} {chosenModelName}
             {folderText && ` · ${folderText}`}
           </p>
           <div className={styles.doneActions}>
@@ -256,18 +276,16 @@ export function NewAgentPage() {
                 <span className={styles.label}>Programa</span>
                 {engines === null ? (
                   <p className={styles.sub}>Procurando…</p>
-                ) : !engines.claude ? (
-                  <p className={styles.error} role="alert">O Claude Code não está instalado. Instale o Claude Code e abra esta tela de novo.</p>
+                ) : !engines.claude && !engines.opencode ? (
+                  <p className={styles.error} role="alert">Nenhum programa instalado. Instale o Claude Code ou o OpenCode e abra esta tela de novo.</p>
                 ) : (
-                  <div role="radiogroup" aria-label="Programa" className={styles.grid2}>
-                    {(['claude', 'deepseek'] as const).map((e) => (
+                  <div role="radiogroup" aria-label="Programa" className={styles.grid3}>
+                    {ENGINES.map((e) => (
                       <button key={e} type="button" role="radio" aria-checked={engine === e} className={`${styles.card} ${styles.cardTall} ${engine === e ? styles.cardOn : ''}`} onClick={() => setEngine(e)}>
-                        <span className={styles.logo}><EngineIcon engine={e} size={26} /></span>
+                        <span className={styles.logo}><EngineIcon engine={e} size={e === 'opencode' ? 24 : 26} /></span>
                         <span className={styles.cardText}>
                           <span className={styles.cardName}>{engineName(e)}</span>
-                          <span className={styles.cardDesc}>
-                            {e === 'claude' ? 'Cota da assinatura (ou API).' : engines.deepseekKey ? 'Saldo pré-pago da sua chave.' : 'Falta a chave: cole em Configurações › Integrações.'}
-                          </span>
+                          <span className={styles.cardDesc}>{engineDesc(e)}</span>
                         </span>
                       </button>
                     ))}
@@ -276,10 +294,14 @@ export function NewAgentPage() {
               </div>
               {engine && (
                 <div className={styles.reveal}>
-                  <div className={styles.field}>
-                    <span className={styles.label}>Modelo</span>
-                    {isDs ? <ModelPicker value={dsModel} onChange={setDsModel} options={DEEPSEEK_MODELS} /> : <ModelPicker value={model} onChange={setModel} />}
-                  </div>
+                  {isOc ? (
+                    <OpencodeModelPicker value={ocModel} onChange={setOcModel} />
+                  ) : (
+                    <div className={styles.field}>
+                      <span className={styles.label}>Modelo</span>
+                      {isDs ? <ModelPicker value={dsModel} onChange={setDsModel} options={DEEPSEEK_MODELS} /> : <ModelPicker value={model} onChange={setModel} />}
+                    </div>
+                  )}
                   <div className={styles.field}>
                     <span className={styles.label}>Esforço</span>
                     {isDs ? <EffortPicker value={effortNow} onChange={setEffort} levels={DEEPSEEK_EFFORTS} /> : <EffortPicker value={effort} onChange={setEffort} />}

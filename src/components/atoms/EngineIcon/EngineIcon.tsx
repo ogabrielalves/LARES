@@ -1,7 +1,15 @@
 import type { Engine } from '@/types/agent';
 
-/** Logos do Claude Code e da DeepSeek (SVGs oficiais, desenhados inline). */
+/** Logos do Claude Code, da DeepSeek e do OpenCode (SVGs oficiais, desenhados inline). */
 export function EngineIcon({ engine, size = 32 }: { engine: Engine; size?: number }) {
+  if (engine === 'opencode') {
+    // Segue a cor do texto, como o logo do OpenCode nos temas claro e escuro.
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" fillRule="evenodd" style={{ flex: 'none' }}>
+        <path d="M16 6H8v12h8V6zm4 16H4V2h16v20z" />
+      </svg>
+    );
+  }
   if (engine === 'claude') {
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: 'none' }}>
@@ -24,7 +32,12 @@ export function EngineIcon({ engine, size = 32 }: { engine: Engine; size?: numbe
   );
 }
 
-export const engineName = (e: Engine) => (e === 'claude' ? 'Claude Code' : 'DeepSeek');
+const NAMES: Record<Engine, string> = { claude: 'Claude Code', deepseek: 'DeepSeek', opencode: 'OpenCode' };
+const SHORT: Record<Engine, string> = { claude: 'Claude', deepseek: 'DeepSeek', opencode: 'OpenCode' };
+
+export const engineName = (e: Engine) => NAMES[e] ?? NAMES.claude;
+/** Nome curto, para etiquetas pequenas. */
+export const engineShort = (e: Engine) => SHORT[e] ?? SHORT.claude;
 
 /** Logo do Fish Audio (SVG oficial; segue a cor do texto). */
 export function FishAudioIcon({ size = 20 }: { size?: number }) {
