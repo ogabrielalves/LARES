@@ -108,3 +108,12 @@
   .ugrid, .lgrid { grid-template-columns: minmax(0, 1fr); }
   .tgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* O que ocupou o contexto */
+.ctxTable { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.ctxTable th, .ctxTable td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.ctxTable th[scope='row'], .ctxTable thead th:first-child { text-align: left; font-weight: 500; white-space: normal; overflow-wrap: anywhere; }
+.ctxTable thead th { font-size: 12px; font-weight: 500; color: var(--muted); }
+.ctxTable td:last-child { width: 34%; }
+.ctxBar { display: inline-block; vertical-align: middle; width: calc(100% - 56px); height: 6px; margin-right: 8px; border-radius: 3px; background: var(--chip); overflow: hidden; }
+.ctxBar > span { display: block; height: 100%; background: var(--series-1); border-radius: 3px; }

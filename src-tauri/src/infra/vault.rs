@@ -403,6 +403,11 @@ pub fn env_vars() -> Vec<(String, String)> {
         .collect()
 }
 
+/// Nome e valor dos itens secretos: o filtro do terminal os esconde da saída dos comandos.
+pub fn secret_values() -> Vec<(String, String)> {
+    read_file().0.into_iter().filter(|x| x.secret && !x.value.is_empty()).map(|x| (x.name, x.value)).collect()
+}
+
 /// Nomes e notas, sem valores (o que o agente pode ver).
 pub fn names() -> Vec<NameView> {
     load().into_iter().map(|x| NameView { name: x.name, note: x.note, secret: x.secret }).collect()

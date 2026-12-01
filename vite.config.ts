@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   clearScreen: false,
-  server: { port: 1420, strictPort: true },
+  // O Rust tem o próprio vigia (o do Tauri); olhar o `target` aqui trava o Vite no Windows (EBUSY).
+  server: { port: 1420, strictPort: true, watch: { ignored: ['**/src-tauri/**'] } },
   build: { target: 'es2021', minify: 'esbuild', sourcemap: false },
 });

@@ -19,3 +19,4 @@ pub mod claude_usage;
 pub mod codex;
 pub mod memory;
 pub mod skills;
+pub mod shell_filter;

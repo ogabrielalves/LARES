@@ -3,6 +3,7 @@ import { EngineIcon } from '@/components/atoms/EngineIcon';
 import { AppRail } from '@/components/organisms/AppRail';
 import { localDay } from '@/services/deepseek';
 import { useUsageStore, type DayUsage } from '@/stores/usageStore';
+import { ContextUse } from './parts/ContextUse';
 import { Limits } from './parts/Limits';
 import styles from './UsagePage.module.css';
 
@@ -253,6 +254,8 @@ export function UsagePage() {
               ))}
             </dl>
           </section>
+
+          <ContextUse days={list} since={new Date(`${list[0]}T00:00:00`).getTime()} />
 
           <Limits />
         </div>

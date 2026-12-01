@@ -23,6 +23,12 @@ pub async fn codex_usage() -> AppResult<Vec<crate::infra::codex::CodexLimit>> {
     crate::infra::codex::usage().await
 }
 
+/// O que o filtro do terminal fez desde `since_ms` (tela de Uso).
+#[tauri::command]
+pub fn shell_savings(since_ms: u64) -> crate::infra::shell_filter::Savings {
+    crate::infra::shell_filter::savings(since_ms)
+}
+
 /// Verifica quais provedores estão disponíveis neste computador.
 #[tauri::command]
 pub async fn engines_status() -> crate::infra::engines::EnginesStatus {

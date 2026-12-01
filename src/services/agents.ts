@@ -8,6 +8,10 @@ import type { AgentConfig, AgentEnvelope, DenyReason, EnginesStatus, OutgoingMes
 export const EVENT_CHANNEL = 'agent://event';
 
 
+/** O que o filtro do terminal fez desde `sinceMs`: comandos, bytes antes/depois e segredos escondidos. */
+export type ShellSavings = { commands: number; bytesIn: number; bytesOut: number; redacted: number };
+export const shellSavings = (sinceMs: number) => invoke<ShellSavings>('shell_savings', { sinceMs });
+
 /** Quais programas de agente estão instalados neste computador. */
 export const enginesStatus = () => invoke<EnginesStatus>('engines_status');
 

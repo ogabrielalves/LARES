@@ -10,5 +10,10 @@ fn main() {
         lares_lib::computer::run_mcp_server();
         return;
     }
+    // Filtro do terminal dos agentes (chamado pelo script do prefixo de cada comando).
+    if std::env::args().any(|a| a == lares_lib::shell_filter::FLAG) {
+        lares_lib::shell_filter::run();
+        return;
+    }
     lares_lib::run()
 }

@@ -9,6 +9,8 @@ import { useSettingsStore, voiceFor } from '@/stores/settingsStore';
 import { plainText } from '@/utils/labels';
 import { useQuotaStore } from '@/stores/quotaStore';
 import { metaOf, useUsageStore } from '@/stores/usageStore';
+import { useToolUsageStore } from '@/stores/toolUsageStore';
+import { estTokens, isRepeatRead, toolKey } from '@/utils/toolUsage';
 import { useUiStore } from '@/stores/uiStore';
 import { useIslandBridge } from '@/hooks/useIslandBridge';
 import { restoreAgents, usePersistence } from '@/hooks/usePersistence';
@@ -50,6 +52,12 @@ export function App() {
       useAgentsStore.getState().applyEvent(e);
       const a = useAgentsStore.getState().agents[e.agentId];
       if (!a) return;
+      // O que cada ferramenta pôs no contexto (e as leituras repetidas de arquivo que não mudou).
+      if (ev.type === 'toolResult') {
+        const tool = a.items.find((it) => it.kind === 'tool' && it.toolUseId === ev.toolUseId);
+        if (tool?.kind === 'tool')
+          useToolUsageStore.getState().add(toolKey(tool.name, tool.input), estTokens(ev.content), isRepeatRead(a.items, ev.toolUseId, ev.content));
+      }
       if (ev.type === 'turnUsage') {
         // DeepSeek: o gasto vem da queda do saldo (abaixo), não do turno.
         const cumulative = a.config.engine !== 'deepseek';

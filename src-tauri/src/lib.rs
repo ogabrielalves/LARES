@@ -6,6 +6,7 @@ mod error;
 mod infra;
 mod prompts;
 pub mod vault_mcp;
+pub use infra::shell_filter;
 mod services;
 
 use tauri::{Manager, RunEvent};
@@ -59,6 +60,7 @@ pub fn run() {
             commands::agents::claude_usage,
             commands::agents::claude_check,
             commands::agents::codex_usage,
+            commands::agents::shell_savings,
             commands::agents::open_path,
             commands::agents::clear_agent,
             commands::agents::set_screen_control,

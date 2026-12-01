@@ -156,6 +156,10 @@ fn spawn_child(id: &str, cfg: &AgentConfig, resume: Option<&str>) -> AppResult<C
     for (k, v) in crate::infra::vault::env_vars() {
         cmd.env(k, v);
     }
+    // Filtro do terminal: cada comando do Bash passa pelo LARES (esconde segredos do Cofre, resume ruído).
+    if let Some(prefix) = crate::infra::shell_filter::prefix_script() {
+        cmd.env("CLAUDE_CODE_SHELL_PREFIX", prefix);
+    }
     // DeepSeek: o mesmo Claude Code, apontado para a API da DeepSeek (a chave vai só por variável de ambiente).
     if cfg.engine == Engine::Deepseek {
         cmd.env_remove("ANTHROPIC_API_KEY");
