@@ -1,15 +1,65 @@
 import { Fragment, type ReactNode } from 'react';
 import { CodeBlock } from '@/components/atoms/CodeBlock';
+import { openLink } from '@/services/links';
 import styles from './Markdown.module.css';
 
-/** Renderizador mínimo de markdown: parágrafos, listas, títulos, tabelas, **negrito**, `código` e blocos ```. */
+/** Renderizador mínimo de markdown: parágrafos, listas, títulos, tabelas, **negrito**, `código`, links e blocos ```. */
+
+/** Links: [texto](url), <url> ou endereços soltos http(s)://… / www.… */
+const LINK = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|<(https?:\/\/[^\s>]+)>|((?:https?:\/\/|www\.)[^\s<>"'`]+)/gi;
+
+/** Tira do fim do link a pontuação que costuma ser da frase, não do endereço. */
+function trimUrl(raw: string): [string, string] {
+  let url = raw;
+  while (/[.,;:!?'"*_]$/.test(url) || (url.endsWith(')') && (url.match(/\(/g)?.length ?? 0) < (url.match(/\)/g)?.length ?? 0))) url = url.slice(0, -1);
+  return [url, raw.slice(url.length)];
+}
+
+function Link({ href, children }: { href: string; children: ReactNode }) {
+  const url = /^www\./i.test(href) ? `https://${href}` : href;
+  return (
+    <a
+      href={url}
+      className={styles.link}
+      title={url}
+      onClick={(e) => {
+        e.preventDefault();
+        void openLink(url).catch(() => {});
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
+function linkify(text: string, key: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let last = 0;
+  let n = 0;
+  for (const m of text.matchAll(LINK)) {
+    const start = m.index ?? 0;
+    if (start > last) out.push(text.slice(last, start));
+    if (m[1] !== undefined) {
+      out.push(<Link key={`${key}-${n++}`} href={m[2]}>{m[1]}</Link>);
+    } else if (m[3] !== undefined) {
+      out.push(<Link key={`${key}-${n++}`} href={m[3]}>{m[3]}</Link>);
+    } else {
+      const [url, rest] = trimUrl(m[4]);
+      out.push(<Link key={`${key}-${n++}`} href={url}>{url}</Link>);
+      if (rest) out.push(rest);
+    }
+    last = start + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
 
 function inline(text: string): ReactNode[] {
   const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
   return parts.map((p, i) => {
     if (p.startsWith('`') && p.endsWith('`') && p.length > 2) return <code key={i}>{p.slice(1, -1)}</code>;
-    if (p.startsWith('**') && p.endsWith('**') && p.length > 4) return <strong key={i}>{p.slice(2, -2)}</strong>;
-    return <Fragment key={i}>{p}</Fragment>;
+    if (p.startsWith('**') && p.endsWith('**') && p.length > 4) return <strong key={i}>{linkify(p.slice(2, -2), String(i))}</strong>;
+    return <Fragment key={i}>{linkify(p, String(i))}</Fragment>;
   });
 }
 

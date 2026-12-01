@@ -581,8 +581,8 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                         crate::computer::signal_idle(&out.id);
                     }
                 }
-                // O OpenCode não tem as habilidades do Claude Code.
-                Some(Cmd::SetSkills(_)) => {}
+                // O OpenCode não tem as habilidades do Claude Code nem tarefas em segundo plano.
+                Some(Cmd::SetSkills(_)) | Some(Cmd::StopTask(_)) => {}
                 Some(Cmd::SetInstructions(p)) => {
                     instructions = p.filter(|t| !t.trim().is_empty());
                     instr_dirty = true;

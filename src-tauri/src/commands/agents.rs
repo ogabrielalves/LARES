@@ -105,6 +105,20 @@ pub async fn interrupt_agent(manager: State<'_, AgentManager>, id: String) -> Ap
     manager.send(&id, Cmd::Interrupt).await
 }
 
+/// Para uma tarefa em segundo plano do agente (shell, monitor).
+#[tauri::command]
+pub async fn stop_task(manager: State<'_, AgentManager>, id: String, task_id: String) -> AppResult<()> {
+    manager.send(&id, Cmd::StopTask(task_id)).await
+}
+
+/// Fim da saída de uma tarefa em segundo plano (sem os valores do Cofre).
+#[tauri::command]
+pub async fn task_output(session_id: String, task_id: String) -> AppResult<String> {
+    tauri::async_runtime::spawn_blocking(move || crate::infra::bg_tasks::output(&session_id, &task_id))
+        .await
+        .map_err(|e| crate::error::AppError::Computer(e.to_string()))?
+}
+
 #[tauri::command]
 pub async fn interrupt_all(manager: State<'_, AgentManager>) -> AppResult<()> {
     manager.interrupt_all().await;

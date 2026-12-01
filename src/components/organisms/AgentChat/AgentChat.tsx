@@ -21,6 +21,7 @@ import { folderName, isBusy, summarizeTool, toolName } from '@/utils/labels';
 import { contextColor, toPct } from '@/utils/usage';
 import { liveDisplay } from '@/utils/voiceStyle';
 import { AgentMenu } from './AgentMenu';
+import { ProcessTray } from './ProcessTray';
 import {
   DecisionRow,
   DiffCard,
@@ -325,6 +326,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
     void voiceKeyReady().then(setHasVoiceKey).catch(() => setHasVoiceKey(false));
   }, [voiceOn, modal]);
   const endRef = useRef<HTMLDivElement>(null);
+  const [trayOpen, setTrayOpen] = useState(false);
 
   // Onde começam as mensagens novas: foto do "visto" no momento em que a conversa abre
   // (quem usa remonta o chat com key={id} ao trocar de agente).
@@ -351,6 +353,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
   const tone = statusTone(status);
   const pct = toPct(agent.contextUsed / agent.contextWindow);
   const engine = config.engine ?? 'claude';
+  const runningTasks = agent.tasks.filter((t) => t.status === 'running').length;
 
   const avatar = (size: number) => <Bot color={config.color} accessory={config.accessory} size={size} round label="" />;
   const last = lastUserMessage(agent);
@@ -415,6 +418,18 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
           </div>
         </div>
         <div className={styles.actions}>
+          {runningTasks > 0 && (
+            <button
+              type="button"
+              className={styles.runningPill}
+              aria-label={`${runningTasks} ${runningTasks === 1 ? 'processo rodando' : 'processos rodando'} em segundo plano. ${trayOpen ? 'Recolher' : 'Ver'} lista`}
+              aria-expanded={trayOpen}
+              onClick={() => setTrayOpen((o) => !o)}
+            >
+              <span className={`${styles.runningDot} ${styles.live}`} aria-hidden="true" />
+              {runningTasks} rodando
+            </button>
+          )}
           {agent.permission && (
             <span role="status" className={styles.pendingBadge}>
               <Icon name="bell" size={14} strokeWidth={2.2} />1 pendência
@@ -585,6 +600,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
       </div>
 
       <div className={styles.composer}>
+        <ProcessTray agent={agent} open={trayOpen} onToggle={() => setTrayOpen((o) => !o)} />
         <ChatComposer
           id={`msg-${id}`}
           name={config.name}

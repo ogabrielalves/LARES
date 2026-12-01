@@ -1,4 +1,4 @@
-import type { Agent, AgentEvent, ChatItem } from '@/types/agent';
+import type { Agent, AgentEvent, BgTask, ChatItem } from '@/types/agent';
 import { parseContextReport } from '@/utils/contextReport';
 import { MEMORY_SAVE_TOOL, VAULT_SAVE_TOOL } from '@/utils/labels';
 import { formatTokens } from '@/utils/usage';
@@ -13,6 +13,40 @@ function loopEffect(name: string, input: Record<string, unknown>): boolean | nul
   if (name === 'CronDelete') return false;
   return LOOP_START.has(name) ? true : null;
 }
+/** Tipo da tarefa: o Monitor vigia uma saída; subagentes não têm comando. */
+function taskKind(taskType: string, toolName: string | undefined): BgTask['kind'] {
+  if (toolName === 'Monitor') return 'monitor';
+  if (taskType === 'local_agent') return 'agent';
+  return 'shell';
+}
+
+/** Como a tarefa terminou, a partir do status do Claude Code. */
+function endStatus(status: string): BgTask['status'] {
+  if (status === 'failed' || status === 'error') return 'failed';
+  if (status === 'killed' || status === 'stopped' || status === 'cancelled') return 'stopped';
+  return 'done';
+}
+
+/** Cria ou atualiza uma tarefa em segundo plano (completa o comando pela chamada de ferramenta). */
+function upsertTask(agent: Agent, tasks: BgTask[], taskId: string, taskType: string, description: string, toolUseId: string | null): BgTask[] {
+  const tool = toolUseId ? agent.items.find((it) => it.kind === 'tool' && it.toolUseId === toolUseId) : undefined;
+  const input = tool?.kind === 'tool' ? tool.input : {};
+  const cmd = typeof input.command === 'string' ? input.command : '';
+  const i = tasks.findIndex((t) => t.id === taskId);
+  if (i >= 0) {
+    const t = tasks[i];
+    const next = { ...t, title: t.title || description, cmd: t.cmd || cmd };
+    return next.title === t.title && next.cmd === t.cmd ? tasks : tasks.map((x, j) => (j === i ? next : x));
+  }
+  const kind = taskKind(taskType, tool?.kind === 'tool' ? tool.name : undefined);
+  return [...tasks, { id: taskId, kind, title: description || cmd, cmd, status: 'running', startedAt: Date.now() }];
+}
+
+const endTasks = (tasks: BgTask[], status: BgTask['status'], which: (t: BgTask) => boolean) =>
+  tasks.some((t) => t.status === 'running' && which(t))
+    ? tasks.map((t) => (t.status === 'running' && which(t) ? { ...t, status, stopping: false, endedAt: Date.now() } : t))
+    : tasks;
+
 export const nextId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${seq++}`;
 
 /** Aplica um evento do backend ao estado de um agente (função pura). */
@@ -106,7 +140,7 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
       return { ...agent, sessionId: null, items: [], streaming: '', lastText: '', contextUsed: 0, tool: null, permission: null, looping: false };
 
     case 'restarted':
-      return { ...agent, alive: true, status: 'idle', sessionId: null, contextUsed: 0, costUsd: 0, streaming: '', tool: null, permission: null, looping: false, compacting: false, contextLoading: false };
+      return { ...agent, tasks: endTasks(agent.tasks, 'stopped', () => true), alive: true, status: 'idle', sessionId: null, contextUsed: 0, costUsd: 0, streaming: '', tool: null, permission: null, looping: false, compacting: false, contextLoading: false };
 
     case 'turnDone':
       return { ...agent, compacting: false, streaming: '', lastText: withoutTags(splitSpeech(event.text).display) || agent.lastText };
@@ -137,7 +171,30 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
     case 'rateLimits':
       return agent;
 
+    case 'taskStarted':
+      return { ...agent, tasks: upsertTask(agent, agent.tasks, event.taskId, event.taskType, event.description, event.toolUseId) };
+
+    case 'backgroundTasks': {
+      let tasks = agent.tasks;
+      for (const t of event.tasks) tasks = upsertTask(agent, tasks, t.taskId, t.taskType, t.description, null);
+      // A que saiu da lista terminou (o motivo, se vier, chega no `taskEnded`).
+      const live = new Set(event.tasks.map((t) => t.taskId));
+      tasks = endTasks(tasks, 'done', (t) => !live.has(t.id));
+      return tasks === agent.tasks ? agent : { ...agent, tasks };
+    }
+
+    case 'taskEnded': {
+      const status = endStatus(event.status);
+      const tasks = agent.tasks.map((t) => {
+        if (t.id !== event.taskId) return t;
+        // Pedido de parar: termina como "parada", mesmo que o Claude Code diga outra coisa.
+        const s = t.stopping ? 'stopped' : status;
+        return t.status === 'running' ? { ...t, status: s, stopping: false, endedAt: Date.now() } : { ...t, status: t.status === 'done' ? s : t.status };
+      });
+      return { ...agent, tasks };
+    }
+
     case 'exited':
-      return { ...agent, compacting: false, contextLoading: false, streaming: '', alive: false, tool: null, permission: null, looping: false };
+      return { ...agent, tasks: endTasks(agent.tasks, 'stopped', () => true), compacting: false, contextLoading: false, streaming: '', alive: false, tool: null, permission: null, looping: false };
   }
 }

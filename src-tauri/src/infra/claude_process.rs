@@ -52,6 +52,8 @@ pub enum Cmd {
     SetInstructions(Option<String>),
     /// Liga ou desliga "Liberar controle da máquina" (vale na hora; o aviso vai com a próxima mensagem).
     SetScreenControl(bool),
+    /// Para uma tarefa em segundo plano (shell, monitor) pelo id que o Claude Code deu.
+    StopTask(String),
     /// Habilidades desligadas neste agente (a lista inteira).
     SetSkills(Vec<String>),
     Shutdown,
@@ -377,6 +379,14 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                 Some(Cmd::SetInstructions(p)) => {
                     instructions = p.filter(|t| !t.trim().is_empty());
                     instr_dirty = true;
+                }
+                Some(Cmd::StopTask(task_id)) => {
+                    let req = json!({
+                        "type": "control_request",
+                        "request_id": uuid::Uuid::new_v4().to_string(),
+                        "request": { "subtype": "stop_task", "task_id": task_id }
+                    });
+                    write_json(&mut stdin, &req).await;
                 }
                 Some(Cmd::Interrupt) => {
                     let req = json!({

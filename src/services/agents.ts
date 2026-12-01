@@ -25,6 +25,12 @@ export const sendMessage = (ids: string[], message: OutgoingMessage) =>
 
 export const interruptAgent = (id: string) => invoke<void>('interrupt_agent', { id });
 
+/** Para uma tarefa em segundo plano (shell, monitor). */
+export const stopTask = (id: string, taskId: string) => invoke<void>('stop_task', { id, taskId });
+
+/** Fim da saída de uma tarefa em segundo plano (sem os valores do Cofre). */
+export const taskOutput = (sessionId: string, taskId: string) => invoke<string>('task_output', { sessionId, taskId });
+
 export const interruptAll = () => invoke<void>('interrupt_all');
 
 export const respondPermission = (args: {

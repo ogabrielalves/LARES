@@ -28,6 +28,10 @@ type AgentsState = {
   setConfig: (id: string, patch: Partial<Pick<AgentConfig, 'engine' | 'name' | 'title' | 'description' | 'model' | 'effort' | 'screenControl' | 'disabledSkills'>>) => void;
   setCompacting: (id: string, compacting: boolean) => void;
   setContextLoading: (id: string, loading: boolean) => void;
+  /** Você pediu para parar a tarefa: mostra "Parando…" até o Claude Code confirmar. */
+  markTaskStopping: (id: string, taskId: string, stopping: boolean) => void;
+  /** Tira da lista uma tarefa que já terminou. */
+  dismissTask: (id: string, taskId: string) => void;
 };
 
 export const useAgentsStore = create<AgentsState>((set) => ({
@@ -146,6 +150,21 @@ export const useAgentsStore = create<AgentsState>((set) => ({
       const a = s.agents[id];
       if (!a) return s;
       return { agents: { ...s.agents, [id]: { ...a, contextLoading } } };
+    }),
+
+  markTaskStopping: (id, taskId, stopping) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      const tasks = a.tasks.map((t) => (t.id === taskId && t.status === 'running' ? { ...t, stopping } : t));
+      return { agents: { ...s.agents, [id]: { ...a, tasks } } };
+    }),
+
+  dismissTask: (id, taskId) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      return { agents: { ...s.agents, [id]: { ...a, tasks: a.tasks.filter((t) => t.id !== taskId || t.status === 'running') } } };
     }),
 }));
 

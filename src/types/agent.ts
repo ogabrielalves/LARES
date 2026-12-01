@@ -88,7 +88,12 @@ export type AgentEvent =
       cacheRead: number;
       cacheCreation: number;
     }
-  | { type: 'rateLimits'; fiveHour: QuotaWindow | null; sevenDay: QuotaWindow | null };
+  | { type: 'rateLimits'; fiveHour: QuotaWindow | null; sevenDay: QuotaWindow | null }
+  /** Uma tarefa foi para o segundo plano (shell, monitor, subagente). */
+  | { type: 'taskStarted'; taskId: string; toolUseId: string | null; description: string; taskType: string }
+  /** Lista atual das tarefas em segundo plano que seguem rodando. */
+  | { type: 'backgroundTasks'; tasks: { taskId: string; taskType: string; description: string }[] }
+  | { type: 'taskEnded'; taskId: string; status: string };
 
 export type QuotaWindow = { utilization: number; resetsAt: number };
 
@@ -124,6 +129,21 @@ export type ChatItem = (
   | { kind: 'notice'; id: string; text: string }
   | ({ kind: 'decision'; id: string } & Decision)
 ) & { at?: number };
+
+/** Algo que o agente deixou rodando em segundo plano (uma API, um `tail -f`…). */
+export type BgTask = {
+  id: string;
+  kind: 'shell' | 'monitor' | 'agent';
+  /** O que é, nas palavras do agente (descrição da ferramenta). */
+  title: string;
+  /** Comando (vazio para subagentes). */
+  cmd: string;
+  status: 'running' | 'done' | 'failed' | 'stopped';
+  /** `stopping`: você pediu para parar e ainda não confirmou. */
+  stopping?: boolean;
+  startedAt: number;
+  endedAt?: number;
+};
 
 export type PendingPermission = {
   requestId: string;
@@ -172,6 +192,8 @@ export type Agent = {
   looping: boolean;
   alive: boolean;
   sessionId: string | null;
+  /** Tarefas em segundo plano desta sessão (não vão para o disco: morrem com o processo). */
+  tasks: BgTask[];
   /** Resumo da conversa a entregar ao novo cérebro junto da próxima mensagem (depois de trocar de programa). */
   handoff: string | null;
 };

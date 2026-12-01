@@ -3,7 +3,7 @@
 use serde_json::Value;
 
 use crate::domain::agent::AgentStatus;
-use crate::domain::event::{AgentEvent, Block, QuotaWindow};
+use crate::domain::event::{AgentEvent, BgTask, Block, QuotaWindow};
 
 const MAX_RESULT_CHARS: usize = 4000;
 
@@ -37,7 +37,46 @@ fn parse_system(v: &Value) -> Vec<AgentEvent> {
             return vec![AgentEvent::Started { session_id: id.to_string() }];
         }
     }
-    vec![]
+    // Tarefas em segundo plano (Bash com run_in_background, Monitor, subagentes em paralelo).
+    // As de primeiro plano também geram `task_*`, mas não ficam rodando: só as em segundo plano interessam.
+    let s = |k: &str| v[k].as_str().unwrap_or("").to_string();
+    match v["subtype"].as_str() {
+        Some("task_started") if v["is_backgrounded"] == true && v["task_id"].is_string() => {
+            vec![AgentEvent::TaskStarted {
+                task_id: s("task_id"),
+                tool_use_id: v["tool_use_id"].as_str().map(str::to_string),
+                description: s("description"),
+                task_type: s("task_type"),
+            }]
+        }
+        Some("background_tasks_changed") => {
+            let tasks = v["tasks"]
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|t| {
+                            Some(BgTask {
+                                task_id: t["task_id"].as_str()?.to_string(),
+                                task_type: t["task_type"].as_str().unwrap_or("").to_string(),
+                                description: t["description"].as_str().unwrap_or("").to_string(),
+                            })
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            vec![AgentEvent::BackgroundTasks { tasks }]
+        }
+        Some("task_notification") if v["task_id"].is_string() => {
+            vec![AgentEvent::TaskEnded { task_id: s("task_id"), status: s("status") }]
+        }
+        Some("task_updated") => match v["patch"]["status"].as_str() {
+            Some(st) if st != "running" && st != "pending" && v["task_id"].is_string() => {
+                vec![AgentEvent::TaskEnded { task_id: s("task_id"), status: st.to_string() }]
+            }
+            _ => vec![],
+        },
+        _ => vec![],
+    }
 }
 
 /// Só interessa o texto novo da conversa principal (subagentes e raciocínio ficam de fora).
@@ -221,6 +260,21 @@ fn truncate(s: &str, max: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_background_tasks() {
+        let ev = parse_line(r#"{"type":"system","subtype":"task_started","task_id":"b1","tool_use_id":"t1","description":"API","is_backgrounded":true,"task_type":"local_bash"}"#);
+        assert!(matches!(&ev[0], AgentEvent::TaskStarted { task_id, tool_use_id: Some(t), .. } if task_id == "b1" && t == "t1"));
+        // Primeiro plano: não vira tarefa.
+        let ev = parse_line(r#"{"type":"system","subtype":"task_started","task_id":"b2","is_backgrounded":false,"task_type":"local_bash"}"#);
+        assert!(ev.is_empty());
+        let ev = parse_line(r#"{"type":"system","subtype":"background_tasks_changed","tasks":[{"task_id":"b1","task_type":"local_bash","description":"API"}]}"#);
+        assert!(matches!(&ev[0], AgentEvent::BackgroundTasks { tasks } if tasks.len() == 1 && tasks[0].task_id == "b1"));
+        let ev = parse_line(r#"{"type":"system","subtype":"task_notification","task_id":"b1","status":"completed"}"#);
+        assert!(matches!(&ev[0], AgentEvent::TaskEnded { status, .. } if status == "completed"));
+        let ev = parse_line(r#"{"type":"system","subtype":"task_updated","task_id":"b1","patch":{"status":"killed"}}"#);
+        assert!(matches!(&ev[0], AgentEvent::TaskEnded { status, .. } if status == "killed"));
+    }
 
     #[test]
     fn parses_init() {

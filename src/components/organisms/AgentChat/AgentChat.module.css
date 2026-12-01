@@ -65,6 +65,22 @@
   transition: background 0.15s;
 }
 .pillBtn:first-child { padding: 0 12px 0 9px; font-weight: 600; }
+/* "N rodando": processos em segundo plano (abre a lista em cima do campo de mensagem) */
+.runningPill {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--i-ok-bg);
+  color: var(--i-ok-fg);
+  font: 600 13px var(--font-ui);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.runningPill:hover { filter: brightness(0.97); }
+.runningDot { width: 8px; height: 8px; border-radius: 50%; background: var(--st-done); }
 .pillBtn:hover:not(:disabled), .square:hover { background: var(--chip); }
 .pillBtn:disabled { opacity: 0.5; }
 .square {

@@ -53,6 +53,21 @@ pub enum AgentEvent {
     ContextReport { text: String },
     /// Cota da conta (valem para todos os Claudes).
     RateLimits { five_hour: Option<QuotaWindow>, seven_day: Option<QuotaWindow> },
+    /// Uma tarefa foi para o segundo plano (shell, monitor ou subagente) e segue rodando.
+    /// `tool_use_id` liga à chamada de ferramenta que a criou (comando, descrição).
+    TaskStarted { task_id: String, tool_use_id: Option<String>, description: String, task_type: String },
+    /// Lista atual das tarefas em segundo plano que continuam rodando (a que sumir terminou).
+    BackgroundTasks { tasks: Vec<BgTask> },
+    /// Uma tarefa terminou: `completed`, `failed`, `killed`/`stopped`…
+    TaskEnded { task_id: String, status: String },
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BgTask {
+    pub task_id: String,
+    pub task_type: String,
+    pub description: String,
 }
 
 #[derive(Clone, Debug, Serialize)]

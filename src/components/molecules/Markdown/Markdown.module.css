@@ -12,3 +12,7 @@
 .table tbody tr + tr td { border-top: 1px solid var(--border); }
 .table tbody tr:hover td { background: var(--hover); }
 .table code { font-size: 12px; white-space: nowrap; }
+
+/* Links clicáveis: abrem no navegador padrão */
+.link { color: var(--link); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; word-break: break-all; }
+.link:hover { text-decoration-thickness: 2px; }
