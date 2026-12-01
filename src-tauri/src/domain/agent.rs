@@ -24,6 +24,8 @@ pub enum Engine {
     Deepseek,
     /// OpenCode (`opencode acp`): outro programa, com vários provedores de modelo.
     Opencode,
+    /// OpenAI Codex via ACP.
+    Chatgpt,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

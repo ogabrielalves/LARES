@@ -1,5 +1,5 @@
 //! Quais programas de agente dá para usar neste computador: o Claude Code, a DeepSeek
-//! (que roda no próprio Claude Code, então precisa dele instalado) e o OpenCode.
+//! (que roda no próprio Claude Code, então precisa dele instalado), o OpenCode e o Codex.
 
 use std::path::PathBuf;
 
@@ -10,10 +10,14 @@ use serde::Serialize;
 pub struct EnginesStatus {
     /// Claude Code instalado.
     pub claude: bool,
+    /// Claude Code com login feito (a DeepSeek não precisa: usa a chave dela).
+    pub claude_login: bool,
     /// Chave da DeepSeek salva em Configurações › Integrações.
     pub deepseek_key: bool,
     /// OpenCode instalado.
     pub opencode: bool,
+    /// Adaptador do Codex instalado e conta conectada (`codex login`).
+    pub chatgpt: bool,
 }
 
 pub fn home() -> Option<PathBuf> {
@@ -94,11 +98,67 @@ pub fn find_opencode() -> Option<PathBuf> {
     find_in(&dirs, "opencode")
 }
 
-pub fn status() -> EnginesStatus {
+/// Pastas onde o npm global põe os executáveis.
+fn npm_dirs() -> Vec<PathBuf> {
+    #[allow(unused_mut)]
+    let mut dirs = search_dirs();
+    #[cfg(windows)]
+    if let Some(appdata) = std::env::var_os("APPDATA") {
+        dirs.push(PathBuf::from(appdata).join("npm"));
+    }
+    dirs
+}
+
+pub fn find_codex_acp() -> Option<PathBuf> {
+    find_in(&npm_dirs(), "codex-acp")
+}
+
+/// Codex CLI (`CODEX_PATH` tem prioridade, como no adaptador).
+pub fn find_codex() -> Option<PathBuf> {
+    std::env::var_os("CODEX_PATH")
+        .map(PathBuf::from)
+        .filter(|p| p.is_file())
+        .or_else(|| find_in(&npm_dirs(), "codex"))
+}
+
+/// A conta do Codex está conectada? Pergunta ao `codex login status` (sai com 0 quando entrou);
+/// sem o CLI, olha se há credenciais salvas.
+pub async fn codex_logged_in() -> bool {
+    if let Some(path) = find_codex() {
+        let mut cmd = tokio::process::Command::new(path);
+        cmd.args(["login", "status"])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .kill_on_drop(true);
+        crate::config::hide_console(&mut cmd);
+        if let Ok(Ok(st)) = tokio::time::timeout(std::time::Duration::from_secs(20), cmd.status()).await {
+            return st.success();
+        }
+    }
+    std::env::var_os("CODEX_HOME")
+        .map(PathBuf::from)
+        .or_else(|| home().map(|h| h.join(".codex")))
+        .is_some_and(|d| d.join("auth.json").is_file())
+}
+
+/// Só mostra como opção o que está instalado e conectado.
+pub async fn status() -> EnginesStatus {
+    let claude_path = find_claude();
+    let claude_login = async {
+        match &claude_path {
+            Some(p) => claude_auth(p).await.0 != Some(false),
+            None => false,
+        }
+    };
+    let chatgpt = async { find_codex_acp().is_some() && codex_logged_in().await };
+    let (claude_login, chatgpt) = tokio::join!(claude_login, chatgpt);
     EnginesStatus {
-        claude: find_claude().is_some(),
+        claude: claude_path.is_some(),
+        claude_login,
         deepseek_key: super::deepseek::has_key(),
         opencode: find_opencode().is_some(),
+        chatgpt,
     }
 }
 
@@ -114,14 +174,8 @@ pub struct ClaudeCheck {
     pub auth_method: Option<String>,
 }
 
-pub async fn claude_check() -> ClaudeCheck {
-    use crate::infra::toolchain::first_line;
-    let Some(path) = find_claude() else {
-        return ClaudeCheck { path: None, version: None, logged_in: None, auth_method: None };
-    };
-    let version = first_line(&path, &["--version"])
-        .await
-        .map(|v| v.split_whitespace().next().unwrap_or(&v).to_string());
+/// Login do Claude Code e como entrou: "claude.ai", "console", "apiKey"… (`None`: não deu para saber).
+async fn claude_auth(path: &std::path::Path) -> (Option<bool>, Option<String>) {
     // `claude auth status` responde em JSON; guardamos só se entrou e como (nada de e-mail).
     let mut cmd = tokio::process::Command::new(&path);
     cmd.args(["auth", "status"])
@@ -134,10 +188,21 @@ pub async fn claude_check() -> ClaudeCheck {
         Ok(Ok(out)) => serde_json::from_slice::<serde_json::Value>(&out.stdout).ok(),
         _ => None,
     };
-    let (logged_in, auth_method) = match status {
+    match status {
         Some(v) => (v["loggedIn"].as_bool(), v["authMethod"].as_str().map(str::to_string)),
         // Versões antigas sem `auth status`: olha se há credenciais salvas.
         None => (home().map(|h| h.join(".claude").join(".credentials.json").is_file()).filter(|b| *b), None),
+    }
+}
+
+pub async fn claude_check() -> ClaudeCheck {
+    use crate::infra::toolchain::first_line;
+    let Some(path) = find_claude() else {
+        return ClaudeCheck { path: None, version: None, logged_in: None, auth_method: None };
     };
+    let version = first_line(&path, &["--version"])
+        .await
+        .map(|v| v.split_whitespace().next().unwrap_or(&v).to_string());
+    let (logged_in, auth_method) = claude_auth(&path).await;
     ClaudeCheck { path: Some(path.to_string_lossy().to_string()), version, logged_in, auth_method }
 }

@@ -77,7 +77,6 @@ export type Tool = {
 export type Report = {
   platform: Platform;
   machine: Machine;
-  claude: ClaudeCheck;
   whisper: WhisperReport;
   fish: FishStatus;
   screen: { ownControl: boolean; cua: CuaStatus; cuaWorks: boolean };
@@ -99,6 +98,7 @@ export type ComponentId = `engine:${EngineId}` | `model:${ModelId}` | 'vulkanSdk
 
 export type JobProgress = { id: string; percent: number; stage: string };
 
+export const checkClaude = () => invoke<ClaudeCheck>('claude_check');
 export const checkComponents = () => invoke<Report>('components_check');
 
 export const installComponent = (id: ComponentId) => invoke<void>('components_install', { id });

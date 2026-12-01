@@ -16,5 +16,6 @@ pub mod opencode_keys;
 pub mod opencode_process;
 pub mod deepseek_usage;
 pub mod claude_usage;
+pub mod codex;
 pub mod memory;
 pub mod skills;

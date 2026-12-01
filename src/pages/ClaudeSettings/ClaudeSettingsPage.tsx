@@ -75,7 +75,7 @@ function useSkills(projectPath: string) {
 }
 
 /** Rascunho das seções que só valem ao clicar em Concluir (modelo, voz e instruções). */
-type Draft = { engine: Engine; model: ModelId; dsModel: DeepseekModelId; ocModel: string; effort: Effort; voice: string; instr: Instructions | null };
+type Draft = { engine: Engine; model: ModelId; dsModel: DeepseekModelId; ocModel: string; codexModel: string; effort: Effort; voice: string; instr: Instructions | null };
 
 const draftOf = (agent: Agent): Draft => {
   const isDs = agent.config.engine === 'deepseek';
@@ -86,6 +86,7 @@ const draftOf = (agent: Agent): Draft => {
     model: !isDs && !isOc && (m === 'opus' || m === 'sonnet' || m === 'haiku') ? m : 'sonnet',
     dsModel: isDs && isDeepseekModel(m) ? m : 'deepseek-flash',
     ocModel: isOc ? m : '',
+    codexModel: agent.config.engine === 'chatgpt' ? m : '',
     effort: isDs ? deepseekEffort(agent.config.effort) : agent.config.effort,
     voice: voiceFor(agent.voice.voiceId),
     instr: agent.instructions ?? null,
@@ -121,9 +122,9 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
 
   if (!agent || !draft) return null;
   const { config } = agent;
-  const modelOf = (d: Draft) => (d.engine === 'opencode' ? d.ocModel : d.engine === 'deepseek' ? d.dsModel : d.model);
+  const modelOf = (d: Draft) => (d.engine === 'chatgpt' ? d.codexModel : d.engine === 'opencode' ? d.ocModel : d.engine === 'deepseek' ? d.dsModel : d.model);
   const nameOf = (d: Draft) =>
-    d.engine === 'opencode' ? opencodeModelName(d.ocModel) : d.engine === 'deepseek' ? deepseekModelName(d.dsModel) : modelName(d.model);
+    d.engine === 'chatgpt' ? (d.codexModel || 'Padrão do Codex') : d.engine === 'opencode' ? opencodeModelName(d.ocModel) : d.engine === 'deepseek' ? deepseekModelName(d.dsModel) : modelName(d.model);
   const effortOf = (d: Draft) => (d.engine === 'deepseek' ? deepseekEffort(d.effort) : d.effort);
   const blocked = draft.engine !== config.engine ? engineBlocker(draft.engine, engines) : null;
   const patch = (p: Partial<Draft>) => setDraft({ ...draft, ...p });
@@ -136,7 +137,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
     if (s === 'modelo') {
       void enginesStatus()
         .then(setEngines)
-        .catch(() => setEngines({ claude: false, deepseekKey: false, opencode: false }));
+        .catch(() => setEngines({ claude: false, claudeLogin: false, deepseekKey: false, opencode: false, chatgpt: false }));
     }
   };
   const closeSection = () => {
@@ -222,7 +223,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
         { id: 'geral', label: 'Contexto', value: `${ctxPct}% usado`, icon: 'trend' },
         { id: 'instr', label: 'Instruções', value: agent.instructions ? 'Ativas' : '', icon: 'fileText' },
         { id: 'mem', label: 'Memórias', value: memValue, icon: 'bulb' },
-        { id: 'skills', label: 'Habilidades', value: skills ? `${skillsOn} ${skillsOn === 1 ? 'atribuída' : 'atribuídas'}` : '', icon: 'puzzle' },
+        ...(config.engine === 'chatgpt' ? [] : [{ id: 'skills', label: 'Habilidades', value: skills ? `${skillsOn} ${skillsOn === 1 ? 'atribuída' : 'atribuídas'}` : '', icon: 'puzzle' } satisfies Row]),
       ],
     },
     { title: 'Faz', rows: [{ id: 'uso', label: 'Uso', value: '', icon: 'gauge' }] },
@@ -326,10 +327,14 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
                       model={draft.model}
                       dsModel={draft.dsModel}
                       ocModel={draft.ocModel}
+                      codexModel={draft.codexModel}
+                      projectPath={config.projectPath}
                       effort={draft.effort}
                       onModel={(m) => patch({ model: m })}
                       onDsModel={(m) => patch({ dsModel: m })}
                       onOcModel={(m) => patch({ ocModel: m })}
+                      onCodexModel={(m) => patch({ codexModel: m })}
+                      keep={config.engine}
                       onEffort={(e) => patch({ effort: e })}
                     />
                   )}

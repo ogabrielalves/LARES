@@ -1,1 +1,1 @@
-export { EnginePicker, ENGINES, engineBlocker } from './EnginePicker';
+export { EnginePicker, ENGINES, availableEngines, engineBlocker } from './EnginePicker';

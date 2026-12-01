@@ -71,7 +71,6 @@ export type Summary = { problems: number; recommendations: number; text: string;
 export function marks(report: Report): Mark[] {
   const w = report.whisper;
   const out: Mark[] = [];
-  out.push(claudeMark(report));
   const cpu = w.engines.find((e) => e.id === 'cpu');
   if (cpu?.installed && !cpu.works) out.push('warn');
   out.push(gpuPlan(report).mark);
@@ -79,11 +78,6 @@ export function marks(report: Report): Mark[] {
   out.push(fishMark(report));
   out.push(cuaMark(report));
   return out;
-}
-
-export function claudeMark(report: Report): Mark {
-  const c = report.claude;
-  return c.path && c.version && c.loggedIn !== false ? 'ok' : 'warn';
 }
 
 export function fishMark(report: Report): Mark {
@@ -181,7 +175,7 @@ export function progress(report: Report): { ok: number; total: number } {
   const w = report.whisper;
   const engineOk = w.engines.some((e) => e.installed && e.works);
   const gpu = gpuPlan(report).mark;
-  const items: boolean[] = [claudeMark(report) === 'ok', engineOk];
+  const items: boolean[] = [engineOk];
   if (gpu === 'ok' || gpu === 'rec' || gpu === 'warn') items.push(gpu === 'ok');
   for (const m of w.models) items.push(m.installed && m.intact);
   return { ok: items.filter(Boolean).length, total: items.length };

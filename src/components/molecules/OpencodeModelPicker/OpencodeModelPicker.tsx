@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { errorMessage } from '@/services/agents';
 import { OPENCODE_DEFAULT, opencodeModels } from '@/services/opencode';
+import { codexModels } from '@/services/codex';
 import type { OpencodeModel } from '@/types/agent';
 import styles from './OpencodeModelPicker.module.css';
 
@@ -17,24 +18,36 @@ type Props = {
   onChange: (id: string) => void;
   /** Rótulo do campo (fica na mesma linha do contador). */
   label?: string;
+  catalog?: 'opencode' | 'chatgpt';
+  projectPath?: string;
 };
 
-/** Modelos do OpenCode: busca, cartões numa faixa que desliza e o contador do que a busca achou. */
-export function OpencodeModelPicker({ value, onChange, label = 'Modelo' }: Props) {
+/** Busca e escolha de modelos oferecidos pelo OpenCode ou pelo Codex. */
+export function OpencodeModelPicker({ value, onChange, label = 'Modelo', catalog = 'opencode', projectPath }: Props) {
   const [options, setOptions] = useState<Option[] | null>(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const track = useRef<HTMLDivElement>(null);
+  const searchId = useId();
+  const program = catalog === 'chatgpt' ? 'Codex' : 'OpenCode';
 
   useEffect(() => {
     let alive = true;
-    opencodeModels()
-      .then((m) => alive && setOptions(toOptions(m)))
+    setOptions(null);
+    setError('');
+    const request = catalog === 'chatgpt'
+      ? codexModels(projectPath).then((models) => [
+          { id: '', name: 'Padrão do Codex', desc: 'O modelo configurado no Codex' },
+          ...models,
+        ])
+      : opencodeModels().then(toOptions);
+    request
+      .then((models) => alive && setOptions(models))
       .catch((e) => alive && setError(errorMessage(e)));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [catalog, projectPath]);
 
   // Abre já mostrando o modelo escolhido.
   useEffect(() => {
@@ -58,13 +71,13 @@ export function OpencodeModelPicker({ value, onChange, label = 'Modelo' }: Props
 
       <div className={styles.search}>
         <Icon name="search" size={16} />
-        <label htmlFor="oc-busca" className={styles.srOnly}>Buscar modelo</label>
+        <label htmlFor={searchId} className={styles.srOnly}>Buscar modelo</label>
         <input
-          id="oc-busca"
+          id={searchId}
           type="text"
           className={`${styles.input} selectable`}
           value={query}
-          placeholder="Buscar modelo do OpenCode…"
+          placeholder={`Buscar modelo do ${program}…`}
           autoComplete="off"
           spellCheck={false}
           onChange={(e) => setQuery(e.target.value)}
@@ -77,10 +90,10 @@ export function OpencodeModelPicker({ value, onChange, label = 'Modelo' }: Props
       </div>
 
       {error ? (
-        <p className={styles.error} role="alert">Não deu para listar os modelos do OpenCode: {error}</p>
+        <p className={styles.error} role="alert">Não deu para listar os modelos do {program}: {error}</p>
       ) : !options ? (
         <div className={styles.empty}>
-          <span className={styles.emptyText}>Buscando modelos do OpenCode…</span>
+          <span className={styles.emptyText}>Buscando modelos do {program}…</span>
         </div>
       ) : shown.length === 0 ? (
         <div className={styles.empty}>

@@ -27,12 +27,14 @@
 /* Integrações: um cartão por serviço, que abre e fecha */
 .intCard { border: 1px solid var(--border); border-radius: 14px; background: var(--field-alt); overflow: hidden; }
 .intToggle { width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 16px 18px; border: none; background: transparent; color: var(--text); text-align: left; cursor: pointer; font-family: var(--font-ui); transition: background 0.15s; }
-.intToggle:hover { background: var(--hover); }
+button.intToggle:hover { background: var(--hover); }
+div.intToggle { cursor: default; }
 .intIcon { flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--chip); color: var(--text); display: inline-flex; align-items: center; justify-content: center; }
 .intText { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .chev { flex: none; display: inline-flex; color: var(--muted); transform: rotate(90deg); transition: transform 0.2s; }
 .chevOpen { transform: rotate(-90deg); }
 .intPanel { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px 18px; border-top: 1px solid var(--border); animation: 0.2s ease-out both var(--k-rise); }
+.intPath { font-size: 12px; overflow-wrap: anywhere; color: var(--muted); }
 .intField { display: flex; flex-direction: column; gap: 6px; }
 .intActions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .intActions > button { display: inline-flex; align-items: center; gap: 8px; }

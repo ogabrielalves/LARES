@@ -58,23 +58,36 @@ type BrainTabProps = {
   model: ModelId;
   dsModel: DeepseekModelId;
   ocModel: string;
+  codexModel: string;
+  projectPath: string;
   effort: Effort;
   onModel: (m: ModelId) => void;
   onDsModel: (m: DeepseekModelId) => void;
   onOcModel: (m: string) => void;
+  onCodexModel: (m: string) => void;
   onEffort: (e: Effort) => void;
+  /** Programa atual do agente: continua na lista mesmo se desconectar. */
+  keep?: Engine;
 };
 
-/** Cérebro: o programa (Claude, DeepSeek ou OpenCode), o modelo dele e o esforço. */
-export function BrainTab({ engine, engines, blocked, onEngine, model, dsModel, ocModel, effort, onModel, onDsModel, onOcModel, onEffort }: BrainTabProps) {
+/** Cérebro: o programa (Claude, DeepSeek, OpenCode ou ChatGPT), o modelo dele e o esforço. */
+export function BrainTab({ engine, engines, blocked, onEngine, model, dsModel, ocModel, codexModel, projectPath, effort, onModel, onDsModel, onOcModel, onCodexModel, onEffort, keep }: BrainTabProps) {
   return (
     <div className={`${styles.panel} ${styles.panelModel}`}>
       <fieldset className={styles.fieldset}>
         <legend className={styles.legend}>Programa</legend>
-        <EnginePicker value={engine} onChange={onEngine} engines={engines} compact />
+        <EnginePicker value={engine} onChange={onEngine} engines={engines} keep={keep} compact />
         {blocked && <p className={styles.brainWarn} role="alert">{blocked}.</p>}
       </fieldset>
-      {engine === 'opencode' ? (
+      {engine === 'chatgpt' ? (
+        <>
+          <OpencodeModelPicker catalog="chatgpt" projectPath={projectPath} value={codexModel} onChange={onCodexModel} />
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>Esforço</legend>
+            <EffortPicker value={effort} onChange={onEffort} />
+          </fieldset>
+        </>
+      ) : engine === 'opencode' ? (
         <OpencodeModelTab model={ocModel} effort={effort} onModel={onOcModel} onEffort={onEffort} bare />
       ) : engine === 'deepseek' ? (
         <ModelTab model={dsModel} effort={effort} onModel={onDsModel} onEffort={onEffort} options={DEEPSEEK_MODELS} levels={DEEPSEEK_EFFORTS} bare />

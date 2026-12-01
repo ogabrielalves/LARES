@@ -6,7 +6,7 @@
 
 LARES is a desktop app for creating several AI agents, each with its own name, character and working folder, and talking to all of them in one place. Think of a messenger where every contact is an agent taking care of a different project.
 
-Each agent can think with **Claude**, **DeepSeek** or **OpenCode**. The app is lightweight (Tauri, Rust and React) and runs on **Windows** and **Linux**.
+Each agent can think with **Claude**, **DeepSeek**, **OpenCode**, or **ChatGPT via Codex**. The app is lightweight (Tauri, Rust and React) and runs on **Windows** and **Linux**.
 
 > The name comes from the *Lares* of ancient Rome, the spirits that guarded the home.
 
@@ -42,11 +42,22 @@ When you create an agent, you pick the **program** and the **model** that will d
 
 Both run on top of **Claude Code**. For a DeepSeek agent, the app points Claude Code to DeepSeek's Anthropic-compatible endpoint (`https://api.deepseek.com/anthropic`). That is why the terminal, files, permissions, compaction and screen control work the same way in both.
 
-**OpenCode:** a separate program. The app talks to it over the ACP protocol (`opencode acp`). Terminal, files, permissions, resuming conversations, the Vault and screen control work. Skills and the 5h/7d quota are Claude Code only, and `/context` only shows the total.
+**OpenCode:** a separate program. The app talks to it over the ACP protocol (`opencode acp`). Terminal, files, permissions, resuming conversations, the Vault and screen control work. OpenCode bills each provider's key, so there is no 5h/7d quota; cost is shown as OpenCode reports it. `/context` only shows the total, because ACP does not break the context down.
 
 **To use DeepSeek:** create a key at [platform.deepseek.com](https://platform.deepseek.com/api_keys), paste it in **Configurações › Integrações › DeepSeek** (Settings › Integrations) and run the connection test. The agent's conversation shows the account balance.
 
-> Whatever an agent reads in order to answer is sent to its model provider (Anthropic or DeepSeek). Keep that in mind when choosing the program for each project.
+**To use ChatGPT**, install the Codex CLI and ACP adapter:
+
+```bash
+npm install -g @openai/codex @agentclientprotocol/codex-acp
+codex login
+```
+
+Choose ChatGPT sign-in and verify it with `codex login status`. In LARES, select **Novo agente › Cérebro › ChatGPT (Codex)** (New agent › Brain › ChatGPT). Choose the default or one of the models available to your Codex account. Codex only shows up as an option once it is installed and signed in.
+
+**ChatGPT (Codex):** also talks over ACP (`codex-acp`). Terminal, files, permissions, resuming conversations, compaction, the Vault and screen control work, and the Usage screen shows the account quota. In Ask mode Codex asks before editing; in Automatic it edits inside the workspace and the app approves everything else. LARES Skills are left out: Codex reads its own from a different folder. `/context` only shows the total.
+
+> Whatever an agent reads in order to answer is sent to its model provider. Keep that in mind when choosing the program for each project.
 
 ## ✨ What it does
 
@@ -74,7 +85,7 @@ Both run on top of **Claude Code**. For a DeepSeek agent, the app points Claude 
 
 ### 📊 Monitoring
 
-- **Usage screen:** cost per agent and per day, token totals, Claude quota and DeepSeek balance. For Claude the cost is an estimate based on API pricing; for DeepSeek it is measured by the drop in the balance.
+- **Usage screen:** cost per agent and per day, token totals, Claude and ChatGPT quotas, and DeepSeek balance. For Claude the cost is an estimate based on API pricing; for DeepSeek it is measured by the drop in the balance.
 - **Context:** how much of its conversation memory each agent has used, with a button to compact it.
 - **Island at the top of the screen:** a floating pill shows what the agents are doing, even with the app minimized.
 - **Side dock:** the avatars pinned to the right edge, each with its status.
@@ -192,7 +203,7 @@ To uninstall: `sudo apt remove lares`.
 
 ## 👣 First steps
 
-1. Open LARES and check **Configurações › Componentes** (Settings › Components): Claude Code should show as installed and logged in.
+1. Open **Configurações › Integrações** (Settings › Integrations) to verify Claude Code installation and sign-in.
 2. If you are going to use DeepSeek, paste the key in **Configurações › Integrações** (Settings › Integrations).
 3. Click **Novo agente** (New agent) and follow the 4 steps: Começar (Start), Identidade (Identity), Cérebro (Brain) and Trabalho (Work).
 4. Open the conversation and ask for the first task.

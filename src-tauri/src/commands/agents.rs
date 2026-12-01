@@ -13,16 +13,38 @@ pub async fn claude_usage() -> AppResult<String> {
     crate::infra::claude_usage::usage_text().await
 }
 
-/// Claude Code instalado? Chave da DeepSeek salva? OpenCode instalado?
 #[tauri::command]
-pub fn engines_status() -> crate::infra::engines::EnginesStatus {
-    crate::infra::engines::status()
+pub async fn claude_check() -> crate::infra::engines::ClaudeCheck {
+    crate::infra::engines::claude_check().await
+}
+
+#[tauri::command]
+pub async fn codex_usage() -> AppResult<Vec<crate::infra::codex::CodexLimit>> {
+    crate::infra::codex::usage().await
+}
+
+/// Verifica quais provedores estão disponíveis neste computador.
+#[tauri::command]
+pub async fn engines_status() -> crate::infra::engines::EnginesStatus {
+    crate::infra::engines::status().await
 }
 
 /// Modelos que o OpenCode deste computador oferece (`opencode models`).
 #[tauri::command]
 pub async fn opencode_models() -> AppResult<Vec<crate::infra::opencode::OpencodeModel>> {
     crate::infra::opencode::models().await
+}
+
+#[tauri::command]
+pub async fn codex_models(project_path: Option<String>) -> AppResult<Vec<crate::infra::codex::CodexModel>> {
+    let cwd = project_path.filter(|path| !path.is_empty())
+        .map(std::path::PathBuf::from)
+        .or_else(crate::infra::engines::home)
+        .unwrap_or_else(std::env::temp_dir);
+    if !cwd.is_absolute() || !cwd.is_dir() {
+        return Err(crate::error::AppError::InvalidFolder(cwd.display().to_string()));
+    }
+    crate::infra::codex::models(&cwd).await
 }
 
 /// Provedores do OpenCode e quais têm chave salva (as chaves nunca voltam para a tela).

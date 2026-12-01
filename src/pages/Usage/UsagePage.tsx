@@ -35,7 +35,7 @@ function niceStep(max: number): number {
   return [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= raw) ?? 10 * pow;
 }
 
-/** Uso: custo por agente, custo diário, totais de tokens, cota do Claude e saldo da DeepSeek. */
+/** Uso: custo por agente, custo diário, totais de tokens, cotas do Claude e do ChatGPT e saldo da DeepSeek. */
 export function UsagePage() {
   const days = useUsageStore((s) => s.days);
   const agentsMeta = useUsageStore((s) => s.agents);
@@ -100,6 +100,7 @@ export function UsagePage() {
     `${agents.length} ${agents.length === 1 ? 'agente' : 'agentes'}`,
     engines.has('claude') ? 'Claude: estimativa pelo preço da API' : '',
     engines.has('deepseek') ? 'DeepSeek: pela queda do saldo' : '',
+    engines.has('chatgpt') ? 'ChatGPT: cota da conta' : '',
     engines.has('opencode') ? 'OpenCode: custo informado por ele' : '',
     'USD',
   ]
@@ -151,7 +152,7 @@ export function UsagePage() {
                         <span className={styles.dot} style={{ borderColor: a.color, background: on ? a.color : 'transparent' }} aria-hidden="true" />
                         <EngineIcon engine={a.meta?.engine ?? 'claude'} size={18} />
                         <span className={styles.aname}>{a.meta?.name ?? 'Agente'}</span>
-                        <span className={styles.acost}>US$ {money(a.cost)}</span>
+                        <span className={styles.acost}>{a.meta?.engine === 'chatgpt' && a.cost === 0 ? 'Cota da conta' : `US$ ${money(a.cost)}`}</span>
                       </span>
                       <span className={styles.ameta}>
                         {grand > 0 ? `${pct1((a.cost / grand) * 100)}% do custo conhecido · ` : ''}

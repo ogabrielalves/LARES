@@ -3,7 +3,7 @@ import { Button } from '@/components/atoms/Button';
 import { Icon } from '@/components/atoms/Icon';
 import { openComponentLink, type Report } from '@/services/components';
 import { useComponentsStore } from '@/stores/componentsStore';
-import { VENDOR_SITE, claudeMark, cuaMark, fishMark, progress, summary } from './logic';
+import { VENDOR_SITE, cuaMark, fishMark, progress, summary } from './logic';
 import { ProgressBar } from '@/components/atoms/ProgressBar';
 import { InstallButton, JobStatus, Row, Section } from './Parts';
 import { VoiceInputSection } from './VoiceInputSection';
@@ -75,9 +75,6 @@ export function ComponentsTab({ onGoTo }: Props) {
       {report && (
         <>
           <MachineSection report={report} />
-          <Section title="Essencial">
-            <ClaudeRow report={report} />
-          </Section>
           <VoiceInputSection report={report} onNotice={setNotice} />
           <Section title="Voz · agente falando">
             <FishRow report={report} onGoTo={onGoTo} />
@@ -130,28 +127,6 @@ function MachineSection({ report }: { report: Report }) {
         );
       })}
     </section>
-  );
-}
-
-function ClaudeRow({ report }: { report: Report }) {
-  const c = report.claude;
-  const mark = claudeMark(report);
-  let detail: string;
-  if (!c.path) detail = 'Não encontrei o Claude Code. Instale e abra o LARES de novo. Sem ele nada funciona.';
-  else if (!c.version) detail = 'Encontrei o programa, mas ele não abriu. Reinstale o Claude Code.';
-  else if (c.loggedIn === false) detail = `v${c.version} · login não feito. Rode claude login no terminal.`;
-  else detail = [`v${c.version}`, c.loggedIn ? 'login feito' : 'login não confirmado'].join(' · ');
-  return (
-    <Row
-      mark={mark}
-      title="Claude Code"
-      tag="Obrigatório"
-      detail={detail}
-      mono={c.path ?? undefined}
-      actions={
-        mark === 'warn' && <Button size="sm" onClick={() => void openComponentLink('claude')}>Como instalar</Button>
-      }
-    />
   );
 }
 

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { EngineIcon } from '@/components/atoms/EngineIcon';
 import { Icon } from '@/components/atoms/Icon';
-import { claudeUsage, errorMessage } from '@/services/agents';
+import { codexUsage, type CodexLimit } from '@/services/codex';
+import { claudeUsage, enginesStatus, errorMessage } from '@/services/agents';
 import { currencySymbol, deepseekKeyReady, deepseekUsage, formatMoney, openDeepseekSite, type DeepseekUsage } from '@/services/deepseek';
 import { useQuotaStore } from '@/stores/quotaStore';
 import { clock } from '@/utils/chat';
@@ -29,6 +30,15 @@ export function renewLabel(resetsAtSec: number, now = Date.now()): string {
 }
 
 type ClaudeState = { kind: 'loading' } | { kind: 'err'; text: string } | { kind: 'ok'; limits: ClaudeLimit[]; blocks: UsageBlock[]; at: number };
+type CodexState = { kind: 'loading' } | { kind: 'off' } | { kind: 'err'; text: string } | { kind: 'ok'; limits: CodexLimit[]; at: number };
+
+function codexWindowLabel({ name, minutes }: CodexLimit): string {
+  const duration = !minutes ? 'Limite de uso' : minutes % 1440 === 0
+    ? `${minutes / 1440} ${minutes === 1440 ? 'dia' : 'dias'}`
+    : minutes % 60 === 0 ? `${minutes / 60} h` : `${minutes} min`;
+  return name ? `${name} · ${duration}` : duration;
+}
+
 type DsState = { kind: 'loading' } | { kind: 'nokey' } | { kind: 'err'; text: string } | { kind: 'ok'; data: DeepseekUsage };
 
 function LimitRow({ l }: { l: { label: string; pct: number; resetsAt: number | null; resetsText: string } }) {
@@ -50,10 +60,11 @@ function LimitRow({ l }: { l: { label: string; pct: number; resetsAt: number | n
   );
 }
 
-/** Limites e saldo: cota do Claude (pelo /usage do Claude Code) e saldo da DeepSeek. Atualiza ao abrir a tela. */
+/** Limites e saldo: cotas do Claude e ChatGPT e saldo da DeepSeek. Atualiza ao abrir a tela. */
 export function Limits() {
   const [claude, setClaude] = useState<ClaudeState>({ kind: 'loading' });
   const [ds, setDs] = useState<DsState>({ kind: 'loading' });
+  const [codex, setCodex] = useState<CodexState>({ kind: 'loading' });
   const fiveHour = useQuotaStore((s) => s.fiveHour);
   const sevenDay = useQuotaStore((s) => s.sevenDay);
 
@@ -84,14 +95,30 @@ export function Limits() {
     }
   }, []);
 
+  const loadCodex = useCallback(async () => {
+    setCodex({ kind: 'loading' });
+    try {
+      // Sem o Codex conectado, o cartão nem aparece.
+      if (!(await enginesStatus()).chatgpt) {
+        setCodex({ kind: 'off' });
+        return;
+      }
+      setCodex({ kind: 'ok', limits: await codexUsage(), at: Date.now() });
+    } catch (e) {
+      setCodex({ kind: 'err', text: errorMessage(e) });
+    }
+  }, []);
+
   const refresh = useCallback(() => {
     void loadClaude();
     void loadDs();
-  }, [loadClaude, loadDs]);
+    void loadCodex();
+  }, [loadClaude, loadDs, loadCodex]);
 
   useEffect(refresh, [refresh]);
 
-  const loading = claude.kind === 'loading' || ds.kind === 'loading';
+  const loading = claude.kind === 'loading' || ds.kind === 'loading' || codex.kind === 'loading';
+  const updatedAt = Math.max(claude.kind === 'ok' ? claude.at : 0, codex.kind === 'ok' ? codex.at : 0);
   // Sem resposta do /usage: usa a última cota que chegou pelos agentes.
   const fallback = [
     fiveHour && { label: 'Sessão atual (5 h)', pct: fiveHour.utilization * 100, resetsAt: fiveHour.resetsAt, resetsText: '' },
@@ -103,7 +130,7 @@ export function Limits() {
       <div className={styles.blockHead}>
         <h2 id="lim-t" className={styles.h2}>Limites e saldo</h2>
         <span className={styles.updated} role="status">
-          {loading ? 'Atualizando…' : claude.kind === 'ok' ? `Atualizado às ${clock(claude.at)}` : ''}
+          {loading ? 'Atualizando…' : updatedAt > 0 ? `Atualizado às ${clock(updatedAt)}` : ''}
         </span>
         <button type="button" className={styles.iconBtn} aria-label="Atualizar limites e saldo" title="Atualizar" disabled={loading} onClick={refresh}>
           {loading ? <span className={styles.spin} aria-hidden="true" /> : <Icon name="replay" size={15} />}
@@ -152,6 +179,29 @@ export function Limits() {
             </details>
           )}
         </div>
+
+        {codex.kind !== 'off' && <div className={styles.card}>
+          <div className={styles.cardHead}>
+            <span aria-hidden="true" className={styles.logo}><EngineIcon engine="chatgpt" size={22} /></span>
+            <div>
+              <div className={styles.cardTitle}>ChatGPT (Codex)</div>
+              <div className={styles.cardSub}>Cota da conta conectada ao Codex</div>
+            </div>
+          </div>
+          {codex.kind === 'loading' && <p className={styles.muted}>Consultando o Codex…</p>}
+          {codex.kind === 'err' && <p className={styles.muted} role="alert">{codex.text}</p>}
+          {codex.kind === 'ok' && codex.limits.length === 0 && (
+            <p className={styles.muted}>O Codex não informou limites para esta conta.</p>
+          )}
+          {codex.kind === 'ok' && codex.limits.map((limit, i) => (
+            <LimitRow key={i} l={{
+              label: codexWindowLabel(limit),
+              pct: limit.usedPercent,
+              resetsAt: limit.resetsAt,
+              resetsText: '',
+            }} />
+          ))}
+        </div>}
 
         <div className={styles.card}>
           <div className={styles.cardHead}>

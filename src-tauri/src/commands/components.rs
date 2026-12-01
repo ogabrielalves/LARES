@@ -9,7 +9,6 @@ use tauri::{AppHandle, Emitter};
 
 use crate::computer::install::{self as cua, CuaStatus};
 use crate::error::{AppError, AppResult};
-use crate::infra::engines::{self, ClaudeCheck};
 use crate::infra::fish::{self, FishStatus};
 use crate::infra::sysinfo::{self, Machine};
 use crate::infra::toolchain::{self, Tool, VulkanSdk};
@@ -124,7 +123,6 @@ pub struct ScreenReport {
 pub struct Report {
     platform: &'static str,
     machine: Machine,
-    claude: ClaudeCheck,
     whisper: WhisperReport,
     fish: FishStatus,
     screen: ScreenReport,
@@ -174,9 +172,8 @@ async fn whisper_report() -> WhisperReport {
 /// Verifica tudo (roda as checagens ao mesmo tempo).
 #[tauri::command]
 pub async fn components_check() -> Report {
-    let (machine, claude, whisper, fish, cua, build) = tokio::join!(
+    let (machine, whisper, fish, cua, build) = tokio::join!(
         sysinfo::machine(),
-        engines::claude_check(),
         whisper_report(),
         fish::check(),
         cua::status(),
@@ -186,7 +183,6 @@ pub async fn components_check() -> Report {
     Report {
         platform: if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "macos" } else { "linux" },
         machine,
-        claude,
         whisper,
         fish,
         screen: ScreenReport { own_control: cfg!(windows), cua, cua_works },

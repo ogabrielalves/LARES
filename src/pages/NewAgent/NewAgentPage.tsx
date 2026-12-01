@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { CharacterImg } from '@/components/atoms/CharacterImg';
 import { EngineIcon, engineName } from '@/components/atoms/EngineIcon';
-import { EnginePicker, engineBlocker } from '@/components/molecules/EnginePicker';
+import { EnginePicker, availableEngines, engineBlocker } from '@/components/molecules/EnginePicker';
 import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { EffortPicker } from '@/components/molecules/EffortPicker';
@@ -48,6 +48,7 @@ export function NewAgentPage() {
   const [engine, setEngine] = useState<Engine | null>(null);
   const [model, setModel] = useState<ModelId>('sonnet');
   const [dsModel, setDsModel] = useState<DeepseekModelId>('deepseek-flash');
+  const [codexModel, setCodexModel] = useState('');
   const [ocModel, setOcModel] = useState<string>(OPENCODE_DEFAULT);
   const [effort, setEffort] = useState<Effort>('high');
   const [mode, setMode] = useState<PermissionMode>('ask');
@@ -61,7 +62,7 @@ export function NewAgentPage() {
   useEffect(() => {
     void enginesStatus()
       .then(setEngines)
-      .catch(() => setEngines({ claude: false, deepseekKey: false, opencode: false }));
+      .catch(() => setEngines({ claude: false, claudeLogin: false, deepseekKey: false, opencode: false, chatgpt: false }));
   }, []);
 
   const character = characterOf(accessory) ?? CHARACTERS[0];
@@ -70,13 +71,14 @@ export function NewAgentPage() {
   const finalName = name.trim() || character.name;
   const isDs = engine === 'deepseek';
   const isOc = engine === 'opencode';
+  const isChatgpt = engine === 'chatgpt';
   const effortNow = isDs ? deepseekEffort(effort) : effort;
   const blocker = (e: Engine) => engineBlocker(e, engines);
   const engineBlock = engine ? blocker(engine) : 'Escolha o programa';
   const missing = (step === 3 && !!engineBlock) || (step === 4 && !project && !noFolder);
   const missingText = step === 3 ? (engineBlock ?? '') : 'Escolha uma pasta ou "Sem pasta"';
-  const chosenModel = isOc ? ocModel : isDs ? dsModel : model;
-  const chosenModelName = isOc ? opencodeModelName(ocModel) : isDs ? deepseekModelName(dsModel) : modelName(model);
+  const chosenModel = isChatgpt ? codexModel : isOc ? ocModel : isDs ? dsModel : model;
+  const chosenModelName = isChatgpt ? (codexModel || 'Padrão do Codex') : isOc ? opencodeModelName(ocModel) : isDs ? deepseekModelName(dsModel) : modelName(model);
 
   const pickTemplate = (id: string) => {
     const t = TEMPLATES.find((x) => x.id === id) ?? TEMPLATES[0];
@@ -263,16 +265,18 @@ export function NewAgentPage() {
                 <span className={styles.label}>Programa</span>
                 {engines === null ? (
                   <p className={styles.sub}>Procurando…</p>
-                ) : !engines.claude && !engines.opencode ? (
-                  <p className={styles.error} role="alert">Nenhum programa instalado. Instale o Claude Code ou o OpenCode e abra esta tela de novo.</p>
+                ) : availableEngines(engines).length === 0 ? (
+                  <p className={styles.error} role="alert">Nenhum programa conectado. Instale e entre na conta em Configurações › Integrações.</p>
                 ) : (
                   <EnginePicker value={engine} onChange={setEngine} engines={engines} />
                 )}
               </div>
               {engine && (
                 <div className={styles.reveal}>
-                  {isOc ? (
-                    <OpencodeModelPicker value={ocModel} onChange={setOcModel} />
+                  {isChatgpt ? (
+                    <OpencodeModelPicker key="chatgpt" catalog="chatgpt" projectPath={project ?? undefined} value={codexModel} onChange={setCodexModel} />
+                  ) : isOc ? (
+                    <OpencodeModelPicker key="opencode" value={ocModel} onChange={setOcModel} />
                   ) : (
                     <div className={styles.field}>
                       <span className={styles.label}>Modelo</span>

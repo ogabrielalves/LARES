@@ -1,4 +1,4 @@
-//! Um "actor" por agente OpenCode: dono do processo `opencode acp` (Agent Client Protocol,
+//! Um "actor" por agente OpenCode ou ChatGPT: dono do processo ACP (Agent Client Protocol,
 //! JSON-RPC por stdin/stdout). Recebe os mesmos `Cmd` e emite os mesmos `AgentEvent` do actor
 //! do Claude, então a tela não precisa saber qual programa está rodando.
 //!
@@ -19,11 +19,11 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::mpsc;
 
-use crate::domain::agent::{AgentConfig, AgentStatus, PermissionMode};
+use crate::domain::agent::{AgentConfig, AgentStatus, Engine, PermissionMode};
 use crate::domain::event::{AgentEnvelope, AgentEvent, Block};
 use crate::error::{AppError, AppResult};
 use crate::infra::claude_process::{Cmd, EVENT_CHANNEL};
-use crate::infra::opencode;
+use crate::infra::{codex, opencode};
 use crate::prompts::{self, Outgoing};
 
 /// Tipos de ferramenta do ACP que só leem: passam sozinhos (também no modo Só leitura).
@@ -104,6 +104,7 @@ pub fn auto_decision(mode: PermissionMode, kind: &str, name: &str, code_calls: &
 #[derive(Debug)]
 enum Pending {
     Init,
+    CodexDefaults,
     /// `true`: era um `session/load` (retomar).
     Session(bool),
     Config,
@@ -169,17 +170,23 @@ impl Rpc {
 }
 
 fn spawn_child(cfg: &AgentConfig) -> AppResult<Child> {
-    let mut cmd = Command::new(opencode::binary());
-    cmd.arg("acp");
-    for (k, v) in crate::infra::vault::env_vars() {
-        cmd.env(k, v);
-    }
-    // Chaves dos provedores salvas em Configurações › Integrações › OpenCode.
-    for (k, v) in crate::infra::opencode_keys::env_vars() {
-        cmd.env(k, v);
-    }
-    let system = opencode::system_file();
-    cmd.env("OPENCODE_CONFIG_CONTENT", opencode::config_content(cfg.permission_mode, system.as_deref()));
+    let mut cmd = if cfg.engine == Engine::Chatgpt {
+        let mut cmd = codex::command()?;
+        cmd.env("INITIAL_AGENT_MODE", codex_mode(cfg.permission_mode));
+        cmd
+    } else {
+        let mut cmd = Command::new(opencode::binary());
+        cmd.arg("acp");
+        for (k, v) in crate::infra::vault::env_vars() {
+            cmd.env(k, v);
+        }
+        for (k, v) in crate::infra::opencode_keys::env_vars() {
+            cmd.env(k, v);
+        }
+        let system = opencode::system_file();
+        cmd.env("OPENCODE_CONFIG_CONTENT", opencode::config_content(cfg.permission_mode, system.as_deref()));
+        cmd
+    };
     cmd.current_dir(&cfg.project_path)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -187,7 +194,16 @@ fn spawn_child(cfg: &AgentConfig) -> AppResult<Child> {
         .kill_on_drop(true);
     #[cfg(windows)]
     cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    cmd.spawn().map_err(|e| AppError::SpawnFailed(format!("OpenCode: {e}")))
+    cmd.spawn().map_err(|e| AppError::SpawnFailed(e.to_string()))
+}
+
+/// Modo do Codex: `read-only` pede aprovação para editar (cai em Perguntar, ou é negado em
+/// Só leitura e Planejar); `workspace-write` edita na pasta e o Automático aprova o resto.
+fn codex_mode(mode: PermissionMode) -> &'static str {
+    match mode {
+        PermissionMode::Auto => "workspace-write",
+        PermissionMode::Ask | PermissionMode::Plan | PermissionMode::ReadOnly => "read-only",
+    }
 }
 
 /// Estado da sessão e da conversa em andamento.
@@ -197,6 +213,7 @@ struct Session {
     options: HashMap<String, (String, Vec<String>)>,
     /// O que o agente quer: modo, modelo (vazio = padrão do OpenCode) e esforço.
     want_mode: Option<String>,
+    want_collaboration: Option<&'static str>,
     want_model: String,
     /// Modelo que o OpenCode escolheu sozinho ao abrir (para voltar ao "padrão").
     default_model: Option<String>,
@@ -238,13 +255,19 @@ impl Session {
                 return Some(("mode", m.clone()));
             }
         }
+        if let Some(mode) = self.want_collaboration {
+            if differs("collaboration_mode", mode) {
+                return Some(("collaboration_mode", mode.to_string()));
+            }
+        }
         if !self.want_model.is_empty() && differs("model", &self.want_model) {
             return Some(("model", self.want_model.clone()));
         }
-        if let Some((cur, vals)) = self.options.get("effort") {
+        let effort_id = if self.want_collaboration.is_some() { "reasoning_effort" } else { "effort" };
+        if let Some((cur, vals)) = self.options.get(effort_id) {
             if let Some(e) = opencode::effort_value(&self.want_effort, vals) {
                 if cur != e {
-                    return Some(("effort", e.to_string()));
+                    return Some((effort_id, e.to_string()));
                 }
             }
         }
@@ -337,7 +360,7 @@ fn on_prompt_done(out: &Out, s: &mut Session, msg: &Value) {
     let turn_text = std::mem::take(&mut s.turn_text);
     if let Some(e) = msg.get("error") {
         s.compacting = None;
-        let m = e["message"].as_str().unwrap_or("Erro no OpenCode").to_string();
+        let m = e["message"].as_str().unwrap_or("Erro na resposta do agente").to_string();
         out.emit(AgentEvent::Error { message: m });
         out.status(AgentStatus::Error);
         crate::computer::signal_idle(&out.id);
@@ -378,10 +401,12 @@ fn on_prompt_done(out: &Out, s: &mut Session, msg: &Value) {
 
 pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<String>, mut rx: mpsc::Receiver<Cmd>) {
     let out = Out { app, id };
+    let codex = cfg.engine == Engine::Chatgpt;
+    let program = if codex { "ChatGPT (Codex)" } else { "OpenCode" };
     let mut child = match spawn_child(&cfg) {
         Ok(c) => c,
         Err(e) => {
-            out.emit(AgentEvent::Error { message: e.to_string() });
+            out.emit(AgentEvent::Error { message: format!("{program}: {e}") });
             out.status(AgentStatus::Error);
             out.emit(AgentEvent::Exited { code: None });
             return;
@@ -413,8 +438,13 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
     let mut s = Session {
         id: None,
         options: HashMap::new(),
-        want_mode: (cfg.permission_mode == PermissionMode::Plan).then(|| "plan".to_string()),
-        want_model: opencode::valid_model(&cfg.model).unwrap_or(opencode::DEFAULT_MODEL).to_string(),
+        want_mode: if codex {
+            Some(codex_mode(cfg.permission_mode).to_string())
+        } else {
+            (cfg.permission_mode == PermissionMode::Plan).then(|| "plan".to_string())
+        },
+        want_collaboration: codex.then_some(if cfg.permission_mode == PermissionMode::Plan { "plan" } else { "default" }),
+        want_model: if codex { cfg.model.trim().to_string() } else { opencode::valid_model(&cfg.model).unwrap_or(opencode::DEFAULT_MODEL).to_string() },
         want_effort: cfg.effort.clone(),
         default_model: None,
         config_inflight: false,
@@ -433,8 +463,9 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
     let mut asks: HashMap<String, Ask> = HashMap::new();
     let mut ask_seq: u64 = 0;
     let mut queue: Vec<Outgoing> = Vec::new();
-    let mut resume = resume.filter(|r| opencode::valid_session(r));
+    let mut resume = resume;
     let mut shutdown_requested = false;
+    let mut startup_error = false;
 
     let mut instructions: Option<String> = None;
     let mut instr_dirty = false;
@@ -455,8 +486,18 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
 
     let mut lines = BufReader::new(stdout).lines();
     loop {
-        // Mensagens que chegaram antes da sessão ficar pronta.
-        if s.ready() && !s.busy && !queue.is_empty() {
+        // Modelo que a conta do Codex não oferece (mais): volta para o padrão em vez de travar.
+        if codex && s.ready() && !s.want_model.is_empty()
+            && s.options.get("model").is_some_and(|(cur, vals)| cur != &s.want_model && !vals.contains(&s.want_model))
+        {
+            let fallback = s.default_model.clone().unwrap_or_default();
+            out.emit(AgentEvent::Error {
+                message: format!("O modelo {} não está disponível na sua conta do Codex. Usando o padrão {fallback}.", s.want_model),
+            });
+            s.want_model = fallback;
+        }
+        // Mensagens que chegaram antes da sessão ficar pronta (só depois de aplicar modo, modelo e esforço).
+        if s.ready() && !s.busy && !queue.is_empty() && s.next_config().is_none() {
             let message = queue.remove(0);
             let instr = if instr_dirty { prompts::instructions_note(instructions.as_deref(), instr_delivered) } else { None };
             let mem = crate::infra::memory::pending(&out.id);
@@ -490,6 +531,8 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                 Some(Cmd::SetModel(m)) => {
                     if m.trim().is_empty() {
                         s.want_model = s.default_model.clone().unwrap_or_default();
+                    } else if codex {
+                        s.want_model = m.trim().to_string();
                     } else if let Some(m) = opencode::valid_model(&m) {
                         s.want_model = m.to_string();
                     }
@@ -509,10 +552,10 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                 Some(Cmd::ContextReport) => {
                     let text = match s.size {
                         Some(size) if size > 0 => format!(
-                            "## Contexto\n\n**{}** de **{}** tokens ({:.0}%).\n\nO OpenCode não detalha o contexto por parte.",
+                            "## Contexto\n\n**{}** de **{}** tokens ({:.0}%).\n\nO {program} não detalha o contexto por parte.",
                             s.used, size, s.used as f64 * 100.0 / size as f64
                         ),
-                        _ => "## Contexto\n\nO OpenCode ainda não informou o uso do contexto nesta conversa.".into(),
+                        _ => format!("## Contexto\n\nO {program} ainda não informou o uso do contexto nesta conversa."),
                     };
                     out.emit(AgentEvent::ContextReport { text });
                 }
@@ -588,7 +631,9 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                         let pick = |k: &str| p["options"].as_array().and_then(|o| o.iter().find(|x| x["kind"] == k)).and_then(|x| x["optionId"].as_str()).map(String::from);
                         let ask = Ask { rpc_id: rpc_id.clone(), once: pick("allow_once"), always: pick("allow_always"), reject: pick("reject_once") };
                         let (tool, input) = normalize(name, raw);
-                        match auto_decision(cfg.permission_mode, kind, &tool, &calls) {
+                        // No Codex, Planejar também não edita: nega como o Só leitura.
+                        let mode = if codex && cfg.permission_mode == PermissionMode::Plan { PermissionMode::ReadOnly } else { cfg.permission_mode };
+                        match auto_decision(mode, kind, &tool, &calls) {
                             Some(ok) => {
                                 let o = if ok { ask.once.clone() } else { ask.reject.clone() };
                                 let outcome = match o {
@@ -627,10 +672,23 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                     (None, Some(id)) => {
                         let Some(kind) = id.as_u64().and_then(|n| rpc.pending.remove(&n)) else { continue };
                         match kind {
-                            Pending::Init => {
-                                if let Some(e) = msg.get("error") {
-                                    out.emit(AgentEvent::Error { message: format!("O OpenCode não iniciou: {}", e["message"].as_str().unwrap_or("erro")) });
-                                    break;
+                            Pending::Init | Pending::CodexDefaults => {
+                                if matches!(kind, Pending::Init) {
+                                    if let Some(e) = msg.get("error") {
+                                        out.emit(AgentEvent::Error { message: format!("O {program} não iniciou: {}", e["message"].as_str().unwrap_or("erro")) });
+                                        startup_error = true;
+                                        break;
+                                    }
+                                    if codex {
+                                        rpc.call("session/options", json!({ "cwd": cwd }), Pending::CodexDefaults).await;
+                                        continue;
+                                    }
+                                } else {
+                                    s.default_model = codex::model_option(&msg["result"])
+                                        .and_then(|option| option["currentValue"].as_str()).map(str::to_string);
+                                    if s.want_model.is_empty() {
+                                        s.want_model = s.default_model.clone().unwrap_or_default();
+                                    }
                                 }
                                 match resume.take() {
                                     Some(sid) => {
@@ -649,12 +707,14 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                                     if was_load {
                                         // A conversa antiga sumiu: começa outra.
                                         s.id = None;
-                                        out.emit(AgentEvent::Error { message: "Não deu para retomar a conversa anterior no OpenCode; começando uma nova.".into() });
+                                        out.emit(AgentEvent::Error { message: format!("Não deu para retomar a conversa anterior no {program}. Começando uma nova.") });
                                         crate::infra::memory::reset_delivery(&out.id);
                                         rpc.call("session/new", json!({ "cwd": cwd, "mcpServers": mcp }), Pending::Session(false)).await;
                                     } else {
                                         let m = msg["error"]["message"].as_str().unwrap_or("erro").to_string();
-                                        out.emit(AgentEvent::Error { message: format!("O OpenCode não abriu a conversa: {m}") });
+                                        let hint = if codex { " Confira a conta com `codex login status`." } else { "" };
+                                        out.emit(AgentEvent::Error { message: format!("O {program} não abriu a conversa: {m}.{hint}") });
+                                        startup_error = true;
                                         break;
                                     }
                                     continue;
@@ -664,6 +724,18 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                                     s.id = Some(sid.to_string());
                                 }
                                 s.read_options(r);
+                                if codex {
+                                    let supports = |id, wanted| s.options.get(id).is_some_and(|(current, values)| {
+                                        current == wanted || values.iter().any(|value| value == wanted)
+                                    });
+                                    if !supports("mode", codex_mode(cfg.permission_mode))
+                                        || !supports("collaboration_mode", s.want_collaboration.unwrap_or("default"))
+                                    {
+                                        out.emit(AgentEvent::Error { message: "O adaptador Codex ACP não informou o modo solicitado. Atualize o adaptador e reabra o agente.".into() });
+                                        startup_error = true;
+                                        break;
+                                    }
+                                }
                                 if s.default_model.is_none() {
                                     s.default_model = s.options.get("model").map(|(cur, _)| cur.clone());
                                 }
@@ -680,6 +752,12 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                                     s.read_options(r);
                                 }
                                 if let Some(e) = msg.get("error") {
+                                    if codex {
+                                        let message = e["message"].as_str().unwrap_or("erro");
+                                        out.emit(AgentEvent::Error { message: format!("Falha ao configurar o {program}: {message}") });
+                                        startup_error = true;
+                                        break;
+                                    }
                                     tracing::warn!("opencode config: {e}");
                                     // Não insiste no mesmo valor: guarda o atual como desejado.
                                     if let Some((cur, _)) = s.options.get("model") {
@@ -721,9 +799,11 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
         }
     };
     if !shutdown_requested {
-        let err = last_err.lock().unwrap().trim().to_string();
-        let msg = if err.is_empty() { "O OpenCode parou de responder.".to_string() } else { err };
-        out.emit(AgentEvent::Error { message: msg });
+        if !startup_error {
+            let err = last_err.lock().unwrap().trim().to_string();
+            let msg = if err.is_empty() || codex { format!("O {program} parou de responder.") } else { err };
+            out.emit(AgentEvent::Error { message: msg });
+        }
         out.status(AgentStatus::Error);
     }
     out.emit(AgentEvent::Exited { code });

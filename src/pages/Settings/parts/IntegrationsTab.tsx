@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { ClaudeIntegration } from './ClaudeIntegration';
+import { enginesStatus } from '@/services/agents';
 import { EngineIcon, FishAudioIcon } from '@/components/atoms/EngineIcon';
 import { deepseekBalance, deepseekKeyReady, formatBalance, openDeepseekSite, setDeepseekKey, testDeepseek } from '@/services/deepseek';
 import {
@@ -20,12 +22,13 @@ type IntegrationsTabProps = {
   onFishSaved: () => void;
 };
 
-/** Serviços externos: Fish Audio (voz), DeepSeek e OpenCode. Cada chave é salva no próprio cartão. */
+/** Serviços externos: Claude Code, Fish Audio (voz), DeepSeek, Codex e OpenCode. Cada chave é salva no próprio cartão. */
 export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps) {
   const [dsSaved, setDsSaved] = useState(false);
   const [dsBalance, setDsBalance] = useState<string | null>(null);
   const [providers, setProviders] = useState<OpencodeProvider[]>([]);
   const [provider, setProvider] = useState('');
+  const [codexOn, setCodexOn] = useState<boolean | null>(null);
 
   const loadBalance = () => void deepseekBalance().then((b) => setDsBalance(formatBalance(b))).catch(() => undefined);
 
@@ -36,6 +39,9 @@ export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps
         if (has) loadBalance();
       })
       .catch(() => setDsSaved(false));
+    void enginesStatus()
+      .then((st) => setCodexOn(st.chatgpt))
+      .catch(() => setCodexOn(false));
     void opencodeProviders()
       .then((list) => {
         setProviders(list);
@@ -53,6 +59,8 @@ export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps
         <h2 id="sec-api" className={styles.h2}>Integrações</h2>
         <p className={styles.sub}>Serviços externos que o app usa. As chaves ficam salvas só neste computador.</p>
       </div>
+
+      <ClaudeIntegration />
 
       <IntegrationCard
         id="fish"
@@ -87,6 +95,20 @@ export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps
         onTest={async () => `Conexão funcionando. ${await testDeepseek('')}`}
         onLink={() => void openDeepseekSite().catch(() => undefined)}
       />
+
+      <div className={styles.intCard}>
+        <div className={styles.intToggle}>
+          <span className={styles.intIcon}><EngineIcon engine="chatgpt" size={24} /></span>
+          <div className={styles.intText}>
+            <strong>ChatGPT (Codex)</strong>
+            <p className={styles.sub} role="status">
+              {codexOn === null ? 'Verificando…' : codexOn ? 'Conectado: aparece como opção em Novo agente.' : (
+                <>Instale com <code>npm install -g @openai/codex @agentclientprotocol/codex-acp</code> e rode <code>codex login</code> no terminal, escolhendo ChatGPT.</>
+              )}
+            </p>
+          </div>
+        </div>
+      </div>
 
       {providers.length > 0 && (
         <IntegrationCard
