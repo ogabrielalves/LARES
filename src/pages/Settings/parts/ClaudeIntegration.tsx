@@ -24,11 +24,14 @@ export function ClaudeIntegration() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  const connected = !!check?.path && !!check.version && check.loggedIn === true;
+
   let status = '';
   if (checking) status = 'Verificando instalação e login…';
   else if (failed) status = 'Não consegui verificar o Claude Code.';
   else if (!check?.path) status = 'Claude Code não encontrado.';
   else if (!check.version) status = 'Encontrei o Claude Code, mas ele não abriu.';
+  else if (connected) status = 'Conectado.';
   else if (check.loggedIn === false) status = `v${check.version} · rode claude login no terminal.`;
   else status = `v${check.version} · ${check.loggedIn ? 'login feito' : 'login não confirmado'}.`;
 
@@ -43,11 +46,13 @@ export function ClaudeIntegration() {
       </div>
       <div className={styles.intPanel}>
         <span className={styles.statusRow} role="status">{status}</span>
-        {check?.path && <code className={styles.intPath}>{check.path}</code>}
-        <div className={styles.intActions}>
-          <Button size="sm" onClick={() => void refresh()} disabled={checking}>Verificar de novo</Button>
-          <Button size="sm" onClick={() => void openComponentLink('claude').catch(() => undefined)}>Como instalar</Button>
-        </div>
+        {check?.path && !connected && <code className={styles.intPath}>{check.path}</code>}
+        {!checking && !connected && (
+          <div className={styles.intActions}>
+            <Button size="sm" onClick={() => void refresh()}>Verificar de novo</Button>
+            <Button size="sm" onClick={() => void openComponentLink('claude').catch(() => undefined)}>Como instalar</Button>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ClaudeIntegration } from './ClaudeIntegration';
+import { Button } from '@/components/atoms/Button';
 import { enginesStatus } from '@/services/agents';
 import { EngineIcon, FishAudioIcon } from '@/components/atoms/EngineIcon';
 import { deepseekBalance, deepseekKeyReady, formatBalance, openDeepseekSite, setDeepseekKey, testDeepseek } from '@/services/deepseek';
@@ -16,6 +17,8 @@ import { DEFAULT_VOICE_ID } from '@/utils/voices';
 import { IntegrationCard } from './IntegrationCard';
 import styles from '../SettingsPage.module.css';
 
+const CODEX_INSTALL = 'npm install -g @openai/codex @agentclientprotocol/codex-acp && codex login';
+
 type IntegrationsTabProps = {
   /** Há chave do Fish Audio salva (a falta dela marca a aba com um aviso). */
   fishSaved: boolean;
@@ -29,6 +32,14 @@ export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps
   const [providers, setProviders] = useState<OpencodeProvider[]>([]);
   const [provider, setProvider] = useState('');
   const [codexOn, setCodexOn] = useState<boolean | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const copyCodexInstall = () => {
+    void navigator.clipboard.writeText(CODEX_INSTALL).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }).catch(() => undefined);
+  };
 
   const loadBalance = () => void deepseekBalance().then((b) => setDsBalance(formatBalance(b))).catch(() => undefined);
 
@@ -102,12 +113,20 @@ export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps
           <div className={styles.intText}>
             <strong>ChatGPT (Codex)</strong>
             <p className={styles.sub} role="status">
-              {codexOn === null ? 'Verificando…' : codexOn ? 'Conectado: aparece como opção em Novo agente.' : (
-                <>Instale com <code>npm install -g @openai/codex @agentclientprotocol/codex-acp</code> e rode <code>codex login</code> no terminal, escolhendo ChatGPT.</>
+              {codexOn === null ? 'Verificando…' : codexOn ? 'Conectado.' : (
+                <>Não instalado. Rode o comando abaixo no terminal e escolha ChatGPT no login.</>
               )}
             </p>
           </div>
         </div>
+        {codexOn === false && (
+          <div className={styles.intPanel}>
+            <code className={styles.intPath}>{CODEX_INSTALL}</code>
+            <div className={styles.intActions}>
+              <Button size="sm" onClick={copyCodexInstall}>{copied ? 'Copiado!' : 'Copiar código'}</Button>
+            </div>
+          </div>
+        )}
       </div>
 
       {providers.length > 0 && (
