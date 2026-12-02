@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { CodeBlock } from '@/components/atoms/CodeBlock';
 import { EngineIcon, engineName } from '@/components/atoms/EngineIcon';
 import { Icon } from '@/components/atoms/Icon';
@@ -86,6 +86,17 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
   let lastPlan = '';
   for (const it of items) if (it.kind === 'tool' && it.name === 'TodoWrite') lastPlan = it.id;
 
+  // Calculado de trás para frente (uma passada só): o que vem depois de cada item.
+  // movedOn[i] = depois de i já veio texto, erro, decisão, você, ou resultado de ferramenta; answered[i] = veio algo que não é seu.
+  const n = items.length;
+  const movedOn: boolean[] = new Array(n + 1).fill(false);
+  const answered: boolean[] = new Array(n + 1).fill(false);
+  for (let i = n - 1; i >= 0; i--) {
+    const x = items[i];
+    movedOn[i] = movedOn[i + 1] || x.kind === 'assistant' || x.kind === 'user' || x.kind === 'error' || x.kind === 'decision' || (x.kind === 'tool' && x.result !== undefined);
+    answered[i] = answered[i + 1] || x.kind !== 'user';
+  }
+
   const agentGroup = (it: ChatItem): AgentRow => {
     if (!group) {
       group = { t: 'agent', key: `g-${it.id}`, at: it.at, blocks: [], tools: [] };
@@ -109,8 +120,8 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
     }
     switch (it.kind) {
       case 'user': {
-        const answered = busy || items.slice(i + 1).some((x) => x.kind !== 'user');
-        rows.push({ t: 'user', key: it.id, text: it.text, files: it.files ?? [], at: it.at, read: answered });
+        const answeredNow = busy || answered[i + 1];
+        rows.push({ t: 'user', key: it.id, text: it.text, files: it.files ?? [], at: it.at, read: answeredNow });
         group = null;
         break;
       }
@@ -142,11 +153,8 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
           if (savedFile || awaiting) break;
           // Só gira enquanto ele trabalha de verdade nisso: se já veio algo depois (texto, outra
           // ferramenta com resultado...), este passo terminou mesmo sem o resultado ter chegado.
-          const movedOn = items
-            .slice(i + 1)
-            .some((x) => x.kind === 'assistant' || x.kind === 'user' || x.kind === 'error' || x.kind === 'decision' || (x.kind === 'tool' && x.result !== undefined));
           const state: StepState =
-            it.result !== undefined ? (it.isError ? 'err' : 'ok') : movedOn ? 'done' : agent.status === 'waitingUser' ? 'wait' : working ? 'run' : 'none';
+            it.result !== undefined ? (it.isError ? 'err' : 'ok') : movedOn[i + 1] ? 'done' : agent.status === 'waitingUser' ? 'wait' : working ? 'run' : 'none';
           const prev = g.blocks[g.blocks.length - 1];
           if (prev?.t === 'steps') prev.tools.push({ tool: it, state });
           else g.blocks.push({ t: 'steps', key: it.id, tools: [{ tool: it, state }] });
@@ -238,7 +246,7 @@ function StepIcon({ state }: { state: StepState }) {
 }
 
 /** Atividade do agente: fica recolhida numa linha (o passo atual); abre a lista se você clicar. */
-function Steps({ tools, project }: { tools: Step[]; project: string }) {
+const Steps = memo(function Steps({ tools, project }: { tools: Step[]; project: string }) {
   const current = tools.find((s) => s.state === 'run' || s.state === 'wait') ?? tools[tools.length - 1];
   const errors = tools.filter((s) => s.state === 'err').length;
   const label = (s: Step) => `${toolName(s.tool.name)} ${shortPath(summarizeTool(s.tool.name, s.tool.input), project)}`.trim();
@@ -299,7 +307,7 @@ function Steps({ tools, project }: { tools: Step[]; project: string }) {
       </ul>
     </details>
   );
-}
+}, (a, b) => a.project === b.project && a.tools.length === b.tools.length && a.tools.every((s, i) => s.tool === b.tools[i].tool && s.state === b.tools[i].state));
 
 type AgentChatProps = {
   id: string;

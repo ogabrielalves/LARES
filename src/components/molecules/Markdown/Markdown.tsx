@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, memo, useMemo, type ReactNode } from 'react';
 import { CodeBlock } from '@/components/atoms/CodeBlock';
 import { openLink } from '@/services/links';
 import styles from './Markdown.module.css';
@@ -130,10 +130,12 @@ function parse(src: string): Node[] {
   return nodes;
 }
 
-export function Markdown({ text }: { text: string }) {
+/** Só refaz quando o texto muda (as bolhas antigas não são recalculadas a cada pedaço da resposta nova). */
+export const Markdown = memo(function Markdown({ text }: { text: string }) {
+  const nodes = useMemo(() => parse(text), [text]);
   return (
     <div className={`${styles.md} selectable`}>
-      {parse(text).map((n, i) => {
+      {nodes.map((n, i) => {
         switch (n.t) {
           case 'code':
             return <CodeBlock key={i} code={n.code} />;
@@ -176,4 +178,4 @@ export function Markdown({ text }: { text: string }) {
       })}
     </div>
   );
-}
+});

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { onAgentEvent } from '@/services/agents';
 import { useAgentsStore } from '@/stores/agentsStore';
+import type { AgentEnvelope } from '@/types/agent';
 import { endTurnLive, feedLive, flushLive } from '@/services/liveSpeech';
 import { notify } from '@/services/notify';
 import { deepseekBalance } from '@/services/deepseek';
@@ -41,7 +42,7 @@ export function App() {
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     let cancelled = false;
-    void onAgentEvent((e) => {
+    const process = (e: AgentEnvelope): void => {
       const ev = e.event;
       if (ev.type === 'rateLimits') {
         useQuotaStore.getState().set(ev.fiveHour, ev.sevenDay);
@@ -114,7 +115,27 @@ export function App() {
           void notify(`${a.config.name} teve um erro`, ev.message);
           break;
       }
-    }).then((fn) => {
+    };
+    // Os pedacinhos de texto chegam em enxurrada: juntamos uns 50 ms deles para a tela refazer o chat uma vez só.
+    const pending = new Map<string, { text: string; timer: number }>();
+    const flush = (agentId: string) => {
+      const p = pending.get(agentId);
+      if (!p) return;
+      window.clearTimeout(p.timer);
+      pending.delete(agentId);
+      process({ agentId, event: { type: 'textDelta', text: p.text } });
+    };
+    const dispatch = (e: AgentEnvelope) => {
+      if (e.event.type === 'textDelta') {
+        const p = pending.get(e.agentId);
+        if (p) p.text += e.event.text;
+        else pending.set(e.agentId, { text: e.event.text, timer: window.setTimeout(() => flush(e.agentId), 50) });
+        return;
+      }
+      flush(e.agentId);
+      process(e);
+    };
+    void onAgentEvent(dispatch).then((fn) => {
       if (cancelled) fn();
       else {
         unlisten = fn;
@@ -125,6 +146,7 @@ export function App() {
     return () => {
       cancelled = true;
       unlisten?.();
+      pending.forEach((p) => window.clearTimeout(p.timer));
     };
   }, []);
 
