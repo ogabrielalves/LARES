@@ -1,8 +1,25 @@
-# LARES 🏠
+<p align="center">
+  <img src="docs/screenshots/icone.png" alt="LARES icon" width="128" height="128">
+</p>
 
-[Português (Brasil)](README.md) · **English**
+<h1 align="center">LARES 🏠</h1>
 
-**Your AI agents, all at home.**
+<p align="center">
+  <b>Your AI agents, all at home.</b><br>
+  <a href="README.md">Português (Brasil)</a> · <b>English</b>
+</p>
+
+<p align="center">
+  <img alt="Windows e Linux" src="https://img.shields.io/badge/Windows%20%7C%20Linux-0f0f12?style=flat-square">
+  <img alt="Tauri" src="https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square&logo=tauri&logoColor=white">
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white">
+  <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/conversa-claro.png" alt="Chat with an agent, light theme" width="900">
+</p>
 
 LARES is a desktop app for creating several AI agents, each with its own name, character and working folder, and talking to all of them in one place. Think of a messenger where every contact is an agent taking care of a different project.
 
@@ -10,10 +27,25 @@ Each agent can think with **Claude**, **DeepSeek**, **OpenCode**, or **ChatGPT v
 
 > The name comes from the *Lares* of ancient Rome, the spirits that guarded the home.
 
+## 🖼️ Screenshots
+
+> The agents and chats in these screenshots are examples.
+
+| Dark theme | New agent |
+|:---:|:---:|
+| <img src="docs/screenshots/conversa-escuro.png" alt="Chat in the dark theme"> | <img src="docs/screenshots/novo-agente.png" alt="Creating a new agent"> |
+
+**Opening animation:** the signature is written while the house from the icon builds itself; at the end, a white wave reveals the panel's name.
+
+| The house building itself | Final signature |
+|:---:|:---:|
+| <img src="docs/screenshots/abertura-1.png" alt="Opening: the isometric room builds itself"> | <img src="docs/screenshots/abertura-2.png" alt="Opening: LARES signature"> |
+
 > 🇧🇷 The app's interface is in Brazilian Portuguese. In this document, on-screen labels are written exactly as they appear in the app, with a translation in parentheses when they first show up.
 
 ## 📚 Contents
 
+- [Screenshots](#️-screenshots)
 - [Programs and models](#-programs-and-models)
 - [What it does](#-what-it-does)
 - [Requirements](#-requirements)

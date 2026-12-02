@@ -1,8 +1,25 @@
-# LARES 🏠
+<p align="center">
+  <img src="docs/screenshots/icone.png" alt="Ícone do LARES" width="128" height="128">
+</p>
 
-**Português (Brasil)** · [English](README.en.md)
+<h1 align="center">LARES 🏠</h1>
 
-**Seus agentes de IA, todos em casa.**
+<p align="center">
+  <b>Seus agentes de IA, todos em casa.</b><br>
+  <b>Português (Brasil)</b> · <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
+  <img alt="Windows e Linux" src="https://img.shields.io/badge/Windows%20%7C%20Linux-0f0f12?style=flat-square">
+  <img alt="Tauri" src="https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square&logo=tauri&logoColor=white">
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white">
+  <img alt="React" src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/conversa-claro.png" alt="Conversa com um agente, no tema claro" width="900">
+</p>
 
 O LARES é um app de desktop para criar vários agentes de IA, cada um com seu nome, personagem e pasta de trabalho, e conversar com todos num lugar só. Pense num mensageiro em que cada contato é um agente cuidando de um projeto diferente.
 
@@ -10,8 +27,23 @@ Cada agente pode pensar com o **Claude**, com a **DeepSeek**, com o **OpenCode**
 
 > O nome vem dos *LARES* da Roma antiga, os espíritos que guardavam a casa.
 
+## 🖼️ Telas
+
+> Os agentes e as conversas dos prints são exemplos.
+
+| Tema escuro | Novo agente |
+|:---:|:---:|
+| <img src="docs/screenshots/conversa-escuro.png" alt="Conversa no tema escuro"> | <img src="docs/screenshots/novo-agente.png" alt="Criando um novo agente"> |
+
+**Abertura:** a assinatura é escrita enquanto a casinha do ícone se monta; no fim, uma onda branca revela o nome do painel.
+
+| A casinha se montando | Assinatura final |
+|:---:|:---:|
+| <img src="docs/screenshots/abertura-1.png" alt="Abertura: a sala isométrica se monta"> | <img src="docs/screenshots/abertura-2.png" alt="Abertura: assinatura LARES"> |
+
 ## 📚 Sumário
 
+- [Telas](#️-telas)
 - [Programas e modelos](#-programas-e-modelos)
 - [O que ele faz](#-o-que-ele-faz)
 - [Requisitos](#-requisitos)
