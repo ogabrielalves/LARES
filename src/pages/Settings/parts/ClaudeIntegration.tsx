@@ -3,8 +3,10 @@ import { Button } from '@/components/atoms/Button';
 import { EngineIcon } from '@/components/atoms/EngineIcon';
 import { checkClaude, openComponentLink, type ClaudeCheck } from '@/services/components';
 import styles from '../SettingsPage.module.css';
+import { useT } from '@/i18n';
 
 export function ClaudeIntegration() {
+  const t = useT();
   const [check, setCheck] = useState<ClaudeCheck | null>(null);
   const [checking, setChecking] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -27,13 +29,13 @@ export function ClaudeIntegration() {
   const connected = !!check?.path && !!check.version && check.loggedIn === true;
 
   let status = '';
-  if (checking) status = 'Verificando instalação e login…';
-  else if (failed) status = 'Não consegui verificar o Claude Code.';
-  else if (!check?.path) status = 'Claude Code não encontrado.';
-  else if (!check.version) status = 'Encontrei o Claude Code, mas ele não abriu.';
-  else if (connected) status = 'Conectado.';
-  else if (check.loggedIn === false) status = `v${check.version} · rode claude login no terminal.`;
-  else status = `v${check.version} · ${check.loggedIn ? 'login feito' : 'login não confirmado'}.`;
+  if (checking) status = t('int.claude.checking');
+  else if (failed) status = t('int.claude.failed');
+  else if (!check?.path) status = t('int.claude.notFound');
+  else if (!check.version) status = t('int.claude.noOpen');
+  else if (connected) status = t('int.connected');
+  else if (check.loggedIn === false) status = t('int.claude.login', { version: check.version });
+  else status = t(check.loggedIn ? 'int.claude.loggedIn' : 'int.claude.loginUnknown', { version: check.version });
 
   return (
     <section className={styles.intCard} aria-label="Claude Code">
@@ -41,7 +43,7 @@ export function ClaudeIntegration() {
         <span className={styles.intIcon}><EngineIcon engine="claude" size={24} /></span>
         <div className={styles.intText}>
           <strong>Claude Code</strong>
-          <span className={styles.sub}>Executa os agentes Claude e DeepSeek.</span>
+          <span className={styles.sub}>{t('int.claude.desc')}</span>
         </div>
       </div>
       <div className={styles.intPanel}>
@@ -49,8 +51,8 @@ export function ClaudeIntegration() {
         {check?.path && !connected && <code className={styles.intPath}>{check.path}</code>}
         {!checking && !connected && (
           <div className={styles.intActions}>
-            <Button size="sm" onClick={() => void refresh()}>Verificar de novo</Button>
-            <Button size="sm" onClick={() => void openComponentLink('claude').catch(() => undefined)}>Como instalar</Button>
+            <Button size="sm" onClick={() => void refresh()}>{t('int.claude.recheck')}</Button>
+            <Button size="sm" onClick={() => void openComponentLink('claude').catch(() => undefined)}>{t('int.claude.howInstall')}</Button>
           </div>
         )}
       </div>

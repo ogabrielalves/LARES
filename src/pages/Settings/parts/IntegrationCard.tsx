@@ -4,6 +4,7 @@ import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { errorMessage } from '@/services/agents';
 import styles from '../SettingsPage.module.css';
+import { useT } from '@/i18n';
 
 type Status = { kind: 'idle' | 'testing' | 'ok' | 'err'; text: string };
 
@@ -33,7 +34,8 @@ type IntegrationCardProps = {
 };
 
 /** Um serviço externo em Integrações: cabeçalho que abre e fecha, chave, teste e onde pegar a chave. */
-export function IntegrationCard({ id, icon, name, desc, saved, provider, keyLabel = 'Chave da API', savedText, onSave, onTest, onLink }: IntegrationCardProps) {
+export function IntegrationCard({ id, icon, name, desc, saved, provider, keyLabel, savedText, onSave, onTest, onLink }: IntegrationCardProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [key, setKey] = useState('');
@@ -54,7 +56,7 @@ export function IntegrationCard({ id, icon, name, desc, saved, provider, keyLabe
 
   const save = async () => {
     if (!key.trim()) {
-      setStatus({ kind: 'err', text: 'Cole uma chave antes de salvar.' });
+      setStatus({ kind: 'err', text: t('int.pasteFirst') });
       return;
     }
     setBusy(true);
@@ -69,7 +71,7 @@ export function IntegrationCard({ id, icon, name, desc, saved, provider, keyLabe
   };
 
   const test = async () => {
-    setStatus({ kind: 'testing', text: 'Testando conexão…' });
+    setStatus({ kind: 'testing', text: t('int.testing') });
     try {
       setStatus({ kind: 'ok', text: await onTest() });
     } catch (e) {
@@ -79,15 +81,15 @@ export function IntegrationCard({ id, icon, name, desc, saved, provider, keyLabe
 
   const badge =
     status.kind === 'ok' && !showInput
-      ? { text: 'Conectado', cls: styles.badgeOk }
+      ? { text: t('int.badge.connected'), cls: styles.badgeOk }
       : saved
-        ? { text: 'Chave salva', cls: styles.badgeNeutral }
-        : { text: 'Sem chave', cls: styles.badgeWarn };
+        ? { text: t('int.badge.saved'), cls: styles.badgeNeutral }
+        : { text: t('int.badge.none'), cls: styles.badgeWarn };
 
   const statusText = showInput
     ? status.kind === 'err'
       ? status.text
-      : 'A chave fica salva neste computador.'
+      : t('int.keyStays')
     : status.kind === 'idle'
       ? savedText
       : status.text;
@@ -114,7 +116,7 @@ export function IntegrationCard({ id, icon, name, desc, saved, provider, keyLabe
         <div id={panelId} className={styles.intPanel}>
           {provider && (
             <div className={styles.intField}>
-              <label htmlFor={`prov-${id}`} className={styles.keyLabel}>Provedor</label>
+              <label htmlFor={`prov-${id}`} className={styles.keyLabel}>{t('int.provider')}</label>
               <div className={styles.selectWrap}>
                 <select
                   id={`prov-${id}`}
@@ -128,7 +130,7 @@ export function IntegrationCard({ id, icon, name, desc, saved, provider, keyLabe
                   {provider.options.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.name}
-                      {o.saved ? ' · chave salva' : ''}
+                      {o.saved ? t('int.keySavedMark') : ''}
                     </option>
                   ))}
                 </select>
@@ -141,7 +143,7 @@ export function IntegrationCard({ id, icon, name, desc, saved, provider, keyLabe
 
           {showInput ? (
             <div className={styles.intField}>
-              <label htmlFor={inputId} className={styles.keyLabel}>{keyLabel}</label>
+              <label htmlFor={inputId} className={styles.keyLabel}>{keyLabel ?? t('int.keyLabel')}</label>
               <div className={styles.keyBox} style={{ borderColor: status.kind === 'err' ? 'var(--danger)' : undefined }}>
                 <input
                   id={inputId}
@@ -152,36 +154,36 @@ export function IntegrationCard({ id, icon, name, desc, saved, provider, keyLabe
                     setStatus({ kind: 'idle', text: '' });
                   }}
                   onKeyDown={(e) => e.key === 'Enter' && void save()}
-                  placeholder="Cole sua chave aqui"
+                  placeholder={t('int.keyPlaceholder')}
                   autoComplete="off"
                   spellCheck={false}
                   className={styles.input}
                 />
-                <IconButton label={show ? 'Esconder chave' : 'Mostrar chave'} tone="muted" size={38} onClick={() => setShow((v) => !v)}>
+                <IconButton label={show ? t('int.hideKey') : t('int.showKey')} tone="muted" size={38} onClick={() => setShow((v) => !v)}>
                   <Icon name={show ? 'eyeOff' : 'eye'} size={18} />
                 </IconButton>
               </div>
               <div className={styles.intActions}>
-                <Button variant="primary" size="lg" disabled={busy} onClick={() => void save()}>Salvar chave</Button>
-                {saved && editing && <Button size="lg" onClick={reset}>Cancelar</Button>}
+                <Button variant="primary" size="lg" disabled={busy} onClick={() => void save()}>{t('int.saveKey')}</Button>
+                {saved && editing && <Button size="lg" onClick={reset}>{t('common.cancel')}</Button>}
               </div>
             </div>
           ) : (
             <div className={styles.intActions}>
               <Button size="lg" onClick={() => void test()}>
                 {status.kind === 'testing' && <span className={styles.spin} aria-hidden="true" />}
-                Testar conexão
+                {t('int.test')}
               </Button>
               <Button size="lg" onClick={() => { reset(); setEditing(true); }}>
                 <Icon name="key" size={15} />
-                Alterar chave
+                {t('int.change')}
               </Button>
             </div>
           )}
 
           <div className={styles.statusRow}>
             <span role="status" className="selectable" style={{ color: statusColor, fontWeight: 500 }}>{statusText}</span>
-            <button type="button" className={styles.link} onClick={onLink}>Onde pego minha chave?</button>
+            <button type="button" className={styles.link} onClick={onLink}>{t('int.whereKey')}</button>
           </div>
         </div>
       )}

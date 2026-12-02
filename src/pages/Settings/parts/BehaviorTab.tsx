@@ -1,3 +1,4 @@
+import { useT } from '@/i18n';
 import { Switch } from '@/components/atoms/Switch';
 import { SegmentedControl } from '@/components/molecules/SegmentedControl';
 import type { SpeechMode } from '@/stores/settingsStore';
@@ -12,34 +13,35 @@ type BehaviorTabProps = {
 
 /** Como os Claudes avisam e falam. */
 export function BehaviorTab({ mode, notify, onMode, onNotify }: BehaviorTabProps) {
+  const t = useT();
   return (
     <section className={styles.section} aria-labelledby="sec-comp">
       <div>
-        <h2 id="sec-comp" className={styles.h2}>Comportamento</h2>
-        <p className={styles.sub}>Como os Claudes avisam e falam com você. A voz de cada um fica nas configurações do Claude.</p>
+        <h2 id="sec-comp" className={styles.h2}>{t('behavior.title')}</h2>
+        <p className={styles.sub}>{t('behavior.sub')}</p>
       </div>
       <div className={styles.card}>
         <div className={styles.prefRow}>
           <div className={styles.prefText}>
-            <div className={styles.prefTitle}>Notificações do sistema</div>
-            <div className={styles.prefHint}>Avisa quando um Claude termina ou está aguardando você.</div>
+            <div className={styles.prefTitle}>{t('behavior.notify')}</div>
+            <div className={styles.prefHint}>{t('behavior.notify.hint')}</div>
           </div>
-          <Switch checked={notify} onChange={onNotify} label="Notificações do sistema" />
+          <Switch checked={notify} onChange={onNotify} label={t('behavior.notify')} />
         </div>
         <div className={`${styles.prefRow} ${styles.prefDivider}`}>
           <div className={styles.prefText}>
-            <div className={styles.prefTitle}>Quando o agente fala</div>
+            <div className={styles.prefTitle}>{t('behavior.speaks')}</div>
             <div className={styles.prefHint}>
-              {mode === 'live' ? 'Ele vai falando enquanto trabalha.' : 'Ele fala só um resumo quando termina.'}
+              {t(mode === 'live' ? 'behavior.speaks.live' : 'behavior.speaks.summary')}
             </div>
           </div>
           <SegmentedControl
-            label="Quando o agente fala"
+            label={t('behavior.speaks')}
             value={mode}
             onChange={onMode}
             options={[
-              { value: 'summary', label: 'Resumo no fim' },
-              { value: 'live', label: 'Em tempo real' },
+              { value: 'summary', label: t('behavior.speaks.summaryOpt') },
+              { value: 'live', label: t('behavior.speaks.liveOpt') },
             ]}
           />
         </div>

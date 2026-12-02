@@ -7,11 +7,13 @@ import { copyText } from '@/utils/clipboard';
 import { DeleteDialog, ItemDialog, type ItemForm } from './VaultDialogs';
 import base from '../../SettingsPage.module.css';
 import styles from './Vault.module.css';
+import { useT } from '@/i18n';
 
 const DOTS = '•';
 
 /** Cofre: senhas, chaves e variáveis. Salva na hora (não depende do botão Salvar das configurações). */
 export function VaultTab() {
+  const t = useT();
   const [items, setItems] = useState<VaultItem[]>([]);
   const [loadErr, setLoadErr] = useState('');
   const [query, setQuery] = useState('');
@@ -93,13 +95,11 @@ export function VaultTab() {
     <section className={base.section} aria-labelledby="sec-cofre">
       <div className={styles.head}>
         <div className={styles.headText}>
-          <h2 id="sec-cofre" className={base.h2}>Cofre</h2>
-          <p className={base.sub}>
-            Senhas, segredos e variáveis que os agentes podem usar. Ficam salvos só neste computador.
-          </p>
+          <h2 id="sec-cofre" className={base.h2}>{t('vault.title')}</h2>
+          <p className={base.sub}>{t('vault.sub')}</p>
         </div>
         <Button variant="primary" size="md" icon={<Icon name="plus" size={14} strokeWidth={2.5} />} onClick={openNew}>
-          Novo item
+          {t('vault.new')}
         </Button>
       </div>
 
@@ -107,24 +107,24 @@ export function VaultTab() {
         <Icon name="search" size={16} />
         <input
           type="search"
-          aria-label="Buscar no cofre"
+          aria-label={t('vault.searchLabel')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar por nome ou nota"
+          placeholder={t('vault.searchPlaceholder')}
           autoComplete="off"
           className={styles.searchInput}
         />
-        <span className={styles.count}>{items.length === 1 ? '1 item' : `${items.length} itens`}</span>
+        <span className={styles.count}>{items.length === 1 ? t('vault.countOne') : t('vault.countMany', { n: items.length })}</span>
       </div>
 
       {loadErr && <div role="alert" className={base.error}>{loadErr}</div>}
 
       {rows.length > 0 ? (
-        <div role="table" aria-label="Itens do cofre" className={styles.table}>
+        <div role="table" aria-label={t('vault.table')} className={styles.table}>
           <div role="row" className={`${styles.row} ${styles.headRow}`}>
-            <span role="columnheader">Nome</span>
-            <span role="columnheader">Valor</span>
-            <span role="columnheader" className={styles.actionsHead}>Ações</span>
+            <span role="columnheader">{t('vault.col.name')}</span>
+            <span role="columnheader">{t('vault.col.value')}</span>
+            <span role="columnheader" className={styles.actionsHead}>{t('vault.col.actions')}</span>
           </div>
           {rows.map((it) => {
             const isShown = !it.secret && !!shown[it.id];
@@ -148,14 +148,14 @@ export function VaultTab() {
                 <div role="cell" className={styles.valueCell}>
                   <span className={styles.value} title={isShown ? value : undefined}>{value}</span>
                   {it.secret ? (
-                    <span className={styles.onlyCopy}>Só copiar</span>
+                    <span className={styles.onlyCopy}>{t('vault.onlyCopy')}</span>
                   ) : (
                     <button
                       type="button"
                       className={styles.toggle}
                       onClick={() => setShown((s) => ({ ...s, [it.id]: !s[it.id] }))}
                     >
-                      {isShown ? 'Esconder' : 'Mostrar'}
+                      {isShown ? t('common.hide') : t('common.show')}
                     </button>
                   )}
                 </div>
@@ -163,24 +163,24 @@ export function VaultTab() {
                   <button
                     type="button"
                     className={`${styles.copy} ${isCopied ? styles.copied : ''}`}
-                    aria-label={isCopied ? `Valor de ${it.name} copiado` : `Copiar valor de ${it.name}`}
+                    aria-label={isCopied ? t('vault.copiedAria', { name: it.name }) : t('vault.copyAria', { name: it.name })}
                     onClick={() => void copy(it)}
                   >
                     <Icon name={isCopied ? 'check' : 'copy'} size={14} strokeWidth={isCopied ? 3 : 2} />
-                    {isCopied ? 'Copiado' : 'Copiar'}
+                    {isCopied ? t('common.copied') : t('common.copy')}
                   </button>
                   <button
                     type="button"
                     className={styles.more}
                     aria-haspopup="menu"
                     aria-expanded={menuId === it.id}
-                    aria-label={`Mais ações de ${it.name}`}
+                    aria-label={t('vault.moreAria', { name: it.name })}
                     onClick={() => setMenuId((m) => (m === it.id ? null : it.id))}
                   >
                     <Icon name="more" size={18} strokeWidth={3.4} />
                   </button>
                   {menuId === it.id && (
-                    <div role="menu" aria-label={`Ações de ${it.name}`} className={styles.menu}>
+                    <div role="menu" aria-label={t('vault.actionsAria', { name: it.name })} className={styles.menu}>
                       <button
                         type="button"
                         role="menuitem"
@@ -191,7 +191,7 @@ export function VaultTab() {
                         }}
                       >
                         <Icon name="pencil" size={16} />
-                        Editar
+                        {t('vault.edit')}
                       </button>
                       <button
                         type="button"
@@ -203,7 +203,7 @@ export function VaultTab() {
                         }}
                       >
                         <Icon name="trash" size={16} />
-                        Apagar
+                        {t('vault.delete')}
                       </button>
                     </div>
                   )}
@@ -215,15 +215,15 @@ export function VaultTab() {
       ) : (
         <div className={styles.empty}>
           {items.length === 0
-            ? 'O cofre está vazio. Toque em Novo item para guardar a primeira chave.'
-            : 'Nada encontrado para essa busca.'}
+            ? t('vault.emptyAll')
+            : t('vault.emptySearch')}
         </div>
       )}
 
       <p className={styles.hint}>
-        Itens com nome no formato de variável (ex.: <code>DATABASE_URL</code>) viram variáveis de ambiente dos Claudes
-        criados depois de salvar. Quando você passa uma senha ou chave no chat, o Claude guarda aqui sozinho. Os valores
-        ficam cifrados na sua conta do Windows, só neste computador.
+        {t('vault.hint', { example: '\u0000' }).split('\u0000').flatMap((part, i, arr) =>
+          i < arr.length - 1 ? [part, <code key={i}>DATABASE_URL</code>] : [part],
+        )}
       </p>
 
       {form && (

@@ -1,9 +1,14 @@
+import { LANGS, translate, useT, type Lang } from '@/i18n';
+import { Icon } from '@/components/atoms/Icon';
+import { SegmentedControl } from '@/components/molecules/SegmentedControl';
 import { Switch } from '@/components/atoms/Switch';
 import { ThemeSwitch } from '@/components/molecules/ThemeSwitch';
 import { useUiStore } from '@/stores/uiStore';
 import styles from '../SettingsPage.module.css';
 
 type DisplayTabProps = {
+  lang: Lang;
+  onLang: (l: Lang) => void;
   island: boolean;
   dock: boolean;
   onIsland: (on: boolean) => void;
@@ -11,19 +16,35 @@ type DisplayTabProps = {
 };
 
 /** Aparência: tema do app e o que o LARES mostra na tela fora da janela. */
-export function DisplayTab({ island, dock, onIsland, onDock }: DisplayTabProps) {
+export function DisplayTab({ lang, onLang, island, dock, onIsland, onDock }: DisplayTabProps) {
+  const t = useT();
   const theme = useUiStore((s) => s.theme);
   return (
     <section className={styles.section} aria-labelledby="sec-exib">
       <div>
-        <h2 id="sec-exib" className={styles.h2}>Aparência</h2>
-        <p className={styles.sub}>O tema do app e o que aparece na sua tela para acompanhar os agentes, mesmo com o app minimizado.</p>
+        <h2 id="sec-exib" className={styles.h2}>{t('appearance.title')}</h2>
+        <p className={styles.sub}>{t('appearance.sub')}</p>
+      </div>
+      <div className={styles.card}>
+        <div className={styles.prefRow}>
+          <span className={styles.prefIcon} aria-hidden="true"><Icon name="globe" size={20} /></span>
+          <div className={styles.prefText}>
+            <div className={styles.prefTitle}>{t('appearance.language')}</div>
+            <div className={styles.prefHint}>{translate(lang, `appearance.language.${lang}`)}</div>
+          </div>
+          <SegmentedControl<Lang>
+            label={t('appearance.language')}
+            value={lang}
+            onChange={onLang}
+            options={LANGS.map((l) => ({ value: l.id, label: l.label }))}
+          />
+        </div>
       </div>
       <div className={styles.card}>
         <div className={styles.prefRow}>
           <div className={styles.prefText}>
-            <div className={styles.prefTitle}>Tema</div>
-            <div className={styles.prefHint}>{theme === 'dark' ? 'Modo escuro. A ilha e o dock seguem o mesmo tema.' : 'Modo claro. A ilha e o dock seguem o mesmo tema.'}</div>
+            <div className={styles.prefTitle}>{t('appearance.theme')}</div>
+            <div className={styles.prefHint}>{t(theme === 'dark' ? 'appearance.theme.dark' : 'appearance.theme.light')}</div>
           </div>
           <ThemeSwitch />
         </div>
@@ -31,17 +52,17 @@ export function DisplayTab({ island, dock, onIsland, onDock }: DisplayTabProps) 
       <div className={styles.card}>
         <div className={styles.prefRow}>
           <div className={styles.prefText}>
-            <div className={styles.prefTitle}>Ilha no topo da tela</div>
-            <div className={styles.prefHint}>Uma pílula flutuante mostra o que cada Claude está fazendo. Passe o mouse para ver todos.</div>
+            <div className={styles.prefTitle}>{t('appearance.island')}</div>
+            <div className={styles.prefHint}>{t('appearance.island.hint')}</div>
           </div>
-          <Switch checked={island} onChange={onIsland} label="Ilha no topo da tela" />
+          <Switch checked={island} onChange={onIsland} label={t('appearance.island')} />
         </div>
         <div className={`${styles.prefRow} ${styles.prefDivider}`}>
           <div className={styles.prefText}>
-            <div className={styles.prefTitle}>Dock lateral</div>
-            <div className={styles.prefHint}>Uma barra na borda direita da tela com os Claudes. Passe o mouse para ver o que cada um faz.</div>
+            <div className={styles.prefTitle}>{t('appearance.dock')}</div>
+            <div className={styles.prefHint}>{t('appearance.dock.hint')}</div>
           </div>
-          <Switch checked={dock} onChange={onDock} label="Dock lateral" />
+          <Switch checked={dock} onChange={onDock} label={t('appearance.dock')} />
         </div>
       </div>
     </section>

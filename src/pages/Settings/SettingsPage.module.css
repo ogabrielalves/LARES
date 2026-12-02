@@ -62,3 +62,5 @@ div.intToggle { cursor: default; }
   .main { flex-direction: column; }
   .nav { width: auto; flex-direction: row; border-right: none; border-bottom: 1px solid var(--border); overflow-x: auto; }
 }
+
+.prefIcon { flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--chip); display: inline-flex; align-items: center; justify-content: center; }

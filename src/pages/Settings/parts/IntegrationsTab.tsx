@@ -16,6 +16,7 @@ import { openFishSite, setVoiceKey, speak } from '@/services/voice';
 import { DEFAULT_VOICE_ID } from '@/utils/voices';
 import { IntegrationCard } from './IntegrationCard';
 import styles from '../SettingsPage.module.css';
+import { useT } from '@/i18n';
 
 const CODEX_INSTALL = 'npm install -g @openai/codex @agentclientprotocol/codex-acp && codex login';
 
@@ -27,6 +28,7 @@ type IntegrationsTabProps = {
 
 /** Serviços externos: Claude Code, Fish Audio (voz), DeepSeek, Codex e OpenCode. Cada chave é salva no próprio cartão. */
 export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps) {
+  const t = useT();
   const [dsSaved, setDsSaved] = useState(false);
   const [dsBalance, setDsBalance] = useState<string | null>(null);
   const [providers, setProviders] = useState<OpencodeProvider[]>([]);
@@ -67,8 +69,8 @@ export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps
   return (
     <section className={styles.section} aria-labelledby="sec-api">
       <div>
-        <h2 id="sec-api" className={styles.h2}>Integrações</h2>
-        <p className={styles.sub}>Serviços externos que o app usa. As chaves ficam salvas só neste computador.</p>
+        <h2 id="sec-api" className={styles.h2}>{t('int.title')}</h2>
+        <p className={styles.sub}>{t('int.sub')}</p>
       </div>
 
       <ClaudeIntegration />
@@ -77,16 +79,16 @@ export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps
         id="fish"
         icon={<FishAudioIcon size={22} />}
         name="Fish Audio"
-        desc="Gera as vozes dos agentes."
+        desc={t('int.fish.desc')}
         saved={fishSaved}
-        savedText="Chave salva neste computador."
+        savedText={t('int.savedHere')}
         onSave={async (key) => {
           await setVoiceKey(key);
           onFishSaved();
         }}
         onTest={async () => {
           await speak('Ok.', DEFAULT_VOICE_ID, '');
-          return 'Conexão funcionando.';
+          return t('int.testOk');
         }}
         onLink={() => void openFishSite().catch(() => undefined)}
       />
@@ -95,15 +97,15 @@ export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps
         id="deepseek"
         icon={<EngineIcon engine="deepseek" size={24} />}
         name="DeepSeek"
-        desc="Os agentes DeepSeek rodam no Claude Code usando esta chave (V4 Flash e V4 Pro)."
+        desc={t('int.deepseek.desc')}
         saved={dsSaved}
-        savedText={`Chave salva neste computador${dsBalance ? ` · saldo ${dsBalance}` : ''}.`}
+        savedText={dsBalance ? t('int.savedBalance', { balance: dsBalance }) : t('int.savedHere')}
         onSave={async (key) => {
           await setDeepseekKey(key);
           setDsSaved(true);
           loadBalance();
         }}
-        onTest={async () => `Conexão funcionando. ${await testDeepseek('')}`}
+        onTest={async () => t('int.deepseek.ok', { detail: await testDeepseek('') })}
         onLink={() => void openDeepseekSite().catch(() => undefined)}
       />
 
@@ -113,9 +115,7 @@ export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps
           <div className={styles.intText}>
             <strong>ChatGPT (Codex)</strong>
             <p className={styles.sub} role="status">
-              {codexOn === null ? 'Verificando…' : codexOn ? 'Conectado.' : (
-                <>Não instalado. Rode o comando abaixo no terminal e escolha ChatGPT no login.</>
-              )}
+              {codexOn === null ? t('int.codex.checking') : codexOn ? t('int.connected') : t('int.codex.notInstalled')}
             </p>
           </div>
         </div>
@@ -123,7 +123,7 @@ export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps
           <div className={styles.intPanel}>
             <code className={styles.intPath}>{CODEX_INSTALL}</code>
             <div className={styles.intActions}>
-              <Button size="sm" onClick={copyCodexInstall}>{copied ? 'Copiado!' : 'Copiar código'}</Button>
+              <Button size="sm" onClick={copyCodexInstall}>{copied ? t('int.codex.copied') : t('int.codex.copy')}</Button>
             </div>
           </div>
         )}
@@ -134,11 +134,11 @@ export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps
           id="opencode"
           icon={<EngineIcon engine="opencode" size={20} />}
           name="OpenCode"
-          desc="Os agentes OpenCode usam a chave do provedor escolhido abaixo."
+          desc={t('int.opencode.desc')}
           saved={!!prov?.saved}
           provider={{ value: provider, options: providers, onChange: setProvider }}
-          keyLabel={`Chave da API · ${prov?.name ?? ''}`}
-          savedText={`Chave de ${prov?.name ?? ''} salva neste computador.`}
+          keyLabel={t('int.opencode.keyLabel', { name: prov?.name ?? '' })}
+          savedText={t('int.opencode.saved', { name: prov?.name ?? '' })}
           onSave={async (key) => {
             await opencodeSetKey(provider, key);
             setProviders((list) => list.map((p) => (p.id === provider ? { ...p, saved: true } : p)));
