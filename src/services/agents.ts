@@ -92,6 +92,9 @@ export const pickFiles = async (): Promise<string[]> => {
   return Array.isArray(picked) ? picked : typeof picked === 'string' ? [picked] : [];
 };
 
+/** Guarda um texto grande colado num .txt e devolve o caminho. */
+export const savePastedText = (text: string) => invoke<string>('save_pasted_text', { text });
+
 // ---- Janela (barra de título customizada) ----
 export const windowControls = {
   close: () => getCurrentWindow().close(),

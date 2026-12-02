@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { Icon } from '@/components/atoms/Icon';
 import { AttachmentList } from '@/components/molecules/AttachmentList';
 import { DictationBar } from '@/components/molecules/DictationBar';
 import { useDictation } from '@/hooks/useDictation';
-import { pickFiles } from '@/services/agents';
+import { pickFiles, savePastedText } from '@/services/agents';
 import { useUiStore } from '@/stores/uiStore';
 import styles from './ChatComposer.module.css';
 
@@ -25,6 +25,9 @@ type ChatComposerProps = {
 };
 
 const MAX_HEIGHT = 180;
+/** Textos colados maiores que isso (em caracteres ou linhas) viram um arquivo .txt anexado. */
+const PASTE_LIMIT = 2000;
+const PASTE_LINES = 20;
 
 /** Caixa de mensagem do chat: anexar, texto, voz, microfone e enviar (estilo mensageiro). */
 export function ChatComposer({ id, name, onSend, disabled = false, voice, onToggleVoice, speaking = false, onStopSpeaking, missingVoiceKey = false, onOpenSettings }: ChatComposerProps) {
@@ -75,6 +78,15 @@ export function ChatComposer({ id, name, onSend, disabled = false, voice, onTogg
   const attach = async () => {
     const picked = await pickFiles();
     if (picked.length) setFiles((cur) => [...cur, ...picked.filter((p) => !cur.includes(p))]);
+  };
+
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const pasted = e.clipboardData.getData('text');
+    if (pasted.length <= PASTE_LIMIT && pasted.split(/\r?\n/).length <= PASTE_LINES) return;
+    e.preventDefault();
+    void savePastedText(pasted)
+      .then((path) => setFiles((cur) => [...cur, path]))
+      .catch(() => setText((cur) => cur + pasted)); // não deu para salvar: cola como texto mesmo
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -140,6 +152,7 @@ export function ChatComposer({ id, name, onSend, disabled = false, voice, onTogg
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
+            onPaste={onPaste}
             disabled={disabled}
           />
           <button

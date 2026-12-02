@@ -27,3 +27,18 @@ pub fn open_link(url: String) -> AppResult<()> {
     }
     cmd.spawn().map(|_| ()).map_err(|e| AppError::Computer(e.to_string()))
 }
+
+/// Guarda um texto colado grande num .txt dentro da pasta de dados e devolve o caminho,
+/// para ir como anexo em vez de entupir a mensagem.
+#[tauri::command]
+pub fn save_pasted_text(text: String) -> AppResult<String> {
+    let dir = crate::config::data_dir().join("colados");
+    std::fs::create_dir_all(&dir).map_err(|e| AppError::History(e.to_string()))?;
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let path = dir.join(format!("texto-colado-{stamp}.txt"));
+    std::fs::write(&path, text).map_err(|e| AppError::History(e.to_string()))?;
+    Ok(path.to_string_lossy().into_owned())
+}
