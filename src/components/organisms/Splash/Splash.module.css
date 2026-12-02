@@ -1,39 +1,68 @@
 /* Abertura: fundo preto nos dois temas, como no design. */
-.splash { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #000; font-family: var(--font-ui); cursor: default; transition: opacity 0.9s ease, transform 1.1s ease; }
-.out { opacity: 0; transform: scale(1.05); pointer-events: none; }
-.stack { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.splash { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #000; font-family: var(--font-ui); cursor: default; transition: opacity 1s ease 0.15s; }
+.inner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: transform 1.1s cubic-bezier(0.55, 0, 0.9, 0.45), filter 1s ease-in; }
+.out { opacity: 0; pointer-events: none; }
+.out .inner { transform: scale(1.6); filter: blur(14px); }
 
-/* Símbolo: o traço branco se desenha com uma ponta brilhando e depois fica cheio. */
-.mark { position: relative; width: 340px; height: 216px; transform-origin: center; animation: breathe 1.1s 3.3s ease-in-out 1; }
-.markInner { position: absolute; left: 50%; top: 0; width: 520px; height: 330px; margin-left: -260px; transform: scale(0.654); transform-origin: top center; }
-.svg { overflow: visible; filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.25)); }
-.ring, .core { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.ring { stroke: #fff; stroke-width: 44; animation: draw 2.6s 0.4s cubic-bezier(0.55, 0, 0.25, 1) forwards; }
-.core { stroke: #000; stroke-width: 40; animation: draw 2.6s 0.4s cubic-bezier(0.55, 0, 0.25, 1) forwards, hollow 0.8s 2.9s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
-.head { position: absolute; left: 0; top: 0; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 0 18px 6px rgba(255, 255, 255, 0.55); offset-rotate: 0deg; opacity: 0; animation: head 2.6s 0.4s cubic-bezier(0.55, 0, 0.25, 1) forwards; }
+/* Sala isométrica: cada peça entra do seu jeito. */
+.room { height: auto; overflow: visible; pointer-events: none; }
+.room g { transform-box: fill-box; transform-origin: center; }
+.fl { opacity: 0; animation: flin 0.9s 2.3s cubic-bezier(0.3, 1.2, 0.4, 1) forwards; }
+.gb, .sh { opacity: 0; animation: fade 0.6s 4s ease-out forwards; }
+.wl, .wr { opacity: 0; animation: rise 0.9s var(--d) cubic-bezier(0.2, 0.8, 0.3, 1) forwards; }
+.win { opacity: 0; animation: fade 0.6s var(--d) ease-out forwards; }
+.drop { opacity: 0; animation: drop 0.85s var(--d) cubic-bezier(0.3, 1, 0.4, 1) forwards; }
+.fly { opacity: 0; }
+.f1 { animation: flyA 1.4s 3.2s cubic-bezier(0.3, 0.9, 0.3, 1) forwards, bob 3.2s 4.8s ease-in-out infinite; }
+.f2 { animation: flyB 1.4s 3.5s cubic-bezier(0.3, 0.9, 0.3, 1) forwards, bob 3.6s 5s ease-in-out infinite; }
+.f3 { animation: flyC 1.4s 3.8s cubic-bezier(0.3, 0.9, 0.3, 1) forwards, bob 3.4s 5.2s ease-in-out infinite; }
+.f4 { animation: flyD 1.4s 4.1s cubic-bezier(0.3, 0.9, 0.3, 1) forwards, bob 3s 5.5s ease-in-out infinite; }
+.f5 { animation: flyE 1.4s 4.4s cubic-bezier(0.3, 0.9, 0.3, 1) forwards, bob 3.8s 5.8s ease-in-out infinite; }
 
-/* Nome: cada letra pula no lugar; depois um traço passa por baixo. */
-.title { margin: 0; padding-left: 0.16em; font-family: var(--font-display); font-weight: 800; font-size: 112px; line-height: 1.05; letter-spacing: 0.16em; color: #fff; }
-.letter { display: inline-block; opacity: 0; animation: letter 0.85s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
-.under { width: 380px; height: 3px; margin-top: 2px; border-radius: 2px; background: #fff; transform: scaleX(0); transform-origin: left; opacity: 0; animation: sweep 0.9s 5s cubic-bezier(0.6, 0, 0.2, 1) forwards; }
+/* Assinatura, orbe, onda e subtítulo (tempos da ref). */
+.stage { position: relative; transform: scale(1.3); }
+.mk { position: relative; width: 456px; height: 230px; }
+.sig { position: absolute; left: 0; top: 10px; width: 456px; height: auto; overflow: visible; }
+.sg { opacity: 0; stroke: #fff; stroke-dasharray: 1; stroke-dashoffset: 1; animation: sgd var(--su) calc(2.3s + var(--sd)) cubic-bezier(0.45, 0.1, 0.4, 1) forwards, ink 0.25s 7.05s linear forwards; }
+.orb { position: absolute; left: 192px; top: 48px; width: 72px; height: 72px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #fafafa, #cfcfcf 55%, #8d8d8d); box-shadow: 0 0 0 9px #1b1b1b; opacity: 0; transform: scale(0); animation: orb 2.4s 0.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.tri { position: absolute; left: 278px; top: 64px; width: 40px; height: 40px; opacity: 0; animation: tri 1.9s 0.4s cubic-bezier(0.5, 0, 0.2, 1) forwards; }
+.tc { animation: tc 0.2s 1s forwards; }
+.tt { opacity: 0; animation: tt 0.2s 1s forwards; }
+.wipe { position: absolute; left: 50%; top: 50%; width: 2600px; height: 2600px; margin: -1300px 0 0 -1300px; border-radius: 50%; background: #fff; transform: scale(0); animation: wipe 1s 6.5s cubic-bezier(0.65, 0, 0.25, 1) forwards; }
+.sub { position: absolute; left: 0; right: 0; top: 172px; text-align: center; font: 600 14px var(--font-ui); letter-spacing: 0.62em; padding-left: 0.62em; color: #0a0a0a; opacity: 0; animation: sub 0.8s 7.6s ease-out forwards; }
+.rw { position: absolute; left: 50%; top: 50%; width: 240px; margin: -383px 0 0 -120px; animation: rwo 0.5s 6.4s ease-in forwards; }
+.rw .room { width: 240px; }
 
-/* Os personagens aparecem um a um. */
-.avatars { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; max-width: 92vw; min-height: 58px; margin-top: 30px; }
-.avatar { line-height: 0; border-radius: 50%; opacity: 0; animation: pop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) forwards; }
+/* Faixa dos botões da janela, acima de tudo. */
+.bar { position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 1001; display: flex; align-items: center; padding: 0 18px; }
 
-@keyframes draw { to { stroke-dashoffset: 0; } }
-@keyframes hollow { to { stroke-width: 0; } }
-@keyframes head { 0% { offset-distance: 0%; opacity: 0; } 4% { opacity: 1; } 92% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
-@keyframes breathe { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.045); } }
-@keyframes letter { 0% { opacity: 0; transform: translateY(46px) rotate(-12deg) scale(0.5); } 55% { opacity: 1; transform: translateY(-10px) rotate(3deg) scale(1.08); } 80% { transform: translateY(2px) rotate(-1deg) scale(0.99); } 100% { opacity: 1; transform: none; } }
-@keyframes sweep { 0% { transform: scaleX(0); opacity: 1; } 100% { transform: scaleX(1); opacity: 1; } }
-@keyframes pop { 0% { opacity: 0; transform: scale(0.3) translateY(18px); } 60% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
+@keyframes sgd { 0% { opacity: 1; stroke-dashoffset: 1; } 100% { opacity: 1; stroke-dashoffset: 0; } }
+@keyframes ink { to { stroke: #0a0a0a; } }
+@keyframes orb { 0% { opacity: 0; transform: scale(0); } 30% { opacity: 1; transform: scale(1); } 55% { transform: scale(1.35); } 78% { transform: scale(1.35); } 100% { opacity: 0; transform: scale(0.05); } }
+@keyframes tri { 0% { opacity: 0; transform: translate(0, 0) scale(0.3); } 20% { opacity: 1; transform: translate(0, 0) scale(1); } 45% { transform: translate(0, 0) scale(1.1); } 70% { opacity: 1; transform: translate(-86px, 0) scale(1.2); } 100% { opacity: 0; transform: translate(-218px, -44px) scale(0.35); } }
+@keyframes tc { to { opacity: 0; } }
+@keyframes tt { to { opacity: 1; } }
+@keyframes wipe { to { transform: scale(1); } }
+@keyframes sub { 0% { opacity: 0; transform: translateY(8px); letter-spacing: 0.9em; } 100% { opacity: 1; transform: none; letter-spacing: 0.62em; } }
+@keyframes rwo { to { opacity: 0; transform: scale(0.9); } }
+
+@keyframes flin { 0% { opacity: 0; transform: scale(0.3); } 60% { opacity: 1; transform: scale(1.04); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes rise { 0% { opacity: 0; transform: translateY(46px); } 100% { opacity: 1; transform: none; } }
+@keyframes drop { 0% { opacity: 0; transform: translateY(-150px); } 60% { opacity: 1; transform: translateY(8px); } 80% { transform: translateY(-3px); } 100% { opacity: 1; transform: none; } }
+@keyframes fade { 0% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes flyA { 0% { opacity: 0; transform: translate(-260px, -170px) scale(0.6) rotate(-18deg); } 35% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes flyB { 0% { opacity: 0; transform: translate(260px, -200px) scale(0.6) rotate(18deg); } 35% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes flyC { 0% { opacity: 0; transform: translate(-220px, 200px) scale(0.6); } 35% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes flyD { 0% { opacity: 0; transform: translate(120px, -280px) scale(0.5) rotate(40deg); } 35% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes flyE { 0% { opacity: 0; transform: translate(300px, 120px) scale(0.6); } 35% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -7px; } }
+@keyframes reveal { 0% { opacity: 0; transform: translateY(38%) scaleY(1.5); filter: blur(14px); } 60% { opacity: 1; filter: blur(2px); } 100% { opacity: 1; transform: none; filter: blur(0); } }
 
 /* Janela baixa: tudo um pouco menor para caber. */
 @media (max-height: 640px) {
-  .stack { transform: scale(0.8); }
+  .inner { zoom: 0.8; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ring, .core, .letter, .under, .avatar, .head, .mark { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+  .room g, .sg, .orb, .tri, .wipe, .sub, .rw { animation-duration: 0.01s !important; animation-delay: 0s !important; }
 }
