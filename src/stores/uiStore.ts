@@ -38,8 +38,8 @@ type UiState = {
   openModal: (m: Modal) => void;
   closeModal: () => void;
   /** Texto a colocar na caixa de mensagem de um agente (ex.: "/habilidade "). `n` muda a cada pedido. */
-  composerFill: { id: string; text: string; n: number } | null;
-  fillComposer: (id: string, text: string) => void;
+  composerFill: { id: string; text: string; n: number; append?: boolean } | null;
+  fillComposer: (id: string, text: string, append?: boolean) => void;
 };
 
 export const useUiStore = create<UiState>((set) => ({
@@ -66,5 +66,5 @@ export const useUiStore = create<UiState>((set) => ({
   openModal: (modal) => set({ modal }),
   closeModal: () => set({ modal: null }),
   composerFill: null,
-  fillComposer: (id, text) => set((s) => ({ composerFill: { id, text, n: (s.composerFill?.n ?? 0) + 1 } })),
+  fillComposer: (id, text, append) => set((s) => ({ composerFill: { id, text, append, n: (s.composerFill?.n ?? 0) + 1 } })),
 }));

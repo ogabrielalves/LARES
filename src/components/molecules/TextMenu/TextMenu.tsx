@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '@/components/atoms/Icon';
+import { useUiStore } from '@/stores/uiStore';
 import styles from './TextMenu.module.css';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
-type Menu = { x: number; y: number; text: string; field: Field | null };
+type Menu = { x: number; y: number; text: string; field: Field | null; agentId: string | null };
 
 const isField = (el: Element | null): el is Field =>
   !!el && (el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'submit', 'range', 'file', 'color'].includes(el.type)));
@@ -40,13 +41,13 @@ export function TextMenu() {
       const field = isField(target) ? target : null;
       if (field) {
         const text = field.value.slice(field.selectionStart ?? 0, field.selectionEnd ?? 0);
-        setMenu({ x: e.clientX, y: e.clientY, text, field });
+        setMenu({ x: e.clientX, y: e.clientY, text, field, agentId: null });
         return;
       }
-      if (getComputedStyle(target).userSelect !== 'text') return;
+      if (!target.closest('.selectable')) return; // só texto que pode ser selecionado (o WebKit não expõe user-select no estilo calculado)
       selectWordAt(e.clientX, e.clientY, target);
       const text = window.getSelection()?.toString() ?? '';
-      if (text.trim()) setMenu({ x: e.clientX, y: e.clientY, text, field: null });
+      if (text.trim()) setMenu({ x: e.clientX, y: e.clientY, text, field: null, agentId: target.closest('[data-agent-id]')?.getAttribute('data-agent-id') ?? null });
     };
     document.addEventListener('contextmenu', onContext);
     return () => document.removeEventListener('contextmenu', onContext);
@@ -99,10 +100,16 @@ export function TextMenu() {
       /* sem permissão: o Ctrl+V continua funcionando */
     }
   };
+  const reply = () => {
+    done();
+    if (!menu.agentId || !text.trim()) return;
+    const quote = text.trim().slice(0, 1500).split(/\r?\n/).map((l) => `> ${l}`.trimEnd()).join('\n');
+    useUiStore.getState().fillComposer(menu.agentId, `${quote}\n\n`, true);
+  };
   const editable = !!field && !field.readOnly && !field.disabled;
   // Dentro da janela mesmo perto da borda.
   const left = Math.min(menu.x, window.innerWidth - 176);
-  const top = Math.min(menu.y, window.innerHeight - (field ? 140 : 60));
+  const top = Math.min(menu.y, window.innerHeight - (field ? 140 : menu.agentId ? 100 : 60));
 
   return createPortal(
     <div role="menu" aria-label="Texto" className={styles.menu} style={{ left, top }} onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}>
@@ -114,6 +121,11 @@ export function TextMenu() {
       <button type="button" role="menuitem" className={styles.item} disabled={!text} onClick={copy}>
         <Icon name="copy" size={16} />Copiar
       </button>
+      {!field && menu.agentId && (
+        <button type="button" role="menuitem" className={styles.item} onClick={reply}>
+          <Icon name="replay" size={16} />Responder citação
+        </button>
+      )}
       {field && (
         <button type="button" role="menuitem" className={styles.item} disabled={!editable} onClick={() => void paste()}>
           <Icon name="clipboard" size={16} />Colar

@@ -407,7 +407,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
   };
 
   return (
-    <main className={styles.main} data-hue={config.color}>
+    <main className={styles.main} data-hue={config.color} data-agent-id={id}>
       <header className={styles.header} data-tauri-drag-region>
         {solo && (
           <div className={styles.soloLead}>

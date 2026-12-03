@@ -80,11 +80,13 @@ export function ChatComposer({
   const fill = useUiStore((s) => (s.composerFill?.id === id ? s.composerFill : null));
   useLayoutEffect(() => {
     if (!fill) return;
-    setText(fill.text);
+    // Citação: entra depois do que já estava escrito, numa linha nova.
+    const next = fill.append && text.trim() ? `${text.replace(/\s+$/, '')}\n\n${fill.text}` : fill.text;
+    setText(next);
     const el = ref.current;
     if (el) {
       el.focus();
-      el.setSelectionRange(fill.text.length, fill.text.length);
+      requestAnimationFrame(() => el.setSelectionRange(next.length, next.length));
     }
     useUiStore.setState({ composerFill: null }); // usado: não volta ao trocar de tela
   }, [fill]);
