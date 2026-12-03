@@ -81,6 +81,7 @@ pub fn run() {
             commands::links::open_link,
             commands::links::save_pasted_text,
             commands::links::save_pasted_image,
+            commands::links::clipboard_image,
             commands::agents::btw_ask,
             commands::agents::vault_retry,
             commands::agents::bridge_reply,

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { onAgentEvent } from '@/services/agents';
 import { useAgentsStore } from '@/stores/agentsStore';
 import type { AgentEnvelope } from '@/types/agent';
@@ -28,13 +28,22 @@ import { ClaudeSettingsPage } from '@/pages/ClaudeSettings/ClaudeSettingsPage';
 import { SettingsPage } from '@/pages/Settings/SettingsPage';
 import { VoicePage } from '@/pages/Voice/VoicePage';
 import { InstructionsPage } from '@/pages/Instructions/InstructionsPage';
+import { TextMenu } from '@/components/molecules/TextMenu/TextMenu';
 import { Splash } from '@/components/organisms/Splash';
 import { NewAgentPage } from '@/pages/NewAgent/NewAgentPage';
+
+/** Posição de cada tela na barra lateral: a animação vai para a direita ao descer, para a esquerda ao subir. */
+const VIEW_ORDER: Record<string, number> = { agents: 0, conversation: 0, usage: 1, schedules: 2 };
 
 export function App() {
   const theme = useUiStore((s) => s.theme);
   const view = useUiStore((s) => s.view);
   const modal = useUiStore((s) => s.modal);
+  const seenView = useRef(view.name);
+  const dir = VIEW_ORDER[view.name] > VIEW_ORDER[seenView.current] ? 'r' : VIEW_ORDER[view.name] < VIEW_ORDER[seenView.current] ? 'l' : undefined;
+  useEffect(() => {
+    seenView.current = view.name;
+  }, [view.name]);
   useIslandBridge();
   useAgentBridge();
   usePersistence();
@@ -161,16 +170,19 @@ export function App() {
 
   return (
     <>
-      {view.name === 'agents' && <AgentsPage />}
-      {view.name === 'usage' && <UsagePage />}
-      {view.name === 'schedules' && <SchedulesPage />}
-      {view.name === 'conversation' && <ConversationPage id={view.id} />}
+      <div key={view.name} className="view" data-dir={dir}>
+        {view.name === 'agents' && <AgentsPage />}
+        {view.name === 'usage' && <UsagePage />}
+        {view.name === 'schedules' && <SchedulesPage />}
+        {view.name === 'conversation' && <ConversationPage id={view.id} />}
+      </div>
       {modal?.name === 'new' && <NewAgentPage />}
       {modal?.name === 'claudeSettings' && <ClaudeSettingsPage id={modal.id} tab={modal.tab} />}
       {modal?.name === 'settings' && <SettingsPage />}
       {modal?.name === 'voice' && <VoicePage id={modal.id} />}
       {modal?.name === 'instructions' && <InstructionsPage id={modal.id} />}
       {modal?.name === 'delete' && <DeleteAgentDialog id={modal.id} />}
+      <TextMenu />
       <Splash />
     </>
   );

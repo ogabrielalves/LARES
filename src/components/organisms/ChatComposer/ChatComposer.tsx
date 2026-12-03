@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { Icon, type IconName } from '@/components/atoms/Icon';
 import { AttachmentList } from '@/components/molecules/AttachmentList';
@@ -5,6 +6,7 @@ import { DictationBar } from '@/components/molecules/DictationBar';
 import { useDictation } from '@/hooks/useDictation';
 import { pickFiles, savePastedText } from '@/services/agents';
 import { useUiStore } from '@/stores/uiStore';
+import { clipboardImagePath } from '@/services/agents';
 import { clipboardImage, imageExt, savePastedBlob } from '@/utils/pastedImage';
 import styles from './ChatComposer.module.css';
 
@@ -111,7 +113,10 @@ export function ChatComposer({
       setAsk(false);
       setCtx(null);
     };
-    const close = () => setCtx(null);
+    const close = (e?: Event) => {
+      if (e?.target instanceof Element && e.target.closest('[aria-label="Editar texto"]')) return; // clique no próprio menu
+      setCtx(null);
+    };
     document.addEventListener('keydown', onKey);
     if (ctx) {
       document.addEventListener('mousedown', close);
@@ -175,6 +180,18 @@ export function ChatComposer({
     if (picked.length) setFiles((cur) => [...cur, ...picked.filter((p) => !cur.includes(p))]);
   };
 
+  /** Quando o evento de colar já trouxe a imagem (evita anexar duas vezes). */
+  const pasteImageAt = useRef(0);
+  /** Linux: o WebKitGTK não dispara "colar" com só uma imagem na área de transferência; pergunta ao sistema. */
+  const pasteSystemImage = async () => {
+    try {
+      const path = await clipboardImagePath();
+      if (path && Date.now() - pasteImageAt.current > 600) setFiles((cur) => (cur.includes(path) ? cur : [...cur, path]));
+    } catch {
+      /* sem imagem */
+    }
+  };
+
   const addImage = (blob: Blob) =>
     void savePastedBlob(blob)
       .then((path) => setFiles((cur) => [...cur, path]))
@@ -199,6 +216,7 @@ export function ChatComposer({
     // Imagem copiada (print, "copiar imagem"…): vira anexo.
     const images = [...e.clipboardData.files].filter((f) => imageExt(f.type));
     if (images.length) {
+      pasteImageAt.current = Date.now();
       e.preventDefault();
       images.forEach(addImage);
       return;
@@ -215,6 +233,8 @@ export function ChatComposer({
     ref.current?.focus();
     const img = await clipboardImage();
     if (img) return addImage(img);
+    const sys = await clipboardImagePath().catch(() => null);
+    if (sys) return setFiles((cur) => (cur.includes(sys) ? cur : [...cur, sys]));
     try {
       const t = await navigator.clipboard.readText();
       if (t) pasteText(t);
@@ -259,6 +279,7 @@ export function ChatComposer({
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'v') void pasteSystemImage();
     if (commands.length > 0) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
@@ -448,7 +469,7 @@ export function ChatComposer({
       </div>
       {hint && <div className={`${styles.hint} ${btwOn ? styles.hintBtw : ''}`}>{hint}</div>}
 
-      {ctx && (
+      {ctx && createPortal(
         <div role="menu" aria-label="Editar texto" className={styles.ctx} style={{ left: ctx.x, top: ctx.y }} onMouseDown={(e) => e.stopPropagation()}>
           <button
             type="button"
@@ -488,6 +509,8 @@ export function ChatComposer({
             Recortar
           </button>
         </div>
+        ,
+        document.body,
       )}
     </div>
   );

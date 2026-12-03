@@ -65,3 +65,35 @@ pub fn save_pasted_image(request: tauri::ipc::Request<'_>) -> AppResult<String> 
     std::fs::write(&path, data).map_err(|e| AppError::History(e.to_string()))?;
     Ok(path.to_string_lossy().into_owned())
 }
+
+/// Imagem que está na área de transferência, guardada em `colados/` (devolve o caminho; `None` se não há imagem).
+/// No Linux o WebKitGTK não entrega imagem ao evento de colar de uma caixa de texto, então lemos pelo GTK.
+/// Nos outros sistemas o navegador já cuida disso.
+#[tauri::command]
+pub async fn clipboard_image(app: tauri::AppHandle) -> AppResult<Option<String>> {
+    #[cfg(target_os = "linux")]
+    {
+        let (tx, rx) = std::sync::mpsc::channel();
+        app.run_on_main_thread(move || {
+            let clip = gtk::Clipboard::get(&gtk::gdk::SELECTION_CLIPBOARD);
+            let png = clip.wait_for_image().and_then(|pix| pix.save_to_bufferv("png", &[]).ok());
+            let _ = tx.send(png);
+        })
+        .map_err(|e| AppError::History(e.to_string()))?;
+        let png = tokio::task::spawn_blocking(move || rx.recv_timeout(std::time::Duration::from_secs(3)).ok().flatten())
+            .await
+            .map_err(|e| AppError::History(e.to_string()))?;
+        let Some(data) = png else { return Ok(None) };
+        let dir = crate::config::data_dir().join("colados");
+        std::fs::create_dir_all(&dir).map_err(|e| AppError::History(e.to_string()))?;
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+        let path = dir.join(format!("imagem-colada-{stamp}.png"));
+        std::fs::write(&path, data).map_err(|e| AppError::History(e.to_string()))?;
+        Ok(Some(path.to_string_lossy().into_owned()))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = app;
+        Ok(None)
+    }
+}

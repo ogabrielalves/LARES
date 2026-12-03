@@ -109,6 +109,10 @@ pub fn memory_note(items: &[(u32, String)], enabled: bool, had_before: bool) -> 
 [FIM DA MEMÓRIA]"))
 }
 
+/// O Codex não recebe o prompt de sistema do LARES (só o Claude e o OpenCode recebem): este aviso vai uma vez por sessão.
+pub const CODEX_NOTE: &str = "[Aviso do app: quando o usuário pedir algo para daqui a um tempo (\"me avisa em 30 minutos\", \"confere a cada 10 minutos\"), use a ferramenta schedule_create do servidor lares. \
+Não use sleep, cron nem tarefas em segundo plano: elas não aparecem no app. Quando a hora chegar, uma mensagem [Agendamento: …] volta para você com a instrução.]";
+
 const ATTACH_HEADER: &str = "Arquivos anexados (abra e leia antes de responder):";
 const ATTACH_NO_TEXT: &str = "Veja os arquivos anexados.";
 

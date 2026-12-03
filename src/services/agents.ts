@@ -99,6 +99,9 @@ export const savePastedText = (text: string) => invoke<string>('save_pasted_text
 export const savePastedImage = (bytes: Uint8Array, ext: string) =>
   invoke<string>('save_pasted_image', bytes, { headers: { 'x-ext': ext } });
 
+/** Imagem na área de transferência do sistema, já salva num arquivo (só no Linux; nos outros, `null`). */
+export const clipboardImagePath = () => invoke<string | null>('clipboard_image');
+
 /** Pedido de um agente (pelas ferramentas do Cofre) para listar os outros ou mandar mensagem a um. */
 export type BridgeRequest = { reqId: string; from: string; op: 'list' | 'send' | 'schedule'; to?: string; text?: string; files?: string[]; args?: Record<string, unknown> };
 export const onBridgeRequest = (handler: (r: BridgeRequest) => void): Promise<UnlistenFn> =>

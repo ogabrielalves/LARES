@@ -502,7 +502,10 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
             let instr = if instr_dirty { prompts::instructions_note(instructions.as_deref(), instr_delivered) } else { None };
             let mem = crate::infra::memory::pending(&out.id);
             let mem_note = mem.as_ref().and_then(|p| prompts::memory_note(&p.items, p.enabled, p.had_before));
-            let content = prompts::compose(&message, screen_pending.then_some(screen_on), instr, mem_note);
+            let mut content = prompts::compose(&message, screen_pending.then_some(screen_on), instr, mem_note);
+            if codex && screen_pending {
+                content = format!("{}\n\n{content}", prompts::CODEX_NOTE);
+            }
             let sid = s.id.clone().unwrap_or_default();
             if rpc.call("session/prompt", json!({ "sessionId": sid, "prompt": [{ "type": "text", "text": content }] }), Pending::Prompt).await {
                 s.busy = true;

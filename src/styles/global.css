@@ -144,3 +144,11 @@ button, a { transition: background-color 0.15s, color 0.15s, border-color 0.15s,
 @keyframes ding { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(14deg); } 20%, 40% { transform: rotate(-14deg); } }
 @keyframes caret { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 :root { --k-ding: ding; --k-caret: caret; }
+
+/* Troca de tela (chat, Uso, Agendamentos): o conteúdo desliza, a barra lateral fica parada. */
+.view { height: 100%; overflow: hidden; }
+@keyframes viewInR { 0% { opacity: 0; transform: translateX(36px); } 100% { opacity: 1; transform: none; } }
+@keyframes viewInL { 0% { opacity: 0; transform: translateX(-36px); } 100% { opacity: 1; transform: none; } }
+.view[data-dir='r'] > * > :not(nav) { animation: viewInR 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.view[data-dir='l'] > * > :not(nav) { animation: viewInL 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .view > * > :not(nav) { animation: none !important; } }
