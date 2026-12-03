@@ -160,6 +160,9 @@ fn spawn_child(id: &str, cfg: &AgentConfig, resume: Option<&str>) -> AppResult<C
     for (k, v) in crate::infra::vault::env_vars() {
         cmd.env(k, v);
     }
+    // A memória em arquivos do Claude Code (~/.claude/projects/.../memory) fica desligada: a do agente
+    // é a do LARES (`memory_save`), a que aparece na aba Memória.
+    cmd.env("CLAUDE_CODE_DISABLE_AUTO_MEMORY", "1");
     // Filtro do terminal: cada comando do Bash passa pelo LARES (esconde segredos do Cofre, resume ruído).
     if let Some(prefix) = crate::infra::shell_filter::prefix_script() {
         cmd.env("CLAUDE_CODE_SHELL_PREFIX", prefix);
