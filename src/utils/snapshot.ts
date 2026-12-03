@@ -42,5 +42,10 @@ export const isSaved = (v: SavedAgent | null | undefined): v is SavedAgent =>
 export const fromSaved = (base: Agent, { version: _version, seen: _seen, ...saved }: SavedAgent): Agent => {
   // Versões antigas guardavam as instruções no campo "personality".
   const { personality: legacy, ...rest } = saved as SavedFields & { personality?: Agent['instructions'] };
-  return { ...base, ...rest, instructions: rest.instructions ?? legacy ?? null };
+  // Fila e /btw só valem com o app aberto: o que ficou pendente vira "não respondida".
+  const items = rest.items.map((it) =>
+    it.kind === 'user' && it.queued ? { ...it, queued: false } : it.kind === 'btw' && it.state === 'pending' ? { ...it, state: 'error' as const, a: 'O app foi fechado antes da resposta.' } : it,
+  );
+  const lastAt = [...items].reverse().find((it) => it.at)?.at;
+  return { ...base, ...rest, items, statusAt: lastAt ?? base.statusAt, instructions: rest.instructions ?? legacy ?? null };
 };

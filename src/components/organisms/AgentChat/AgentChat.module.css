@@ -112,7 +112,7 @@
   right: 0;
   top: 46px;
   z-index: 30;
-  width: 224px;
+  width: 264px;
   padding: 6px;
   border-radius: 14px;
   border: 1px solid var(--border);
@@ -262,3 +262,16 @@
 /* Resposta com tabela: usa toda a largura do chat (a tabela ainda rola para o lado se precisar). */
 .agentBody:has(table) { max-width: none; }
 .bubbleLine:has(table), .bubbleLine:has(table) > .bubble { flex: 1 1 auto; width: 100%; }
+
+/* ---- /btw: pergunta ao lado da tarefa ---- */
+.btwWrap { display: flex; flex-direction: column; gap: 10px; animation: 0.28s ease-out both chatFade; }
+.btwAsk { align-self: flex-end; max-width: min(72%, 560px); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.btwTag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--btw-fg); }
+.btwQ { padding: 11px 16px; border-radius: 18px 18px 4px 18px; background: var(--btw-bg); border: 1px solid var(--btw-bd); color: var(--text); font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.btwAnswer { display: flex; gap: 12px; align-items: flex-start; margin-left: 20px; padding-left: 16px; border-left: 2px dashed var(--btw-bd); max-width: 700px; }
+.btwA { flex: 1; min-width: 0; padding: 11px 16px; border-radius: 4px 18px 18px 18px; background: var(--card); border: 1px solid var(--border); font-size: 15px; line-height: 1.5; box-shadow: var(--bubble-sh); }
+.btwErr { color: var(--danger); border-color: var(--danger); }
+.btwDots { display: inline-flex; gap: 4px; align-items: center; height: 22px; }
+.btwDots > span { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: 1.1s infinite chatDots; }
+.btwDots > span:nth-child(2) { animation-delay: 0.18s; }
+.btwDots > span:nth-child(3) { animation-delay: 0.36s; }

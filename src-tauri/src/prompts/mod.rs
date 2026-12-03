@@ -52,6 +52,15 @@ pub fn deny_message(reason: Option<DenyReason>) -> &'static str {
     }
 }
 
+/// Pergunta paralela (/btw): o agente responde de passagem, sem ferramentas, enquanto a tarefa principal segue noutro processo.
+pub fn btw_prompt(question: &str) -> String {
+    format!(
+        "[Pergunta paralela do usuário (/btw). A tarefa principal continua rodando em outro processo e você não a interrompe. Responda só esta pergunta, curto e direto, sem usar ferramentas e sem continuar nem refazer a tarefa.]
+
+{question}"
+    )
+}
+
 pub const READ_ONLY_DENIED: &str = "Este Claude está no modo Só leitura e não pode alterar nada.";
 
 /// Aviso curto do controle da máquina (as regras completas estão no `SYSTEM`).

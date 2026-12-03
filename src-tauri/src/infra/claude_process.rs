@@ -59,7 +59,7 @@ pub enum Cmd {
     Shutdown,
 }
 
-fn claude_binary() -> PathBuf {
+pub(crate) fn claude_binary() -> PathBuf {
     if let Some(home) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) {
         let p = PathBuf::from(home).join(".local").join("bin");
         for name in ["claude.exe", "claude"] {

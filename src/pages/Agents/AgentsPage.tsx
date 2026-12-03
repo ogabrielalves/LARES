@@ -3,17 +3,42 @@ import { Button } from '@/components/atoms/Button';
 import { Icon } from '@/components/atoms/Icon';
 import { AppRail } from '@/components/organisms/AppRail';
 import { AgentChat, AgentContextMenu } from '@/components/organisms/AgentChat';
+import { StatusDot } from '@/components/atoms/StatusDot';
 import { Bot } from '@/components/organisms/Bot';
 import { ScreenControlBanner } from '@/components/organisms/ScreenControlBanner';
+import { useAgentStatus } from '@/hooks/useAgentStatus';
 import { useAgentList } from '@/stores/agentsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { Agent } from '@/types/agent';
-import { lastAt, listTime, previewOf, statusTone, unreadCount } from '@/utils/chat';
+import { isActivity } from '@/utils/agentState';
+import { lastAt, listTime, previewOf, unreadCount } from '@/utils/chat';
 import { folderName } from '@/utils/labels';
 import styles from './AgentsPage.module.css';
 
 type Tab = 'todos' | 'nao';
 type Row = { agent: Agent; at: number | null; unread: number; needs: boolean; working: boolean; preview: string };
+
+/** Avatar do agente com o selo do estado (um dos 13). Quem pede você ganha um anel de destaque. */
+function RowAvatar({ agent, size }: { agent: Agent; size: number }) {
+  const { kind } = useAgentStatus(agent);
+  return (
+    <div className={`${styles.rowAvatar} ${kind === 'espera' ? styles.rowAsk : ''}`}>
+      <Bot color={agent.config.color} accessory={agent.config.accessory} size={size} round label="" />
+      <span className={styles.rowBadge}>
+        <StatusDot kind={kind} size={12} />
+      </span>
+    </div>
+  );
+}
+
+/** Linha de baixo da conversa: o estado em texto quando há atividade ou o agente não está disponível; senão a prévia. */
+function RowLine({ agent, preview }: { agent: Agent; preview: string }) {
+  const { kind, text } = useAgentStatus(agent);
+  // Atividade, erro, pausa e ausência dizem o estado; no resto (online, concluído, esperando) vale a prévia da conversa.
+  const says = isActivity(kind) || kind === 'erro' || kind === 'pausado' || kind === 'inativo' || kind === 'offline';
+  const shown = says ? text : preview;
+  return <span className={`${styles.rowPreview} ${kind === 'espera' ? styles.rowPreviewAsk : ''}`}>{shown}</span>;
+}
 
 /** Tela de Agentes: lista de conversas à esquerda e o chat do agente escolhido. */
 export function AgentsPage() {
@@ -112,13 +137,13 @@ export function AgentsPage() {
                 {s.title}
                 <span className={`${styles.cnt} ${s.tone}`}>{s.rows.length}</span>
               </h2>
-              {s.rows.map(({ agent: a, at, unread: n, needs: ask, working, preview }) => {
+              {s.rows.map(({ agent: a, at, unread: n, needs: ask, preview }) => {
                 const on = a.id === selected;
                 return (
                   <button
                     key={a.id}
                     type="button"
-                    className={`${styles.row} ${on ? styles.rowOn : ''}`}
+                    className={`${styles.row} ${on ? styles.rowOn : ''} ${ask ? styles.rowNeeds : ''}`}
                     aria-current={on ? 'true' : undefined}
                     onClick={() => select(a.id)}
                     onDoubleClick={() => openConversation(a.id)}
@@ -128,10 +153,7 @@ export function AgentsPage() {
                     }}
                     title="Clique duas vezes para abrir em tela cheia"
                   >
-                    <div className={styles.rowAvatar} data-tone={statusTone(a.status)}>
-                      <Bot color={a.config.color} accessory={a.config.accessory} size={48} round label="" />
-                      <span className={styles.rowDot} aria-hidden="true" />
-                    </div>
+                    <RowAvatar agent={a} size={48} />
                     <div className={styles.rowBody}>
                       <div className={styles.rowTop}>
                         <span className={styles.rowName}>{a.config.name}</span>
@@ -140,14 +162,7 @@ export function AgentsPage() {
                         <span className={styles.rowTime}>{listTime(at)}</span>
                       </div>
                       <div className={styles.rowBottom}>
-                        {working && (
-                          <span className={styles.typing} role="img" aria-label="Trabalhando">
-                            <span />
-                            <span />
-                            <span />
-                          </span>
-                        )}
-                        <span className={styles.rowPreview}>{preview}</span>
+                        <RowLine agent={a} preview={preview} />
                         {n > 0 && (
                           <span className={styles.unread} aria-label={`${n} ${n === 1 ? 'mensagem nova' : 'mensagens novas'}`}>
                             {n}

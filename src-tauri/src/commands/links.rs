@@ -42,3 +42,26 @@ pub fn save_pasted_text(text: String) -> AppResult<String> {
     std::fs::write(&path, text).map_err(|e| AppError::History(e.to_string()))?;
     Ok(path.to_string_lossy().into_owned())
 }
+
+/// Guarda uma imagem colada (bytes no corpo da chamada) em `colados/` e devolve o caminho.
+/// A extensão vem do cabeçalho `x-ext` (só png, jpg, gif ou webp; o resto vira png).
+#[tauri::command]
+pub fn save_pasted_image(request: tauri::ipc::Request<'_>) -> AppResult<String> {
+    let tauri::ipc::InvokeBody::Raw(data) = request.body() else {
+        return Err(AppError::History("Imagem vazia.".into()));
+    };
+    if data.is_empty() || data.len() > 40 * 1024 * 1024 {
+        return Err(AppError::History("Imagem vazia ou grande demais.".into()));
+    }
+    let ext = request.headers().get("x-ext").and_then(|v| v.to_str().ok()).unwrap_or("png");
+    let ext = if ["png", "jpg", "gif", "webp"].contains(&ext) { ext } else { "png" };
+    let dir = crate::config::data_dir().join("colados");
+    std::fs::create_dir_all(&dir).map_err(|e| AppError::History(e.to_string()))?;
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let path = dir.join(format!("imagem-colada-{stamp}.{ext}"));
+    std::fs::write(&path, data).map_err(|e| AppError::History(e.to_string()))?;
+    Ok(path.to_string_lossy().into_owned())
+}

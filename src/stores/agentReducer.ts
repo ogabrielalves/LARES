@@ -47,6 +47,15 @@ const endTasks = (tasks: BgTask[], status: BgTask['status'], which: (t: BgTask) 
     ? tasks.map((t) => (t.status === 'running' && which(t) ? { ...t, status, stopping: false, endedAt: Date.now() } : t))
     : tasks;
 
+/** A mensagem mais antiga que esperava na fila começa a ser respondida: tira o "Na fila" dela. */
+function dequeue(items: ChatItem[]): ChatItem[] {
+  const i = items.findIndex((it) => it.kind === 'user' && it.queued);
+  return i < 0 ? items : items.map((it, j) => (j === i && it.kind === 'user' ? { ...it, queued: false } : it));
+}
+
+const dequeueAll = (items: ChatItem[]): ChatItem[] =>
+  items.some((it) => it.kind === 'user' && it.queued) ? items.map((it) => (it.kind === 'user' && it.queued ? { ...it, queued: false } : it)) : items;
+
 export const nextId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${seq++}`;
 
 /** Aplica um evento do backend ao estado de um agente (função pura). */
@@ -57,8 +66,12 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
 
     case 'status': {
       const settled = event.status !== 'waitingUser' && event.status !== 'runningTool' && event.status !== 'thinking';
+      const changed = event.status !== agent.status || (event.status === 'runningTool' && event.tool !== agent.tool);
       return {
         ...agent,
+        statusAt: changed ? Date.now() : agent.statusAt,
+        // Turno interrompido ou com erro: a próxima mensagem da fila começa.
+        items: event.status === 'paused' || event.status === 'error' ? dequeue(agent.items) : agent.items,
         looping: event.status === 'paused' || event.status === 'error' ? false : agent.looping,
         status: event.status,
         tool: event.status === 'runningTool' ? event.tool : null,
@@ -140,10 +153,10 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
       return { ...agent, sessionId: null, items: [], streaming: '', lastText: '', contextUsed: 0, tool: null, permission: null, looping: false };
 
     case 'restarted':
-      return { ...agent, tasks: endTasks(agent.tasks, 'stopped', () => true), alive: true, status: 'idle', sessionId: null, contextUsed: 0, costUsd: 0, streaming: '', tool: null, permission: null, looping: false, compacting: false, contextLoading: false };
+      return { ...agent, items: dequeueAll(agent.items), statusAt: Date.now(), tasks: endTasks(agent.tasks, 'stopped', () => true), alive: true, status: 'idle', sessionId: null, contextUsed: 0, costUsd: 0, streaming: '', tool: null, permission: null, looping: false, compacting: false, contextLoading: false };
 
     case 'turnDone':
-      return { ...agent, compacting: false, streaming: '', lastText: withoutTags(splitSpeech(event.text).display) || agent.lastText };
+      return { ...agent, items: dequeue(agent.items), compacting: false, streaming: '', lastText: withoutTags(splitSpeech(event.text).display) || agent.lastText };
 
     case 'error':
       return {
@@ -195,6 +208,6 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
     }
 
     case 'exited':
-      return { ...agent, tasks: endTasks(agent.tasks, 'stopped', () => true), compacting: false, contextLoading: false, streaming: '', alive: false, tool: null, permission: null, looping: false };
+      return { ...agent, items: dequeueAll(agent.items), statusAt: Date.now(), tasks: endTasks(agent.tasks, 'stopped', () => true), compacting: false, contextLoading: false, streaming: '', alive: false, tool: null, permission: null, looping: false };
   }
 }

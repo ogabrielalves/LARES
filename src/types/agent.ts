@@ -114,7 +114,9 @@ export type DenyReason = 'denied' | 'planChanges' | 'editsRejected';
 
 /** `at`: quando a mensagem apareceu (ms). Opcional para não quebrar itens antigos. */
 export type ChatItem = (
-  | { kind: 'user'; id: string; text: string; files?: string[] }
+  | { kind: 'user'; id: string; text: string; files?: string[]; queued?: boolean }
+  /** Pergunta paralela (/btw): a tarefa seguiu rodando enquanto isto era respondido. */
+  | { kind: 'btw'; id: string; q: string; a: string; state: 'pending' | 'done' | 'error' }
   | { kind: 'assistant'; id: string; text: string }
   | {
       kind: 'tool';
@@ -164,6 +166,8 @@ export type Agent = {
   createdAt: number;
   config: AgentConfig;
   status: AgentStatus;
+  /** Quando o status mudou (ms): base do cronômetro, do "Concluído agora" e do "Inativo há X". */
+  statusAt: number;
   tool: string | null;
   items: ChatItem[];
   permission: PendingPermission | null;

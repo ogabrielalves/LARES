@@ -67,6 +67,7 @@ function useDismiss(open: boolean, ref: RefObject<HTMLElement | null>, close: ()
 /** Menu do botão direito numa conversa da lista: limpar conversa e apagar agente. */
 export function AgentContextMenu({ agent, x, y, onClose }: { agent: Agent; x: number; y: number; onClose: () => void }) {
   const openModal = useUiStore((s) => s.openModal);
+  const { duplicate } = useAgentActions();
   const [confirm, setConfirm] = useState(false);
   const [menu, setMenu] = useState(true);
   const ref = useRef<HTMLDivElement>(null);
@@ -77,8 +78,8 @@ export function AgentContextMenu({ agent, x, y, onClose }: { agent: Agent; x: nu
   useDismiss(menu, ref, closeMenu);
 
   // Não deixa o menu sair da janela.
-  const W = 224;
-  const H = 104;
+  const W = 264;
+  const H = 148;
   const left = Math.min(x, window.innerWidth - W - 8);
   const top = Math.min(y, window.innerHeight - H - 8);
 
@@ -90,8 +91,20 @@ export function AgentContextMenu({ agent, x, y, onClose }: { agent: Agent; x: nu
             type="button"
             role="menuitem"
             className={styles.menuItem}
-            disabled={!canClear(agent)}
             autoFocus
+            onClick={() => {
+              onClose();
+              void duplicate(agent.id);
+            }}
+          >
+            <Icon name="copy" size={16} />
+            Criar outro na mesma pasta
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={styles.menuItem}
+            disabled={!canClear(agent)}
             onClick={() => {
               setMenu(false);
               setConfirm(true);
@@ -126,6 +139,7 @@ export function AgentMenu({ agent }: { agent: Agent }) {
   const theme = useUiStore((s) => s.theme);
   const setTheme = useUiStore((s) => s.setTheme);
   const openModal = useUiStore((s) => s.openModal);
+  const { duplicate } = useAgentActions();
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -160,6 +174,18 @@ export function AgentMenu({ agent }: { agent: Agent }) {
           >
             <Icon name={dark ? 'sun' : 'moon'} size={16} />
             {dark ? 'Tema claro' : 'Tema escuro'}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={styles.menuItem}
+            onClick={() => {
+              setOpen(false);
+              void duplicate(id);
+            }}
+          >
+            <Icon name="copy" size={16} />
+            Criar outro na mesma pasta
           </button>
           <button
             type="button"

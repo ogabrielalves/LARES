@@ -7,6 +7,7 @@ export const newAgent = (id: string, config: AgentConfig): Agent => ({
   createdAt: Date.now(),
   config,
   status: 'idle',
+  statusAt: Date.now(),
   tool: null,
   items: [],
   permission: null,

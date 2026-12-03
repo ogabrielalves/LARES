@@ -3,10 +3,11 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { onIslandAction, onIslandReady, sendIslandState, type IslandAgent, type IslandState } from '@/services/island';
 import { useAgentsStore } from '@/stores/agentsStore';
+import { statusKind, statusPhrase } from '@/utils/agentState';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { Agent } from '@/types/agent';
-import { avatarBlinkSrc, avatarSrc, plainText, statusLabel, summarizeTool, toolName } from '@/utils/labels';
+import { avatarBlinkSrc, avatarSrc, plainText, summarizeTool, toolName } from '@/utils/labels';
 import { liveDisplay } from '@/utils/voiceStyle';
 
 function lastTool(a: Agent) {
@@ -20,12 +21,13 @@ function lastTool(a: Agent) {
 /** Resumo de um Claude para a ilha (o que ele está fazendo, em uma linha). */
 export function islandAgent(a: Agent): IslandAgent {
   const tool = lastTool(a);
-  let label = statusLabel(a.status, a.tool);
+  const now = Date.now();
+  const kind = statusKind(a, now);
+  const label = statusPhrase(a, kind, now);
   let detail = '';
   switch (a.status) {
     case 'thinking': {
       const live = liveDisplay(a.streaming);
-      label = live ? 'Respondendo' : 'Pensando';
       detail = live ? plainText(live).slice(-160) : a.task;
       break;
     }
@@ -33,11 +35,9 @@ export function islandAgent(a: Agent): IslandAgent {
       detail = tool ? `${toolName(tool.name)}: ${summarizeTool(tool.name, tool.input)}` : a.task;
       break;
     case 'waitingUser':
-      label = 'Precisa de você';
       detail = a.permission?.description ?? (a.permission ? toolName(a.permission.toolName) : '');
       break;
     case 'done':
-      label = 'Terminou';
       detail = plainText(a.lastText);
       break;
     case 'error':
@@ -58,6 +58,7 @@ export function islandAgent(a: Agent): IslandAgent {
     avatar: avatarSrc(a.config.accessory, a.config.color),
     avatarBlink: avatarBlinkSrc(a.config.accessory, a.config.color),
     status: a.status,
+    kind,
     label,
     detail: detail.replace(/\s+/g, ' ').trim().slice(0, 160),
   };
@@ -118,7 +119,17 @@ export function useIslandBridge() {
     ];
     schedule();
 
+    // Cronômetro do terminal, "Concluído agora" virando Online e "Inativo há X" mudam com o tempo, sem evento nenhum:
+    // reenvia a cada segundo com um terminal rodando e a cada 15 s nos demais casos.
+    let tick = 0;
+    const clock = setInterval(() => {
+      tick++;
+      const fast = Object.values(useAgentsStore.getState().agents).some((a) => a.status === 'runningTool');
+      if (fast || tick % 15 === 0) schedule();
+    }, 1000);
+
     return () => {
+      clearInterval(clock);
       if (timer) clearTimeout(timer);
       unsubs.forEach((u) => u());
       listeners.forEach((p) => void p.then((fn) => fn()));

@@ -60,3 +60,68 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .keyNote { align-self: center; display: inline-flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-fg); font-size: 13px; }
 .keyLink { height: 26px; padding: 0 10px; border-radius: 999px; border: none; background: var(--card); color: var(--text); font: 600 12px var(--font-ui); }
+
+/* ---- /btw, comandos e envio com o agente ocupado ---- */
+.anchor { position: relative; }
+.formBtw { border: 1.5px solid var(--btw-fg); box-shadow: 0 0 0 4px color-mix(in srgb, var(--btw-fg) 14%, transparent); }
+.sendBtw { background: var(--btw-btn); color: #fff; }
+.sendBtw:disabled { opacity: 1; }
+.chip {
+  flex: none;
+  align-self: center;
+  height: 34px;
+  padding: 0 11px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--btw-bd);
+  background: var(--btw-bg);
+  color: var(--btw-fg);
+  font: 600 13px var(--font-ui);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hint { padding: 0 10px; font-size: 13px; color: var(--muted); min-height: 18px; }
+.hintBtw { color: var(--btw-fg); }
+
+.popover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 20;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--win);
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.45);
+  animation: 0.2s ease-out both popIn;
+}
+@keyframes popIn { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: none; } }
+.popHead { padding: 8px 12px 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.cmd { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: none; background: transparent; color: var(--text); text-align: left; font-family: var(--font-ui); }
+.cmd:hover, .cmdOn { background: var(--sel-row); }
+.cmdIcon { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--chip); display: inline-flex; align-items: center; justify-content: center; }
+.cmdBtw { background: var(--btw-bg); color: var(--btw-fg); }
+.cmdText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cmdName { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.cmdDesc { font-size: 13px; color: var(--muted); }
+.badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--btw-bg); color: var(--btw-fg); border: 1px solid var(--btw-bd); }
+
+.askTitle { padding: 10px 12px 0; font-size: 15px; font-weight: 600; }
+.askSub { padding: 2px 12px 0; font-size: 13px; color: var(--muted); }
+.askGrid { margin: 12px 6px 6px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.askTwo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.askBtn { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); color: var(--text); text-align: left; font-family: var(--font-ui); display: flex; flex-direction: column; gap: 2px; }
+.askBtn:hover:not(:disabled) { background: var(--chip); }
+.askBtn:disabled { opacity: 0.5; }
+.askBtw { border: 2px solid var(--btw-fg); background: var(--btw-bg); }
+.askBtw:hover:not(:disabled) { background: var(--btw-bg); filter: brightness(0.97); }
+.askName { font-size: 14px; font-weight: 600; }
+.askDesc { font-size: 13px; color: var(--muted); }
+@media (max-width: 640px) { .askGrid, .askTwo { grid-template-columns: 1fr; } }
+
+/* Menu do botão direito na caixa de mensagem */
+.ctx { position: fixed; z-index: 900; min-width: 176px; padding: 6px; border-radius: 12px; background: var(--win); border: 1px solid var(--border); box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.4); display: flex; flex-direction: column; }
+.ctxItem { height: 38px; padding: 0 12px; border-radius: 8px; border: none; background: transparent; color: var(--text); font: 500 14px var(--font-ui); text-align: left; display: flex; align-items: center; gap: 10px; }
+.ctxItem:hover:not(:disabled) { background: var(--hover); }
+.ctxItem:disabled { opacity: 0.45; }

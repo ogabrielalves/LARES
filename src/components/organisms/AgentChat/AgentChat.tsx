@@ -4,18 +4,22 @@ import { EngineIcon, engineName } from '@/components/atoms/EngineIcon';
 import { Icon } from '@/components/atoms/Icon';
 import { LoopTag } from '@/components/atoms/LoopTag';
 import { CopyButton } from '@/components/molecules/CopyButton';
+import { ReloadButton } from '@/components/molecules/ReloadButton';
+import { StatusPill } from '@/components/molecules/StatusPill';
 import { Markdown } from '@/components/molecules/Markdown';
 import { TrafficLights } from '@/components/molecules/TrafficLights';
 import { Bot } from '@/components/organisms/Bot';
 import { ChatComposer } from '@/components/organisms/ChatComposer';
 import { useAgentActions } from '@/hooks/useAgentActions';
+import { useAgentStatus } from '@/hooks/useAgentStatus';
 import { stopSpeech } from '@/services/speaker';
 import { voiceKeyReady } from '@/services/voice';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useSpeechStore } from '@/stores/speechStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { Agent, ChatItem } from '@/types/agent';
-import { clock, dayLabel, statusText, statusTone } from '@/utils/chat';
+import { supportsBtw } from '@/utils/agentState';
+import { clock, dayLabel } from '@/utils/chat';
 import { fileBaseName } from '@/utils/attachments';
 import { folderName, isBusy, summarizeTool, toolName } from '@/utils/labels';
 import { contextColor, toPct } from '@/utils/usage';
@@ -66,7 +70,8 @@ type AgentRow = { t: 'agent'; key: string; at?: number; blocks: Block[]; tools: 
 type Row =
   | { t: 'day'; key: string; label: string }
   | { t: 'new'; key: string }
-  | { t: 'user'; key: string; text: string; files: string[]; at?: number; read: boolean }
+  | { t: 'user'; key: string; text: string; files: string[]; at?: number; read: boolean; queued: boolean }
+  | { t: 'btw'; key: string; q: string; a: string; state: 'pending' | 'done' | 'error' }
   | { t: 'notice'; key: string; text: string }
   | { t: 'error'; key: string; text: string }
   | AgentRow
@@ -93,6 +98,11 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
   const answered: boolean[] = new Array(n + 1).fill(false);
   for (let i = n - 1; i >= 0; i--) {
     const x = items[i];
+    if (x.kind === 'btw') {
+      movedOn[i] = movedOn[i + 1];
+      answered[i] = answered[i + 1];
+      continue;
+    }
     movedOn[i] = movedOn[i + 1] || x.kind === 'assistant' || x.kind === 'user' || x.kind === 'error' || x.kind === 'decision' || (x.kind === 'tool' && x.result !== undefined);
     answered[i] = answered[i + 1] || x.kind !== 'user';
   }
@@ -121,10 +131,14 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
     switch (it.kind) {
       case 'user': {
         const answeredNow = busy || answered[i + 1];
-        rows.push({ t: 'user', key: it.id, text: it.text, files: it.files ?? [], at: it.at, read: answeredNow });
+        rows.push({ t: 'user', key: it.id, text: it.text, files: it.files ?? [], at: it.at, read: answeredNow && !it.queued, queued: !!it.queued });
         group = null;
         break;
       }
+      case 'btw':
+        rows.push({ t: 'btw', key: it.id, q: it.q, a: it.a, state: it.state });
+        group = null;
+        break;
       case 'notice':
         rows.push({ t: 'notice', key: it.id, text: it.text });
         group = null;
@@ -193,6 +207,12 @@ function lastUserMessage(agent: Agent): { text: string; files: string[] } | null
     if (it.kind === 'user') return { text: it.text, files: it.files ?? [] };
   }
   return null;
+}
+
+/** Estado do agente no cabeçalho (um dos 13), no mesmo lugar e sem pular o layout. */
+function HeaderStatus({ agent }: { agent: Agent }) {
+  const { kind, text } = useAgentStatus(agent);
+  return <StatusPill kind={kind} text={text} size="sm" />;
 }
 
 function ContextRing({ pct }: { pct: number }) {
@@ -324,7 +344,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
   const markSeen = useUiStore((s) => s.markSeen);
   const speaking = useSpeechStore((s) => s.speakingId === id);
   const modal = useUiStore((s) => s.modal);
-  const { sendTo, pause } = useAgentActions();
+  const { sendTo, pause, askBtw, interruptAndSend } = useAgentActions();
   const [hasVoiceKey, setHasVoiceKey] = useState<boolean | null>(null);
   const voiceOn = agent?.voice.enabled ?? false;
 
@@ -358,7 +378,6 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
   if (!agent) return null;
   const { config, status } = agent;
   const busy = isBusy(status);
-  const tone = statusTone(status);
   const pct = toPct(agent.contextUsed / agent.contextWindow);
   const engine = config.engine ?? 'claude';
   const runningTasks = agent.tasks.filter((t) => t.status === 'running').length;
@@ -417,9 +436,8 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
               )}
               {agent.looping && <LoopTag />}
             </div>
-            <div className={styles.statusLine} data-tone={tone}>
-              <span className={`${styles.dot} ${busy ? styles.live : ''}`} aria-hidden="true" />
-              <span className={styles.statusText}>{agent.alive ? statusText(agent) : 'Encerrado'}</span>
+            <div className={styles.statusLine}>
+              <HeaderStatus agent={agent} />
               <span aria-hidden="true">·</span>
               <span className={styles.project} title={config.projectPath}>{folderName(config.projectPath)}</span>
             </div>
@@ -525,16 +543,46 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
                     ))}
                     {r.text && (
                       <div className={styles.userLine}>
+                        <ReloadButton className={styles.copy} disabled={!agent.alive} onClick={() => void sendTo([id], r.text, r.files)} />
                         <CopyButton text={r.text} className={styles.copy} />
                         <div className={`${styles.user} selectable`}>{r.text}</div>
                       </div>
                     )}
                     <div className={styles.meta}>
                       {r.at ? `${clock(r.at)} · ` : ''}
-                      {r.read ? 'Lida' : 'Enviada'}
+                      {r.queued ? 'Na fila · responde quando terminar' : r.read ? 'Lida' : 'Enviada'}
                       <span style={{ color: r.read ? 'var(--read-tick)' : 'var(--muted)', display: 'inline-flex' }}>
-                        <Icon name="checks" size={15} strokeWidth={2.4} />
+                        <Icon name={r.queued ? 'clock' : 'checks'} size={15} strokeWidth={2.4} />
                       </span>
+                      {!r.text && <ReloadButton disabled={!agent.alive} onClick={() => void sendTo([id], r.text, r.files)} />}
+                    </div>
+                  </div>
+                );
+              case 'btw':
+                return (
+                  <div key={r.key} className={styles.btwWrap}>
+                    <div className={styles.btwAsk}>
+                      <span className={styles.btwTag}>
+                        <Icon name="branch" size={13} strokeWidth={2.2} />
+                        btw · a tarefa continuou
+                      </span>
+                      <div className={`${styles.btwQ} selectable`}>{r.q}</div>
+                    </div>
+                    <div className={styles.btwAnswer}>
+                      <div className={styles.agentAvatar}>{avatar(28)}</div>
+                      <div className={`${styles.btwA} ${r.state === 'error' ? styles.btwErr : ''} selectable`}>
+                        {r.state === 'pending' ? (
+                          <div className={styles.btwDots} role="status" aria-label="Respondendo">
+                            <span />
+                            <span />
+                            <span />
+                          </div>
+                        ) : r.state === 'error' ? (
+                          r.a || 'Não consegui responder agora.'
+                        ) : (
+                          <Markdown text={r.a} />
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -613,6 +661,11 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
           id={`msg-${id}`}
           name={config.name}
           disabled={!agent.alive}
+          busy={busy}
+          canBtw={supportsBtw(agent)}
+          onBtw={(q) => void askBtw(id, q)}
+          onInterruptSend={(text, files) => interruptAndSend(id, text, files)}
+          onPause={() => void pause(id)}
           onSend={(text, files) => sendTo([id], text, files)}
           voice={agent.voice.enabled}
           onToggleVoice={() => {

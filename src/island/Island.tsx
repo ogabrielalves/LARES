@@ -3,6 +3,8 @@ import { primaryMonitor } from '@tauri-apps/api/window';
 import { EngineIcon, engineName, engineShort } from '@/components/atoms/EngineIcon';
 import { CharacterImg } from '@/components/atoms/CharacterImg';
 import { Icon } from '@/components/atoms/Icon';
+import { StatusDot } from '@/components/atoms/StatusDot';
+import { isActivity } from '@/utils/agentState';
 import {
   hideOverlay,
   onIslandState,
@@ -23,12 +25,12 @@ const ANIM_MS = 560;
 
 type Size = { w: number; h: number };
 
-export const isBusy = (a: IslandAgent) => a.status === 'thinking' || a.status === 'runningTool';
+export const isBusy = (a: IslandAgent) => a.status === 'thinking' || a.status === 'runningTool' || isActivity(a.kind);
 
 export function toneClass(a: IslandAgent, s: Record<string, string>) {
-  if (a.status === 'waitingUser') return s.waiting;
-  if (a.status === 'error') return s.error;
-  if (a.status === 'done') return s.done;
+  if (a.kind === 'espera') return s.waiting;
+  if (a.kind === 'erro') return s.error;
+  if (a.kind === 'concluido') return s.done;
   if (isBusy(a)) return s.busy;
   return s.quiet;
 }
@@ -38,7 +40,9 @@ function Avatar({ a, size = 30 }: { a: IslandAgent; size?: number }) {
   return (
     <span className={`${styles.avatar} ${toneClass(a, styles)}`} data-hue={a.color} style={{ width: size, height: size }}>
       <CharacterImg src={a.avatar} blinkSrc={a.avatarBlink} />
-      <span className={styles.badge} aria-hidden="true" />
+      <span className={styles.badge}>
+        <StatusDot kind={a.kind} size={12} />
+      </span>
     </span>
   );
 }
@@ -46,12 +50,12 @@ function Avatar({ a, size = 30 }: { a: IslandAgent; size?: number }) {
 /** "2 trabalhando · 1 aguardando você" (ou como estão todos). */
 function summaryText(agents: IslandAgent[]): string {
   const working = agents.filter(isBusy).length;
-  const waiting = agents.filter((a) => a.status === 'waitingUser').length;
+  const waiting = agents.filter((a) => a.kind === 'espera').length;
   const parts: string[] = [];
   if (working) parts.push(`${working} trabalhando`);
   if (waiting) parts.push(`${waiting} aguardando você`);
   if (parts.length) return parts.join(' · ');
-  const errors = agents.filter((a) => a.status === 'error').length;
+  const errors = agents.filter((a) => a.kind === 'erro').length;
   if (errors) return `${errors} com erro`;
   return `${agents.length} ${agents.length === 1 ? 'agente' : 'agentes'} · tudo em dia`;
 }
@@ -109,7 +113,7 @@ export function Island() {
 
   // Alguém passou a precisar de você: a ilha abre sozinha por alguns segundos.
   useEffect(() => {
-    const now = new Set(agents.filter((a) => a.status === 'waitingUser').map((a) => a.id));
+    const now = new Set(agents.filter((a) => a.kind === 'espera').map((a) => a.id));
     const fresh = [...now].some((id) => !waitingIds.current.has(id));
     waitingIds.current = now;
     if (fresh) {
@@ -177,10 +181,10 @@ export function Island() {
 
   const open = (id?: string) => void sendIslandAction({ kind: 'open', id }).catch(() => undefined);
 
-  const needs = agents.filter((a) => a.status === 'waitingUser');
+  const needs = agents.filter((a) => a.kind === 'espera');
   // Quem precisa de você aparece primeiro na pilha de avatares.
   const focus = needs[0] ?? agents.find(isBusy) ?? null;
-  const stack = [...needs, ...agents.filter((a) => a.status !== 'waitingUser')].slice(0, 5);
+  const stack = [...needs, ...agents.filter((a) => a.kind !== 'espera')].slice(0, 5);
 
   const head = (open: boolean) => (
     <div className={styles.summary}>
@@ -217,6 +221,7 @@ export function Island() {
                 {a.detail && <span className={styles.detail}>{a.detail}</span>}
               </span>
               <span className={`${styles.pillTag} ${toneClass(a, styles)}`} title={engineName(a.engine)}>
+                <StatusDot kind={a.kind} size={12} decorative />
                 {a.label}
               </span>
             </button>

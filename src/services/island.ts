@@ -2,6 +2,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { emitTo, listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type { AgentColor, AgentStatus, Engine } from '@/types/agent';
+import type { StatusKind } from '@/utils/agentState';
 
 export const ISLAND_LABEL = 'island';
 export const DOCK_LABEL = 'dock';
@@ -17,7 +18,9 @@ export type IslandAgent = {
   /** Mesma imagem com os olhos fechados: pisca ao passar o mouse. */
   avatarBlink: string;
   status: AgentStatus;
-  /** Rótulo curto do status ("Usando terminal", "Precisa de você"...). */
+  /** Um dos 13 estados do agente (forma e cor do indicador). */
+  kind: StatusKind;
+  /** Texto curto do estado ("Terminal · 00:42", "Esperando você"...). */
   label: string;
   /** Uma linha sobre o que ele está fazendo. */
   detail: string;

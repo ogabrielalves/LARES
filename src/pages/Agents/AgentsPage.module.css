@@ -93,6 +93,12 @@
 .rowAvatar { position: relative; flex: none; line-height: 0; }
 .rowDot { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--st-dot); border: 3px solid var(--win); }
 .rowOn .rowDot { border-color: var(--card); }
+/* Selo do estado no canto do avatar */
+.rowBadge { position: absolute; right: -4px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 3px; border-radius: 999px; background: var(--win); display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
+.rowOn .rowBadge { background: var(--card); }
+.rowNeeds, .rowNeeds:hover { background: var(--sd-espera-bg); box-shadow: inset 3px 0 0 var(--sd-espera); }
+.rowNeeds .rowBadge { background: var(--sd-espera-bg); }
+.rowPreviewAsk { color: var(--st-ask-fg); font-weight: 500; }
 .rowBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .rowTop, .rowBottom { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .rowName { flex: 0 1 auto; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

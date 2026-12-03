@@ -62,6 +62,12 @@
   --i-err-bg: #fdecee; --i-err-bd: #f0b3bb; --i-err-fg: #b42335;
   --tile-green-bg: #ddf3e4; --tile-green-fg: #1f7a45;
   --tile-violet-bg: #eadffb; --tile-violet-fg: #53308f;
+  /* Estados dos agentes (StatusDot): forma + cor; --st-on é o que fica por cima do disco. */
+  --sd-online: #2f9e5b; --sd-digitando: #3a73d9; --sd-pensando: #7c5ce0; --sd-terminal: #e0622d; --sd-arquivos: #14998f;
+  --sd-espera: #d99200; --sd-erro: #c62a3f; --sd-inativo: #7a8394; --sd-offline: #98a0ae; --st-on: #ffffff;
+  --sd-espera-bg: #fff6e0;
+  /* /btw: pergunta ao lado da tarefa */
+  --btw-bg: #e8f0fd; --btw-bd: #bfd3f5; --btw-fg: #1f4e8c; --btw-btn: #3a73d9;
   color-scheme: light;
 }
 
@@ -123,6 +129,10 @@
   --i-err-bg: #2a1518; --i-err-bd: #5a2a30; --i-err-fg: #ff8a98;
   --tile-green-bg: #1f3a2b; --tile-green-fg: #3ed17a;
   --tile-violet-bg: #2e2547; --tile-violet-fg: #cdb8ff;
+  --sd-online: #4cc38a; --sd-digitando: #74b9ff; --sd-pensando: #b79cff; --sd-terminal: #ff9a6b; --sd-arquivos: #4fd1c5;
+  --sd-espera: #f5b83d; --sd-erro: #ff6b7f; --sd-inativo: #8a8a8a; --sd-offline: #6b6b6b; --st-on: #171717;
+  --sd-espera-bg: #2b2417;
+  --btw-bg: #1e2a3d; --btw-bd: #2f4568; --btw-fg: #74b9ff; --btw-btn: #3a73d9;
   color-scheme: dark;
 }
 

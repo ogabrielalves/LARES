@@ -75,6 +75,8 @@ pub fn run() {
             commands::voice::open_fish_site,
             commands::links::open_link,
             commands::links::save_pasted_text,
+            commands::links::save_pasted_image,
+            commands::agents::btw_ask,
             commands::computer::cua_status,
             commands::computer::cua_install,
             commands::overlay::place_overlay,

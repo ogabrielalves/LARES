@@ -95,6 +95,14 @@ export const pickFiles = async (): Promise<string[]> => {
 /** Guarda um texto grande colado num .txt e devolve o caminho. */
 export const savePastedText = (text: string) => invoke<string>('save_pasted_text', { text });
 
+/** Guarda uma imagem colada (bytes) e devolve o caminho do arquivo. `ext`: png, jpg, gif ou webp. */
+export const savePastedImage = (bytes: Uint8Array, ext: string) =>
+  invoke<string>('save_pasted_image', bytes, { headers: { 'x-ext': ext } });
+
+/** Pergunta paralela (/btw): responde numa cópia da conversa, sem parar a tarefa do agente. */
+export const btwAsk = (config: AgentConfig, session: string, question: string) =>
+  invoke<string>('btw_ask', { config, session, question });
+
 // ---- Janela (barra de título customizada) ----
 export const windowControls = {
   close: () => getCurrentWindow().close(),

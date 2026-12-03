@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import type { Agent, AgentConfig, AgentEnvelope, Decision, Instructions } from '@/types/agent';
 import { fileBaseName } from '@/utils/attachments';
+import { isBusy } from '@/utils/labels';
 import { nextId, reduceAgent } from './agentReducer';
 import { newAgent } from './newAgent';
 
@@ -20,6 +21,9 @@ type AgentsState = {
   removeAgent: (id: string) => void;
   applyEvent: (e: AgentEnvelope) => void;
   pushUser: (ids: string[], text: string, files?: string[]) => void;
+  /** Pergunta paralela (/btw): entra no chat como "respondendo" e devolve o id do item. */
+  addBtw: (id: string, q: string) => string;
+  resolveBtw: (id: string, itemId: string, state: 'done' | 'error', a: string) => void;
   clearPermission: (id: string) => void;
   /** Guarda no chat como você respondeu a um pedido do agente. */
   addDecision: (id: string, d: Decision) => void;
@@ -88,16 +92,36 @@ export const useAgentsStore = create<AgentsState>((set) => ({
       return { agents: { ...s.agents, [agentId]: reduceAgent(agent, event) } };
     }),
 
+  addBtw: (id, q) => {
+    const itemId = nextId('b');
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      return { agents: { ...s.agents, [id]: { ...a, items: [...a.items, { kind: 'btw', id: itemId, q, a: '', state: 'pending', at: Date.now() }] } } };
+    });
+    return itemId;
+  },
+
+  resolveBtw: (id, itemId, state, answer) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      const items = a.items.map((it) => (it.kind === 'btw' && it.id === itemId ? { ...it, state, a: answer } : it));
+      return { agents: { ...s.agents, [id]: { ...a, items } } };
+    }),
+
   pushUser: (ids, text, files = []) =>
     set((s) => {
       const agents = { ...s.agents };
       for (const id of ids) {
         const a = agents[id];
         if (!a) continue;
+        // Mandada com o agente ocupado: o Claude Code a guarda e responde quando terminar a atual.
+        const queued = isBusy(a.status);
         agents[id] = {
           ...a,
           task: text || files.map(fileBaseName).join(', '),
-          items: [...a.items, { kind: 'user', id: nextId('u'), text, files, at: Date.now() }],
+          items: [...a.items, { kind: 'user', id: nextId('u'), text, files, at: Date.now(), ...(queued ? { queued } : {}) }],
         };
       }
       return { agents };

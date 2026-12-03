@@ -132,6 +132,42 @@ export function useAgentActions() {
     }
   }, []);
 
+  /** Pergunta paralela (/btw): a tarefa do agente segue rodando e a resposta chega ao lado, no chat. */
+  const askBtw = useCallback(async (id: string, question: string) => {
+    const { agents, addBtw, resolveBtw } = useAgentsStore.getState();
+    const a = agents[id];
+    if (!a?.alive || !question.trim()) return;
+    const itemId = addBtw(id, question);
+    try {
+      resolveBtw(id, itemId, 'done', await api.btwAsk(a.config, a.sessionId ?? '', question));
+    } catch (e) {
+      resolveBtw(id, itemId, 'error', api.errorMessage(e));
+    }
+  }, []);
+
+  /** Interrompe a tarefa e manda a mensagem logo depois (o Claude Code a recebe depois da interrupção). */
+  const interruptAndSend = useCallback(async (id: string, text: string, files: string[] = []) => {
+    stopSpeech(id);
+    await api.interruptAgent(id).catch(() => undefined);
+    await sendTo([id], text, files);
+  }, [sendTo]);
+
+  /** Cria outro agente igual a este (mesma pasta, modelo, instruções e voz), com o nome seguido de um número. */
+  const duplicate = useCallback(async (id: string) => {
+    const { agents, setVoice } = useAgentsStore.getState();
+    const a = agents[id];
+    if (!a) return null;
+    const names = new Set(Object.values(agents).map((x) => x.config.name));
+    const base = a.config.name.replace(/\s+\d+$/, '');
+    let n = 2;
+    while (names.has(`${base} ${n}`)) n++;
+    const newId = await create({ ...a.config, name: `${base} ${n}` });
+    if (a.instructions) await applyInstructions(newId, a.instructions);
+    setVoice(newId, a.voice);
+    useUiStore.getState().select(newId);
+    return newId;
+  }, [create, applyInstructions]);
+
   const compact = useCallback(async (id: string) => {
     const { agents, setCompacting, applyEvent } = useAgentsStore.getState();
     if (!agents[id]?.alive || agents[id].compacting) return;
@@ -167,5 +203,5 @@ export function useAgentActions() {
     }
   }, []);
 
-  return { refreshContext, sendTo, create, remove, pause, pauseAll, respond, applyInstructions, configure, switchEngine, compact, clear };
+  return { askBtw, interruptAndSend, duplicate, refreshContext, sendTo, create, remove, pause, pauseAll, respond, applyInstructions, configure, switchEngine, compact, clear };
 }

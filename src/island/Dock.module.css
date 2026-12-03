@@ -46,17 +46,17 @@
   position: absolute;
   right: -2px;
   bottom: -2px;
-  width: 13px;
-  height: 13px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 2px;
   box-sizing: border-box;
-  border-radius: 50%;
-  background: var(--ov-badge-quiet);
-  border: 2px solid var(--ov-bg);
+  border-radius: 999px;
+  background: var(--ov-bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
 }
-.busy .badge { background: var(--a-dot); animation: 1.6s ease-in-out infinite dockPulse; }
-.waiting .badge { background: var(--ov-waiting); }
-.done .badge { background: var(--ov-done); }
-.error .badge { background: var(--ov-error); }
 @keyframes dockPulse { 50% { opacity: 0.35; } }
 
 .sep { width: 24px; height: 1px; background: var(--ov-border); }

@@ -100,6 +100,12 @@ pub async fn send_message(
     Ok(())
 }
 
+/// Pergunta paralela (/btw): responde numa cópia da conversa, sem parar a tarefa do agente.
+#[tauri::command]
+pub async fn btw_ask(config: AgentConfig, session: String, question: String) -> AppResult<String> {
+    crate::infra::btw::ask(&config, &session, &question).await
+}
+
 #[tauri::command]
 pub async fn interrupt_agent(manager: State<'_, AgentManager>, id: String) -> AppResult<()> {
     manager.send(&id, Cmd::Interrupt).await

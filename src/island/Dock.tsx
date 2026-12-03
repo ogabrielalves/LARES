@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { primaryMonitor } from '@tauri-apps/api/window';
 import { CharacterImg } from '@/components/atoms/CharacterImg';
 import { Icon } from '@/components/atoms/Icon';
+import { StatusDot } from '@/components/atoms/StatusDot';
 import {
   hideOverlay,
   onIslandState,
@@ -153,9 +154,9 @@ export function Dock() {
   if (!visible) return null;
 
   const cardStatus = (a: NonNullable<typeof hovered>) => {
-    if (a.status === 'done') return { tone: 'done', text: 'Terminou' };
-    if (a.status === 'waitingUser') return { tone: 'wait', text: 'Aguardando você' };
-    if (a.status === 'error') return { tone: 'err', text: 'Erro' };
+    if (a.kind === 'concluido') return { tone: 'done', text: a.label };
+    if (a.kind === 'espera') return { tone: 'wait', text: a.label };
+    if (a.kind === 'erro') return { tone: 'err', text: a.label };
     if (isBusy(a)) return { tone: 'live', text: a.label };
     return { tone: 'quiet', text: a.label };
   };
@@ -169,9 +170,7 @@ export function Dock() {
               <div className={styles.cardHead}>
                 <span className={styles.cardName}>{hovered.name}</span>
                 <span className={styles.cardStatus} data-tone={cardStatus(hovered).tone}>
-                  {cardStatus(hovered).tone === 'done' && <Icon name="check" size={13} strokeWidth={3} />}
-                  {cardStatus(hovered).tone === 'live' && <span className={styles.dot} />}
-                  {cardStatus(hovered).tone === 'wait' && <Icon name="bell" size={13} />}
+                  <StatusDot kind={hovered.kind} size={13} decorative />
                   {cardStatus(hovered).text}
                 </span>
               </div>
@@ -210,7 +209,9 @@ export function Dock() {
               aria-label={`${a.name}, ${a.label}`}
             >
               <CharacterImg src={a.avatar} blinkSrc={a.avatarBlink} />
-              <span className={styles.badge} aria-hidden="true" />
+              <span className={styles.badge}>
+                <StatusDot kind={a.kind} size={13} />
+              </span>
             </button>
           ))}
           {agents.length > 0 && <span className={styles.sep} aria-hidden="true" />}
