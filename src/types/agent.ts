@@ -93,7 +93,12 @@ export type AgentEvent =
   | { type: 'taskStarted'; taskId: string; toolUseId: string | null; description: string; taskType: string }
   /** Lista atual das tarefas em segundo plano que seguem rodando. */
   | { type: 'backgroundTasks'; tasks: { taskId: string; taskType: string; description: string }[] }
-  | { type: 'taskEnded'; taskId: string; status: string };
+  | { type: 'taskEnded'; taskId: string; status: string }
+  /** Situação do Cofre nesta sessão (o servidor `lares` do agente). */
+  | { type: 'vault'; state: VaultState; detail: string | null };
+
+/** `pending` com `detail`: tentando de novo; `failed`: não carregou (tem o botão de tentar de novo). */
+export type VaultState = 'ok' | 'pending' | 'failed';
 
 export type QuotaWindow = { utilization: number; resetsAt: number };
 
@@ -130,7 +135,15 @@ export type ChatItem = (
   | { kind: 'error'; id: string; text: string }
   | { kind: 'notice'; id: string; text: string }
   | ({ kind: 'decision'; id: string } & Decision)
+  /** Conversa com outro agente: um bloco por conversa, com as mensagens que foram e as que vieram. */
+  | { kind: 'talk'; id: string; peer: TalkPeer; msgs: TalkMsg[]; paused?: boolean }
 ) & { at?: number };
+
+/** O outro agente da conversa (guardado aqui para o bloco seguir certo mesmo se ele for apagado). */
+export type TalkPeer = { id: string; name: string; accessory: string; color: AgentColor };
+
+/** `mine`: quem escreveu foi este agente (enviada); senão, o outro (recebida). */
+export type TalkMsg = { id: string; mine: boolean; text: string; at: number; files?: string[] };
 
 /** Algo que o agente deixou rodando em segundo plano (uma API, um `tail -f`…). */
 export type BgTask = {
@@ -198,6 +211,8 @@ export type Agent = {
   sessionId: string | null;
   /** Tarefas em segundo plano desta sessão (não vão para o disco: morrem com o processo). */
   tasks: BgTask[];
+  /** O Cofre carregou nesta sessão? Só vale com o app aberto (não vai para o disco). */
+  vault: { state: VaultState; detail: string | null };
   /** Resumo da conversa a entregar ao novo cérebro junto da próxima mensagem (depois de trocar de programa). */
   handoff: string | null;
 };

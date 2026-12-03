@@ -52,6 +52,16 @@ pub fn deny_message(reason: Option<DenyReason>) -> &'static str {
     }
 }
 
+/// Mensagem que outro agente mandou (não é do usuário): diz quem escreveu e como responder.
+pub fn peer_message(from: &str, text: &str) -> String {
+    format!(
+        "[Mensagem do agente {from}, não do usuário. O usuário acompanha esta conversa no chat.]\n{}\n\n\
+[Para responder a {from}, use a ferramenta agent_send (to: \"{from}\"): o que você escrever aqui no chat não chega até ele. \
+Só responda se houver o que dizer, e seja breve, sem agradecimentos nem despedidas, para a conversa não virar um ciclo.]",
+        text.trim()
+    )
+}
+
 /// Pergunta paralela (/btw): o agente responde de passagem, sem ferramentas, enquanto a tarefa principal segue noutro processo.
 pub fn btw_prompt(question: &str) -> String {
     format!(
@@ -146,6 +156,14 @@ mod tests {
 
     fn msg(text: &str, files: &[&str], voice: VoiceMode) -> Outgoing {
         Outgoing { text: text.into(), files: files.iter().map(|s| s.to_string()).collect(), voice }
+    }
+
+    #[test]
+    fn peer_message_names_the_sender_and_how_to_answer() {
+        let m = peer_message("Davi", "  Qual o prazo?  ");
+        assert!(m.starts_with("[Mensagem do agente Davi, não do usuário."));
+        assert!(m.contains("\nQual o prazo?\n"));
+        assert!(m.contains("agent_send (to: \"Davi\")"));
     }
 
     #[test]

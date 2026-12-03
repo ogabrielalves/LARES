@@ -27,5 +27,6 @@ export const newAgent = (id: string, config: AgentConfig): Agent => ({
   alive: true,
   sessionId: null,
   handoff: null,
+  vault: { state: 'ok', detail: null },
   tasks: [],
 });

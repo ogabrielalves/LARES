@@ -23,13 +23,16 @@ pub const SERVER: &str = "lares";
 pub const TOOL_LIST: &str = "mcp__lares__vault_list";
 pub const TOOL_SAVE: &str = "mcp__lares__vault_save";
 pub const TOOL_MEMORY: &str = "mcp__lares__memory_save";
+pub const TOOL_AGENTS: &str = "mcp__lares__agents_list";
+pub const TOOL_SEND: &str = "mcp__lares__agent_send";
 /// Liberadas sem perguntar (o usuário já mandou o segredo; listar não mostra valores;
 /// a memória o usuário liga, desliga e edita nas Configurações do agente).
-pub const TOOLS: &[&str] = &[TOOL_LIST, TOOL_SAVE, TOOL_MEMORY];
+pub const TOOLS: &[&str] = &[TOOL_LIST, TOOL_SAVE, TOOL_MEMORY, TOOL_AGENTS, TOOL_SEND];
 
 const INSTRUCTIONS: &str = "Cofre do LARES: senhas, chaves e variáveis guardadas só neste computador, cifradas na conta do usuário. \
 Use vault_list para ver o que já existe (só nomes) e vault_save para guardar um segredo que o usuário passou no chat. \
-Os valores chegam aos agentes como variáveis de ambiente com o mesmo nome. memory_save guarda o que vale lembrar em conversas futuras com este agente.";
+Os valores chegam aos agentes como variáveis de ambiente com o mesmo nome. memory_save guarda o que vale lembrar em conversas futuras com este agente. \
+agents_list mostra os outros agentes do LARES e agent_send manda uma mensagem a um deles (a resposta chega depois, como mensagem dele).";
 
 /// O valor nunca vai para a tela: some da entrada da ferramenta antes de chegar à interface.
 pub fn redact(tool_name: &str, input: &mut Value) {
@@ -42,11 +45,12 @@ pub fn redact(tool_name: &str, input: &mut Value) {
 
 /// Entrada deste servidor no `--mcp-config` de um agente.
 pub fn server_entry(exe: &std::path::Path, label: &str, agent_id: &str) -> Value {
-    json!({
-        "type": "stdio",
-        "command": exe,
-        "args": [FLAG, crate::computer::LABEL_FLAG, label, crate::computer::AGENT_FLAG, crate::computer::clean_id(agent_id)]
-    })
+    let mut args = vec![FLAG.to_string(), crate::computer::LABEL_FLAG.into(), label.into(), crate::computer::AGENT_FLAG.into(), crate::computer::clean_id(agent_id)];
+    // Endereço da ponte entre agentes (só existe com o app aberto).
+    if let Some(addr) = crate::bridge::address() {
+        args.extend([crate::bridge::FLAG.to_string(), addr]);
+    }
+    json!({ "type": "stdio", "command": exe, "args": args })
 }
 
 fn tools() -> Value {
@@ -82,6 +86,25 @@ Chame na hora, sem perguntar. Nunca invente nem peça o valor. Depois, diga ao u
                     "replaces": { "type": "integer", "description": "Número de uma memória da lista [MEMÓRIA] que ficou errada ou velha: ela é trocada por esta." }
                 },
                 "required": ["text"]
+            }
+        },
+        {
+            "name": "agents_list",
+            "description": "Lista os outros agentes do LARES com quem você pode conversar: nome, o que fazem e se estão ligados. Use antes de agent_send se não souber o nome exato.",
+            "inputSchema": { "type": "object", "properties": {} }
+        },
+        {
+            "name": "agent_send",
+            "description": "Manda uma mensagem a outro agente do LARES (ex.: pedir uma pesquisa a quem pesquisa). Não espera a resposta: ela chega depois, como uma mensagem dele para você. \
+Enquanto isso, siga com o que estava fazendo. O usuário vê toda a conversa no chat e pode pausá-la. Seja direto e breve. Para responder a quem escreveu, use esta mesma ferramenta.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "to": { "type": "string", "description": "Nome do agente de destino, como aparece em agents_list." },
+                    "text": { "type": "string", "description": "A mensagem." },
+                    "files": { "type": "array", "items": { "type": "string" }, "description": "Caminhos completos de arquivos para anexar (opcional)." }
+                },
+                "required": ["to", "text"]
             }
         }
     ])
@@ -147,9 +170,25 @@ Não repita o valor na resposta."
                 MemorySave::Disabled => "O usuário desligou o registro de memórias deste agente. Nada foi guardado; não tente de novo.".into(),
             })
         }
+        "agents_list" | "agent_send" => {
+            let addr = BRIDGE.get().ok_or("A conversa entre agentes só funciona com o LARES aberto.")?;
+            let mut body = json!({ "from": agent });
+            if name == "agents_list" {
+                body["op"] = json!("list");
+            } else {
+                body["op"] = json!("send");
+                body["to"] = args["to"].clone();
+                body["text"] = args["text"].clone();
+                body["files"] = args["files"].clone();
+            }
+            crate::bridge::request(addr, body)
+        }
         _ => Err(format!("Ferramenta desconhecida: {name}")),
     }
 }
+
+/// `porta:senha` da ponte entre agentes (vem do argumento do servidor).
+static BRIDGE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 fn handle(msg: &Value, label: &str, agent: &str) -> Option<Value> {
     let id = msg.get("id").filter(|v| !v.is_null())?.clone();
@@ -194,6 +233,9 @@ pub fn run() {
         .and_then(|i| args.get(i + 1))
         .map(|s| crate::computer::clean_id(s))
         .unwrap_or_default();
+    if let Some(addr) = args.iter().position(|a| a == crate::bridge::FLAG).and_then(|i| args.get(i + 1)) {
+        let _ = BRIDGE.set(addr.clone());
+    }
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout();
     for line in stdin.lock().lines() {
@@ -229,7 +271,7 @@ mod tests {
     fn lists_tools_and_rejects_bad_names() {
         let list = handle(&json!({"jsonrpc":"2.0","id":1,"method":"tools/list"}), "", "").unwrap();
         let names: Vec<&str> = list["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
-        assert_eq!(names, ["vault_list", "vault_save", "memory_save"]);
+        assert_eq!(names, ["vault_list", "vault_save", "memory_save", "agents_list", "agent_send"]);
         for t in TOOLS {
             assert!(names.contains(&t.trim_start_matches("mcp__lares__")));
         }

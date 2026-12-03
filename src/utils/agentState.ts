@@ -1,4 +1,4 @@
-// Os 13 estados que o app mostra de cada agente (design "Status dos agentes"): cada um tem cor, forma,
+// Os 14 estados que o app mostra de cada agente (design "Status dos agentes"): cada um tem cor, forma,
 // movimento e texto próprios. Tudo é derivado do que o agente já tem; nada novo vem do backend.
 import type { Agent } from '@/types/agent';
 import { liveDisplay } from '@/utils/voiceStyle';
@@ -12,6 +12,7 @@ export type StatusKind =
   | 'web'
   | 'espera'
   | 'segundo'
+  | 'comunicando'
   | 'erro'
   | 'concluido'
   | 'pausado'
@@ -28,6 +29,7 @@ const GROUP: Record<StatusKind, StatusGroup> = {
   arquivos: 'atividade',
   web: 'atividade',
   segundo: 'atividade',
+  comunicando: 'atividade',
   espera: 'atencao',
   erro: 'atencao',
   online: 'repouso',
@@ -64,6 +66,20 @@ function lastActivity(a: Agent): number {
   return at;
 }
 
+/** Uma conversa com outro agente conta como "comunicando" por este tempo depois da última mensagem. */
+const TALK_FOR = 20_000;
+
+/** A conversa com outro agente que está acontecendo agora (mensagem nos últimos segundos e não pausada). */
+export function activeTalk(a: Agent, now: number) {
+  for (let i = a.items.length - 1; i >= 0; i--) {
+    const it = a.items[i];
+    if (it.kind !== 'talk' || it.paused) continue;
+    const last = it.msgs[it.msgs.length - 1];
+    if (last && now - last.at < TALK_FOR) return it;
+  }
+  return null;
+}
+
 /** Quantos /btw estão sendo respondidos agora. */
 export const pendingBtw = (a: Agent) => a.items.filter((i) => i.kind === 'btw' && i.state === 'pending').length;
 
@@ -72,6 +88,7 @@ export function statusKind(a: Agent, now: number): StatusKind {
   if (!a.alive) return a.status === 'error' ? 'erro' : 'offline';
   if (a.status === 'error') return 'erro';
   if (a.status === 'waitingUser') return 'espera';
+  if (activeTalk(a, now)) return 'comunicando';
   if (a.status === 'thinking' || a.status === 'runningTool' || a.compacting) {
     if (pendingBtw(a) > 0) return 'segundo';
     if (a.status === 'runningTool' && a.tool) {
@@ -123,6 +140,8 @@ export function statusPhrase(a: Agent, kind: StatusKind, now: number): string {
       return 'Pesquisando…';
     case 'segundo':
       return 'Rodando · /btw';
+    case 'comunicando':
+      return `Conversando com ${activeTalk(a, now)?.peer.name ?? 'outro agente'}`;
     case 'espera':
       return 'Esperando você';
     case 'erro':
@@ -162,6 +181,7 @@ export const STATUS_NAME: Record<StatusKind, string> = {
   web: 'Pesquisando na web',
   espera: 'Esperando sua resposta',
   segundo: 'Em segundo plano',
+  comunicando: 'Conversando com outro agente',
   erro: 'Erro',
   concluido: 'Concluído',
   pausado: 'Pausado',

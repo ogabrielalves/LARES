@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
-import type { Agent, AgentConfig, AgentEnvelope, Decision, Instructions } from '@/types/agent';
+import type { Agent, AgentConfig, AgentEnvelope, ChatItem, Decision, Instructions, TalkMsg } from '@/types/agent';
 import { fileBaseName } from '@/utils/attachments';
 import { isBusy } from '@/utils/labels';
 import { nextId, reduceAgent } from './agentReducer';
@@ -24,6 +24,10 @@ type AgentsState = {
   /** Pergunta paralela (/btw): entra no chat como "respondendo" e devolve o id do item. */
   addBtw: (id: string, q: string) => string;
   resolveBtw: (id: string, itemId: string, state: 'done' | 'error', a: string) => void;
+  /** Uma mensagem de um agente para outro: entra no bloco de conversa dos dois chats. */
+  recordTalk: (fromId: string, toId: string, text: string, files?: string[]) => void;
+  /** Pausa ou retoma a conversa entre dois agentes (vale para os dois lados). */
+  setTalkPaused: (a: string, b: string, paused: boolean) => void;
   clearPermission: (id: string) => void;
   /** Guarda no chat como você respondeu a um pedido do agente. */
   addDecision: (id: string, d: Decision) => void;
@@ -125,6 +129,56 @@ export const useAgentsStore = create<AgentsState>((set) => ({
         };
       }
       return { agents };
+    }),
+
+  recordTalk: (fromId, toId, text, files = []) =>
+    set((s) => {
+      const from = s.agents[fromId];
+      const to = s.agents[toId];
+      if (!from || !to) return s;
+      const at = Date.now();
+      const add = (a: Agent, peer: Agent, mine: boolean): Agent => {
+        const msg: TalkMsg = { id: nextId('m'), mine, text, at, ...(files.length ? { files } : {}) };
+        const info = { id: peer.id, name: peer.config.name, accessory: peer.config.accessory, color: peer.config.color };
+        // Continua o bloco aberto com este agente (o que veio depois da sua última mensagem abre outro).
+        let idx = -1;
+        for (let i = a.items.length - 1; i >= 0; i--) {
+          const it = a.items[i];
+          if (it.kind === 'user') break;
+          if (it.kind === 'talk' && it.peer.id === peer.id) {
+            idx = i;
+            break;
+          }
+        }
+        const items = a.items.slice();
+        const cur = idx >= 0 ? items[idx] : null;
+        if (cur && cur.kind === 'talk') items[idx] = { ...cur, peer: info, msgs: [...cur.msgs, msg], at };
+        else items.push({ kind: 'talk', id: nextId('t'), peer: info, msgs: [msg], at });
+        return { ...a, items };
+      };
+      return { agents: { ...s.agents, [fromId]: add(from, to, true), [toId]: add(to, from, false) } };
+    }),
+
+  setTalkPaused: (idA, idB, paused) =>
+    set((s) => {
+      const mark = (a: Agent | undefined, peerId: string): Agent | undefined => {
+        if (!a) return a;
+        let idx = -1;
+        for (let i = a.items.length - 1; i >= 0; i--) {
+          const it = a.items[i];
+          if (it.kind === 'talk' && it.peer.id === peerId) {
+            idx = i;
+            break;
+          }
+        }
+        if (idx < 0) return a;
+        const items = a.items.slice();
+        items[idx] = { ...(items[idx] as Extract<ChatItem, { kind: 'talk' }>), paused };
+        return { ...a, items };
+      };
+      const a = mark(s.agents[idA], idB);
+      const b = mark(s.agents[idB], idA);
+      return { agents: { ...s.agents, ...(a ? { [idA]: a } : {}), ...(b ? { [idB]: b } : {}) } };
     }),
 
   clearPermission: (id) =>

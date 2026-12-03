@@ -13,6 +13,7 @@ import { metaOf, useUsageStore } from '@/stores/usageStore';
 import { useToolUsageStore } from '@/stores/toolUsageStore';
 import { estTokens, isRepeatRead, toolKey } from '@/utils/toolUsage';
 import { useUiStore } from '@/stores/uiStore';
+import { useAgentBridge } from '@/hooks/useAgentBridge';
 import { useIslandBridge } from '@/hooks/useIslandBridge';
 import { restoreAgents, usePersistence } from '@/hooks/usePersistence';
 import { AgentsPage } from '@/pages/Agents/AgentsPage';
@@ -31,6 +32,7 @@ export function App() {
   const view = useUiStore((s) => s.view);
   const modal = useUiStore((s) => s.modal);
   useIslandBridge();
+  useAgentBridge();
   usePersistence();
 
   // Tema no <html>

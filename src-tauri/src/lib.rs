@@ -1,3 +1,4 @@
+mod bridge;
 mod commands;
 pub mod computer;
 mod config;
@@ -24,6 +25,10 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .manage(AgentManager::new())
+        .setup(|app| {
+            bridge::start(app.handle().clone());
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             commands::history::history_load,
             commands::history::history_save,
@@ -77,6 +82,8 @@ pub fn run() {
             commands::links::save_pasted_text,
             commands::links::save_pasted_image,
             commands::agents::btw_ask,
+            commands::agents::vault_retry,
+            commands::agents::bridge_reply,
             commands::computer::cua_status,
             commands::computer::cua_install,
             commands::overlay::place_overlay,

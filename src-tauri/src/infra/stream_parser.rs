@@ -3,9 +3,13 @@
 use serde_json::Value;
 
 use crate::domain::agent::AgentStatus;
-use crate::domain::event::{AgentEvent, BgTask, Block, QuotaWindow};
+use crate::domain::event::{AgentEvent, BgTask, Block, QuotaWindow, VaultState};
 
 const MAX_RESULT_CHARS: usize = 4000;
+
+/// Ids dos pedidos que o LARES faz ao Claude Code sobre o servidor do Cofre (a resposta volta com o mesmo id).
+pub const VAULT_RECONNECT_ID: &str = "lares-vault-reconnect";
+pub const VAULT_STATUS_ID: &str = "lares-vault-status";
 
 pub fn parse_line(line: &str) -> Vec<AgentEvent> {
     let Ok(v) = serde_json::from_str::<Value>(line) else {
@@ -18,6 +22,7 @@ pub fn parse_line(line: &str) -> Vec<AgentEvent> {
         Some("user") => parse_user(&v),
         Some("result") => parse_result(&v),
         Some("control_request") => parse_control_request(&v),
+        Some("control_response") => parse_control_response(&v),
         Some("rate_limit_event") => parse_rate_limits(&v),
         Some("stream_event") => parse_stream_event(&v),
         _ => vec![],
@@ -34,7 +39,12 @@ fn parse_system(v: &Value) -> Vec<AgentEvent> {
     }
     if v["subtype"] == "init" {
         if let Some(id) = v["session_id"].as_str() {
-            return vec![AgentEvent::Started { session_id: id.to_string() }];
+            let mut out = vec![AgentEvent::Started { session_id: id.to_string() }];
+            // Servidores MCP desta sessão: o do Cofre pode não ter conectado.
+            if let Some(list) = v["mcp_servers"].as_array() {
+                out.push(vault_event(list.iter().find(|s| s["name"] == crate::vault_mcp::SERVER)));
+            }
+            return out;
         }
     }
     // Tarefas em segundo plano (Bash com run_in_background, Monitor, subagentes em paralelo).
@@ -249,6 +259,56 @@ fn parse_control_request(v: &Value) -> Vec<AgentEvent> {
     }]
 }
 
+/// Texto do motivo, em português, para o que o Claude Code diz quando o servidor não conecta.
+pub fn vault_error_text(err: &str) -> String {
+    let err = err.trim();
+    if err.eq_ignore_ascii_case("connection closed") {
+        "O servidor do Cofre fechou ao conectar.".into()
+    } else if !err.is_empty() {
+        format!("O servidor do Cofre falhou: {err}")
+    } else {
+        "O servidor do Cofre não conectou.".into()
+    }
+}
+
+fn vault_reason(s: &Value) -> String {
+    let err = s["error"].as_str().unwrap_or("").trim();
+    match (s["status"].as_str().unwrap_or(""), err) {
+        (_, e) if !e.is_empty() => vault_error_text(e),
+        ("needs-auth", _) => "O servidor do Cofre pediu autenticação.".into(),
+        ("disabled", _) => "O servidor do Cofre está desativado.".into(),
+        _ => "O servidor do Cofre não conectou.".into(),
+    }
+}
+
+/// O que o status do servidor `lares` (ou a falta dele) quer dizer para a tela.
+fn vault_event(server: Option<&Value>) -> AgentEvent {
+    match server {
+        None => AgentEvent::Vault { state: VaultState::Failed, detail: Some("O servidor do Cofre não foi iniciado nesta sessão.".into()) },
+        Some(s) => match s["status"].as_str() {
+            Some("connected") => AgentEvent::Vault { state: VaultState::Ok, detail: None },
+            Some("pending") => AgentEvent::Vault { state: VaultState::Pending, detail: None },
+            _ => AgentEvent::Vault { state: VaultState::Failed, detail: Some(vault_reason(s)) },
+        },
+    }
+}
+
+/// Respostas aos pedidos do LARES (`mcp_status` e `mcp_reconnect` do servidor do Cofre).
+fn parse_control_response(v: &Value) -> Vec<AgentEvent> {
+    let r = &v["response"];
+    match r["request_id"].as_str() {
+        Some(VAULT_RECONNECT_ID) => vec![AgentEvent::VaultReconnect {
+            ok: r["subtype"] == "success",
+            error: r["error"].as_str().map(str::to_string),
+        }],
+        Some(VAULT_STATUS_ID) if r["subtype"] == "success" => {
+            let list = r["response"]["mcpServers"].as_array();
+            vec![vault_event(list.and_then(|l| l.iter().find(|s| s["name"] == crate::vault_mcp::SERVER)))]
+        }
+        _ => vec![],
+    }
+}
+
 fn truncate(s: &str, max: usize) -> String {
     if s.chars().count() <= max {
         return s.to_string();
@@ -280,6 +340,24 @@ mod tests {
     fn parses_init() {
         let ev = parse_line(r#"{"type":"system","subtype":"init","session_id":"abc"}"#);
         assert!(matches!(&ev[0], AgentEvent::Started { session_id } if session_id == "abc"));
+    }
+
+    #[test]
+    fn vault_status_from_init_and_responses() {
+        let ev = parse_line(r#"{"type":"system","subtype":"init","session_id":"abc","mcp_servers":[{"name":"lares","status":"connected"}]}"#);
+        assert!(matches!(&ev[1], AgentEvent::Vault { state: VaultState::Ok, detail: None }));
+        let ev = parse_line(r#"{"type":"system","subtype":"init","session_id":"abc","mcp_servers":[{"name":"lares","status":"failed"}]}"#);
+        assert!(matches!(&ev[1], AgentEvent::Vault { state: VaultState::Failed, detail: Some(_) }));
+        // sem a entrada do Cofre, ou sem a lista (versões antigas)
+        let ev = parse_line(r#"{"type":"system","subtype":"init","session_id":"abc","mcp_servers":[]}"#);
+        assert!(matches!(&ev[1], AgentEvent::Vault { state: VaultState::Failed, .. }));
+        assert_eq!(parse_line(r#"{"type":"system","subtype":"init","session_id":"abc"}"#).len(), 1);
+        let ev = parse_line(r#"{"type":"control_response","response":{"subtype":"error","request_id":"lares-vault-reconnect","error":"Connection closed"}}"#);
+        assert!(matches!(&ev[0], AgentEvent::VaultReconnect { ok: false, error: Some(_) }));
+        let ev = parse_line(r#"{"type":"control_response","response":{"subtype":"success","request_id":"lares-vault-status","response":{"mcpServers":[{"name":"lares","status":"connected"}]}}}"#);
+        assert!(matches!(&ev[0], AgentEvent::Vault { state: VaultState::Ok, .. }));
+        // resposta a outro pedido: ignorada
+        assert!(parse_line(r#"{"type":"control_response","response":{"subtype":"success","request_id":"x"}}"#).is_empty());
     }
 
     #[test]

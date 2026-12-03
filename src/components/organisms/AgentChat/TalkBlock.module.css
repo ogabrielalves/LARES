@@ -1,0 +1,40 @@
+/* Conversa entre agentes (rosa): um bloco dentro do chat, com a borda rosa à esquerda */
+.block { border: 1px solid var(--cm-bd); border-radius: 18px; background: var(--cm-soft); overflow: hidden; box-shadow: inset 3px 0 0 var(--cm); }
+.head { display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 18px; }
+.toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: none; background: transparent; color: var(--text); text-align: left; cursor: pointer; font-family: var(--font-ui); }
+.badge { flex: none; width: 34px; height: 34px; border-radius: 11px; background: var(--cm); color: var(--on-cm); display: inline-flex; align-items: center; justify-content: center; }
+.title { flex: 1; min-width: 0; }
+.kicker { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cm); }
+.names { display: flex; align-items: center; gap: 8px; margin-top: 2px; font-size: 15px; font-weight: 600; color: var(--text); }
+.names > svg { color: var(--cm); flex: none; }
+.who { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.sub { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chev { flex: none; display: inline-flex; color: var(--muted); transition: transform 0.2s; }
+.chevOpen { transform: rotate(180deg); }
+.sep { width: 1px; height: 22px; background: var(--cm-bd); }
+.pause { flex: none; width: 32px; height: 32px; border-radius: 9px; border: none; background: transparent; color: var(--cm); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.pause:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+
+.list { padding: 4px 18px 8px; border-top: 1px solid var(--cm-bd); }
+.msg { display: flex; gap: 12px; animation: 0.3s ease-out both talkRise; }
+.rail { flex: none; width: 28px; display: flex; flex-direction: column; align-items: center; padding-top: 14px; }
+.line { flex: 1; width: 2px; margin-top: 6px; border-radius: 2px; background: var(--cm-bd); }
+.body { flex: 1; min-width: 0; padding: 14px 0 12px; }
+.meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.from { font-weight: 600; }
+.meta > svg { color: var(--muted); flex: none; }
+.muted { color: var(--muted); }
+.tag { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--card); color: var(--cm); border: 1px solid var(--cm-bd); }
+.tagOut { background: var(--cm); color: var(--on-cm); border-color: var(--cm); }
+.bubble { margin-top: 6px; padding: 10px 14px; border-radius: 4px 14px 14px 14px; background: var(--card); border: 1px solid var(--cm-bd); font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubbleOut { background: var(--cm-tint); border-color: transparent; }
+.att { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 10px; border-radius: 10px; border: 1px solid var(--cm-bd); background: var(--card); font-size: 13px; font-weight: 500; }
+.att svg { color: var(--muted); }
+.tick { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+
+.writing { display: flex; gap: 12px; align-items: center; padding: 12px 0 16px; animation: 0.3s ease-out both talkRise; }
+.writingText { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; color: var(--cm); }
+.pausedNote { padding: 10px 18px; border-top: 1px solid var(--cm-bd); background: var(--cm-tint); font-size: 13px; color: var(--text); }
+
+@keyframes talkRise { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .msg, .writing { animation: none; } .chev { transition: none; } }

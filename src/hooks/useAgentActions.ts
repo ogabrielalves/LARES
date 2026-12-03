@@ -132,6 +132,17 @@ export function useAgentActions() {
     }
   }, []);
 
+  /** Tenta de novo carregar o Cofre nesta sessão. A resposta chega como evento (`vault`). */
+  const retryVault = useCallback(async (id: string) => {
+    const { applyEvent } = useAgentsStore.getState();
+    applyEvent({ agentId: id, event: { type: 'vault', state: 'pending', detail: 'Tentando carregar o Cofre de novo…' } });
+    try {
+      await api.vaultRetry(id);
+    } catch (e) {
+      applyEvent({ agentId: id, event: { type: 'vault', state: 'failed', detail: api.errorMessage(e) } });
+    }
+  }, []);
+
   /** Pergunta paralela (/btw): a tarefa do agente segue rodando e a resposta chega ao lado, no chat. */
   const askBtw = useCallback(async (id: string, question: string) => {
     const { agents, addBtw, resolveBtw } = useAgentsStore.getState();
@@ -203,5 +214,5 @@ export function useAgentActions() {
     }
   }, []);
 
-  return { askBtw, interruptAndSend, duplicate, refreshContext, sendTo, create, remove, pause, pauseAll, respond, applyInstructions, configure, switchEngine, compact, clear };
+  return { retryVault, askBtw, interruptAndSend, duplicate, refreshContext, sendTo, create, remove, pause, pauseAll, respond, applyInstructions, configure, switchEngine, compact, clear };
 }

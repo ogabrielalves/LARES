@@ -60,6 +60,20 @@ pub enum AgentEvent {
     BackgroundTasks { tasks: Vec<BgTask> },
     /// Uma tarefa terminou: `completed`, `failed`, `killed`/`stopped`…
     TaskEnded { task_id: String, status: String },
+    /// Situação do servidor do Cofre (`lares`) nesta sessão: carregou, está carregando ou falhou.
+    /// `detail`: o motivo (falha) ou "Tentando de novo…" (carregando por tentativa).
+    Vault { state: VaultState, detail: Option<String> },
+    /// Resposta ao pedido de reconectar o Cofre. Só o actor usa; não vai para a tela.
+    #[serde(skip)]
+    VaultReconnect { ok: bool, error: Option<String> },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VaultState {
+    Ok,
+    Pending,
+    Failed,
 }
 
 #[derive(Clone, Debug, Serialize)]

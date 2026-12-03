@@ -100,6 +100,44 @@ pub async fn send_message(
     Ok(())
 }
 
+/// Mensagem de um agente para outro, já conferida pela tela.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Deliver {
+    to_id: String,
+    from_name: String,
+    text: String,
+    #[serde(default)]
+    files: Vec<String>,
+}
+
+/// A tela respondeu a um pedido de um agente (listar ou mandar mensagem). Se há `deliver`, a mensagem
+/// é entregue ao destino antes de o remetente receber a resposta.
+#[tauri::command]
+pub async fn bridge_reply(
+    manager: State<'_, AgentManager>,
+    req_id: String,
+    ok: bool,
+    text: String,
+    deliver: Option<Deliver>,
+) -> AppResult<()> {
+    if let Some(d) = deliver {
+        let msg = Outgoing { text: crate::prompts::peer_message(&d.from_name, &d.text), files: d.files, ..Default::default() };
+        if let Err(e) = manager.send(&d.to_id, Cmd::Send(msg)).await {
+            crate::bridge::reply(&req_id, false, format!("Não consegui entregar a mensagem: {e}"));
+            return Ok(());
+        }
+    }
+    crate::bridge::reply(&req_id, ok, text);
+    Ok(())
+}
+
+/// Tenta de novo carregar o Cofre na sessão do agente (reconecta o servidor `lares`).
+#[tauri::command]
+pub async fn vault_retry(manager: State<'_, AgentManager>, id: String) -> AppResult<()> {
+    manager.send(&id, Cmd::VaultRetry).await
+}
+
 /// Pergunta paralela (/btw): responde numa cópia da conversa, sem parar a tarefa do agente.
 #[tauri::command]
 pub async fn btw_ask(config: AgentConfig, session: String, question: String) -> AppResult<String> {

@@ -153,7 +153,7 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
       return { ...agent, sessionId: null, items: [], streaming: '', lastText: '', contextUsed: 0, tool: null, permission: null, looping: false };
 
     case 'restarted':
-      return { ...agent, items: dequeueAll(agent.items), statusAt: Date.now(), tasks: endTasks(agent.tasks, 'stopped', () => true), alive: true, status: 'idle', sessionId: null, contextUsed: 0, costUsd: 0, streaming: '', tool: null, permission: null, looping: false, compacting: false, contextLoading: false };
+      return { ...agent, vault: { state: 'ok', detail: null }, items: dequeueAll(agent.items), statusAt: Date.now(), tasks: endTasks(agent.tasks, 'stopped', () => true), alive: true, status: 'idle', sessionId: null, contextUsed: 0, costUsd: 0, streaming: '', tool: null, permission: null, looping: false, compacting: false, contextLoading: false };
 
     case 'turnDone':
       return { ...agent, items: dequeue(agent.items), compacting: false, streaming: '', lastText: withoutTags(splitSpeech(event.text).display) || agent.lastText };
@@ -206,6 +206,9 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
       });
       return { ...agent, tasks };
     }
+
+    case 'vault':
+      return { ...agent, vault: { state: event.state, detail: event.detail } };
 
     case 'exited':
       return { ...agent, items: dequeueAll(agent.items), statusAt: Date.now(), tasks: endTasks(agent.tasks, 'stopped', () => true), compacting: false, contextLoading: false, streaming: '', alive: false, tool: null, permission: null, looping: false };

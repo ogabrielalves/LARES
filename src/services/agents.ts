@@ -99,6 +99,17 @@ export const savePastedText = (text: string) => invoke<string>('save_pasted_text
 export const savePastedImage = (bytes: Uint8Array, ext: string) =>
   invoke<string>('save_pasted_image', bytes, { headers: { 'x-ext': ext } });
 
+/** Pedido de um agente (pelas ferramentas do Cofre) para listar os outros ou mandar mensagem a um. */
+export type BridgeRequest = { reqId: string; from: string; op: 'list' | 'send'; to?: string; text?: string; files?: string[] };
+export const onBridgeRequest = (handler: (r: BridgeRequest) => void): Promise<UnlistenFn> =>
+  listen<BridgeRequest>('agent://bridge', (e) => handler(e.payload));
+/** Responde ao agente que pediu. Com `deliver`, o backend entrega a mensagem ao destino antes de responder. */
+export const bridgeReply = (reqId: string, ok: boolean, text: string, deliver?: { toId: string; fromName: string; text: string; files: string[] }) =>
+  invoke<void>('bridge_reply', { reqId, ok, text, deliver: deliver ?? null });
+
+/** Tenta de novo carregar o Cofre na sessão do agente (reconecta o servidor do Cofre). */
+export const vaultRetry = (id: string) => invoke<void>('vault_retry', { id });
+
 /** Pergunta paralela (/btw): responde numa cópia da conversa, sem parar a tarefa do agente. */
 export const btwAsk = (config: AgentConfig, session: string, question: string) =>
   invoke<string>('btw_ask', { config, session, question });

@@ -14,9 +14,9 @@ use tokio::sync::mpsc;
 
 use crate::domain::agent::{valid_effort, valid_model, AgentConfig, AgentStatus, Engine, PermissionMode};
 use crate::infra::deepseek;
-use crate::domain::event::{AgentEnvelope, AgentEvent, Block};
+use crate::domain::event::{AgentEnvelope, AgentEvent, Block, VaultState};
 use crate::error::{AppError, AppResult};
-use crate::infra::stream_parser;
+use crate::infra::stream_parser::{self, VAULT_RECONNECT_ID, VAULT_STATUS_ID};
 use crate::prompts::{self, DenyReason, Outgoing};
 
 pub const EVENT_CHANNEL: &str = "agent://event";
@@ -56,6 +56,8 @@ pub enum Cmd {
     StopTask(String),
     /// Habilidades desligadas neste agente (a lista inteira).
     SetSkills(Vec<String>),
+    /// Tenta de novo carregar o servidor do Cofre nesta sessão (reconecta, sem reiniciar o agente).
+    VaultRetry,
     Shutdown,
 }
 
@@ -221,6 +223,25 @@ fn hide_secrets(ev: &mut AgentEvent) {
     }
 }
 
+/// Pedido ao Claude Code para reconectar o servidor do Cofre.
+fn vault_reconnect_request() -> Value {
+    json!({
+        "type": "control_request",
+        "request_id": VAULT_RECONNECT_ID,
+        "request": { "subtype": "mcp_reconnect", "serverName": crate::vault_mcp::SERVER }
+    })
+}
+
+/// Pedido da situação dos servidores MCP (a resposta diz se o Cofre conectou).
+fn vault_status_request() -> Value {
+    json!({ "type": "control_request", "request_id": VAULT_STATUS_ID, "request": { "subtype": "mcp_status" } })
+}
+
+const VAULT_RETRY_NOTE: &str = "Tentando carregar o Cofre de novo…";
+/// Quanto esperar antes de conferir um Cofre ainda "carregando", e quantas conferências no máximo.
+const VAULT_RECHECK: Duration = Duration::from_secs(3);
+const VAULT_RECHECKS: u8 = 6;
+
 fn permission_response(request_id: &str, body: Value) -> Value {
     json!({
         "type": "control_response",
@@ -276,6 +297,10 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
     if resume.is_none() {
         crate::infra::memory::reset_delivery(&out.id);
     }
+    // Cofre: se não conectar na partida, tenta de novo sozinho uma vez; depois só pelo botão da tela.
+    let mut vault_retried = false;
+    let mut vault_rechecks: u8 = 0;
+    let mut vault_recheck_at: Option<tokio::time::Instant> = None;
     let mut skills_off = cfg.disabled_skills.clone();
     let mut screen_on = cfg.screen_control;
     let mut screen_pending = true;
@@ -283,7 +308,17 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
     out.status(AgentStatus::Idle);
 
     loop {
+        let recheck_at = vault_recheck_at;
         tokio::select! {
+            _ = async {
+                match recheck_at {
+                    Some(t) => tokio::time::sleep_until(t).await,
+                    None => std::future::pending::<()>().await,
+                }
+            } => {
+                vault_recheck_at = None;
+                write_json(&mut stdin, &vault_status_request()).await;
+            }
             cmd = rx.recv() => match cmd {
                 None | Some(Cmd::Shutdown) => { shutdown_requested = true; break; }
                 Some(Cmd::Send(message)) => {
@@ -380,6 +415,12 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                     instructions = p.filter(|t| !t.trim().is_empty());
                     instr_dirty = true;
                 }
+                Some(Cmd::VaultRetry) => {
+                    vault_retried = true;
+                    vault_rechecks = 0;
+                    out.emit(AgentEvent::Vault { state: VaultState::Pending, detail: Some(VAULT_RETRY_NOTE.into()) });
+                    write_json(&mut stdin, &vault_reconnect_request()).await;
+                }
                 Some(Cmd::StopTask(task_id)) => {
                     let req = json!({
                         "type": "control_request",
@@ -414,6 +455,36 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
             line = lines.next_line() => match line {
                 Ok(Some(l)) => {
                     for mut ev in stream_parser::parse_line(&l) {
+                        // Cofre: a reconexão deu certo -> confere o status; deu errado -> avisa o motivo.
+                        if let AgentEvent::VaultReconnect { ok, error } = &ev {
+                            if *ok {
+                                write_json(&mut stdin, &vault_status_request()).await;
+                            } else {
+                                let detail = stream_parser::vault_error_text(error.as_deref().unwrap_or(""));
+                                out.emit(AgentEvent::Vault { state: VaultState::Failed, detail: Some(detail) });
+                            }
+                            continue;
+                        }
+                        if let AgentEvent::Vault { state, detail } = &ev {
+                            match (*state, detail.is_some()) {
+                                // Falhou na partida: uma tentativa automática antes de incomodar.
+                                (VaultState::Failed, _) if !vault_retried => {
+                                    vault_retried = true;
+                                    write_json(&mut stdin, &vault_reconnect_request()).await;
+                                    ev = AgentEvent::Vault { state: VaultState::Pending, detail: Some(VAULT_RETRY_NOTE.into()) };
+                                }
+                                // Ainda carregando: confere de novo daqui a pouco (uns segundos de espera no máximo).
+                                (VaultState::Pending, false) if vault_rechecks < VAULT_RECHECKS => {
+                                    vault_rechecks += 1;
+                                    vault_recheck_at = Some(tokio::time::Instant::now() + VAULT_RECHECK);
+                                }
+                                // Ainda "carregando" depois das conferências: vira falha, com botão.
+                                (VaultState::Pending, false) => {
+                                    ev = AgentEvent::Vault { state: VaultState::Failed, detail: Some("O Cofre demorou demais para carregar.".into()) };
+                                }
+                                _ => {}
+                            }
+                        }
                         if let AgentEvent::Permission { request_id, tool_name, input, suggestions, .. } = &ev {
                             // Modo "Só leitura": nega qualquer ferramenta que altere algo.
                             // O Cofre passa: guardar o que o usuário mandou não mexe no projeto.

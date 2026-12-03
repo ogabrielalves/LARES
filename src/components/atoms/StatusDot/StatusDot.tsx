@@ -20,6 +20,7 @@ export const STATUS_COLOR: Record<StatusKind, string> = {
   web: 'var(--sd-arquivos)',
   espera: 'var(--sd-espera)',
   segundo: 'var(--sd-digitando)',
+  comunicando: 'var(--sd-comunicando)',
   erro: 'var(--sd-erro)',
   concluido: 'var(--sd-online)',
   pausado: 'var(--sd-espera)',
@@ -29,7 +30,7 @@ export const STATUS_COLOR: Record<StatusKind, string> = {
 
 const BRANCH = 'M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9';
 
-/** Indicador de estado do agente: forma e movimento próprios para cada um dos 13 estados. */
+/** Indicador de estado do agente: forma e movimento próprios para cada um dos 14 estados. */
 export function StatusDot({ kind, size = 12, decorative = false }: StatusDotProps) {
   const px = size;
   const d = Math.round(px * 0.72);
@@ -88,6 +89,25 @@ export function StatusDot({ kind, size = 12, decorative = false }: StatusDotProp
           <path d={BRANCH} />
         </svg>,
       );
+    case 'comunicando': {
+      // Duas pontas e dois pontinhos que vão e voltam entre elas.
+      const wc = Math.round(px * 1.9);
+      const dd = Math.max(4, Math.round(px * 0.36));
+      const dm = Math.max(3, Math.round(px * 0.22));
+      const end = (side: 'left' | 'right'): CSSProperties => ({ position: 'absolute', [side]: 0, top: '50%', marginTop: -Math.max(2, Math.round(px * 0.18)), width: dd, height: dd, borderRadius: '50%', background: 'currentColor' });
+      const mid = (cls: string, extra?: CSSProperties) => (
+        <span className={cls} style={{ position: 'absolute', top: '50%', marginTop: -Math.max(1, Math.round(px * 0.11)), width: dm, height: dm, borderRadius: '50%', background: 'currentColor', ...extra }} />
+      );
+      return wrap(
+        <span style={{ position: 'relative', display: 'inline-block', width: wc, height: px, ['--m' as string]: `${dm}px` }}>
+          <span style={end('left')} />
+          <span style={end('right')} />
+          {mid(styles.xr)}
+          {mid(styles.xl, { opacity: 0.7 })}
+        </span>,
+        wc,
+      );
+    }
     case 'erro':
       return wrap(<span className={`${styles.disc} ${styles.glyph} ${styles.shake}`} style={circle({ fontSize: glyph })}>!</span>);
     case 'concluido':

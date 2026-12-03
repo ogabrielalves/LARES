@@ -26,6 +26,8 @@ import { contextColor, toPct } from '@/utils/usage';
 import { liveDisplay } from '@/utils/voiceStyle';
 import { AgentMenu } from './AgentMenu';
 import { ProcessTray } from './ProcessTray';
+import { TalkBlock } from './TalkBlock';
+import { VaultBanner } from './VaultBanner';
 import {
   DecisionRow,
   DiffCard,
@@ -73,6 +75,7 @@ type Row =
   | { t: 'user'; key: string; text: string; files: string[]; at?: number; read: boolean; queued: boolean }
   | { t: 'btw'; key: string; q: string; a: string; state: 'pending' | 'done' | 'error' }
   | { t: 'notice'; key: string; text: string }
+  | { t: 'talk'; key: string; item: Extract<ChatItem, { kind: 'talk' }> }
   | { t: 'error'; key: string; text: string }
   | AgentRow
   | { t: 'typing'; key: string };
@@ -137,6 +140,10 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
       }
       case 'btw':
         rows.push({ t: 'btw', key: it.id, q: it.q, a: it.a, state: it.state });
+        group = null;
+        break;
+      case 'talk':
+        rows.push({ t: 'talk', key: it.id, item: it });
         group = null;
         break;
       case 'notice':
@@ -511,6 +518,12 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
                     <span />
                   </div>
                 );
+              case 'talk':
+                return (
+                  <div key={r.key} className={styles.talkWrap}>
+                    <TalkBlock agentId={id} item={r.item} />
+                  </div>
+                );
               case 'notice':
                 return (
                   <div key={r.key} className={styles.notice} role="status">
@@ -656,6 +669,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
       </div>
 
       <div className={styles.composer}>
+        <VaultBanner agent={agent} />
         <ProcessTray agent={agent} open={trayOpen} onToggle={() => setTrayOpen((o) => !o)} />
         <ChatComposer
           id={`msg-${id}`}
