@@ -68,7 +68,7 @@ fn ask_screen(app: &AppHandle, v: &Value) -> Reply {
     pending().lock().unwrap().insert(req_id.clone(), tx);
     let payload = json!({
         "reqId": req_id,
-        "from": v["from"], "op": v["op"], "to": v["to"], "text": v["text"], "files": v["files"],
+        "from": v["from"], "op": v["op"], "to": v["to"], "text": v["text"], "files": v["files"], "args": v["args"],
     });
     if app.emit(EVENT, payload).is_err() {
         pending().lock().unwrap().remove(&req_id);

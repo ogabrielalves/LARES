@@ -4,8 +4,8 @@ export type Theme = 'light' | 'dark';
 /** Abas das Configurações do app (o modal pode abrir direto numa delas). */
 export type SettingsTab = 'aparencia' | 'comportamento' | 'integracoes' | 'componentes' | 'cofre';
 /** Seções das Configurações do agente (o modal pode abrir direto numa delas). */
-export type AgentSettingsTab = 'geral' | 'modelo' | 'voz' | 'instr' | 'skills' | 'uso' | 'perm' | 'mem';
-export type View = { name: 'agents' } | { name: 'usage' } | { name: 'conversation'; id: string };
+export type AgentSettingsTab = 'geral' | 'modelo' | 'voz' | 'instr' | 'skills' | 'uso' | 'perm' | 'mem' | 'apps';
+export type View = { name: 'agents' } | { name: 'usage' } | { name: 'schedules' } | { name: 'conversation'; id: string };
 export type Modal = null | { name: 'new' } | { name: 'delete'; id: string } | { name: 'instructions'; id: string } | { name: 'voice'; id: string } | { name: 'settings'; tab?: SettingsTab } | { name: 'claudeSettings'; id: string; tab?: AgentSettingsTab };
 
 const THEME_KEY = 'lares-theme';
@@ -33,6 +33,7 @@ type UiState = {
   markSeen: (id: string, count: number) => void;
   setTheme: (t: Theme) => void;
   openUsage: () => void;
+  openSchedules: () => void;
   openConversation: (id: string) => void;
   openModal: (m: Modal) => void;
   closeModal: () => void;
@@ -60,6 +61,7 @@ export const useUiStore = create<UiState>((set) => ({
   select: (selected) => set({ selected }),
   markSeen: (id, count) => set((s) => (s.seen[id] === count ? s : { seen: { ...s.seen, [id]: count } })),
   openUsage: () => set({ view: { name: 'usage' } }),
+  openSchedules: () => set({ view: { name: 'schedules' } }),
   openConversation: (id) => set({ view: { name: 'conversation', id }, selected: id }),
   openModal: (modal) => set({ modal }),
   closeModal: () => set({ modal: null }),

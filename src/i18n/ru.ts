@@ -12,6 +12,7 @@ export const ru: Record<Key, string> = {
   'rail.nav': 'Навигация',
   'rail.agents': 'Агенты',
   'rail.usage': 'Расход',
+  'rail.schedules': 'Расписание',
   'rail.settings': 'Настройки',
   'window.close': 'Закрыть окно',
   'window.minimize': 'Свернуть окно',

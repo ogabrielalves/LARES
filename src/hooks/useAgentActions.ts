@@ -5,6 +5,10 @@ import { forgetSpeech, stopSpeech } from '@/services/speaker';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { metaOf, useUsageStore } from '@/stores/usageStore';
+import { vaultDelete } from '@/services/vault';
+import { useScheduleStore } from '@/stores/scheduleStore';
+import { useRoutinesStore } from '@/stores/routinesStore';
+import { useTelegramStore } from '@/stores/telegramStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { AgentConfig, Decision, DenyReason, Instructions, ToolInput, VoiceMode } from '@/types/agent';
 import { buildHandoff, withHandoff } from '@/utils/handoff';
@@ -56,6 +60,13 @@ export function useAgentActions() {
     stopSpeech(id);
     forgetSpeech(id);
     useAgentsStore.getState().removeAgent(id);
+    useRoutinesStore.getState().dropAgent(id);
+    useScheduleStore.getState().dropAgent(id);
+    const tg = useTelegramStore.getState().links.find((l) => l.agentId === id);
+    if (tg) {
+      useTelegramStore.getState().remove(id);
+      void vaultDelete(tg.vaultId).catch(() => undefined); // o token do bot sai do Cofre junto
+    }
     const ui = useUiStore.getState();
     if (ui.view.name === 'conversation' && ui.view.id === id) ui.openAgents();
     if (ui.selected === id) ui.select(null);

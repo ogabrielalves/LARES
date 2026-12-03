@@ -25,14 +25,15 @@ pub const TOOL_SAVE: &str = "mcp__lares__vault_save";
 pub const TOOL_MEMORY: &str = "mcp__lares__memory_save";
 pub const TOOL_AGENTS: &str = "mcp__lares__agents_list";
 pub const TOOL_SEND: &str = "mcp__lares__agent_send";
+pub const TOOL_SCHEDULE: &str = "mcp__lares__schedule_create";
 /// Liberadas sem perguntar (o usuário já mandou o segredo; listar não mostra valores;
 /// a memória o usuário liga, desliga e edita nas Configurações do agente).
-pub const TOOLS: &[&str] = &[TOOL_LIST, TOOL_SAVE, TOOL_MEMORY, TOOL_AGENTS, TOOL_SEND];
+pub const TOOLS: &[&str] = &[TOOL_LIST, TOOL_SAVE, TOOL_MEMORY, TOOL_AGENTS, TOOL_SEND, TOOL_SCHEDULE];
 
 const INSTRUCTIONS: &str = "Cofre do LARES: senhas, chaves e variáveis guardadas só neste computador, cifradas na conta do usuário. \
 Use vault_list para ver o que já existe (só nomes) e vault_save para guardar um segredo que o usuário passou no chat. \
 Os valores chegam aos agentes como variáveis de ambiente com o mesmo nome. memory_save guarda o que vale lembrar em conversas futuras com este agente. \
-agents_list mostra os outros agentes do LARES e agent_send manda uma mensagem a um deles (a resposta chega depois, como mensagem dele).";
+agents_list mostra os outros agentes do LARES e agent_send manda uma mensagem a um deles (a resposta chega depois, como mensagem dele). schedule_create agenda algo para daqui a alguns minutos, uma vez ou repetindo.";
 
 /// O valor nunca vai para a tela: some da entrada da ferramenta antes de chegar à interface.
 pub fn redact(tool_name: &str, input: &mut Value) {
@@ -106,6 +107,23 @@ Enquanto isso, siga com o que estava fazendo. O usuário vê toda a conversa no 
                 },
                 "required": ["to", "text"]
             }
+        },
+        {
+            "name": "schedule_create",
+            "description": "Agenda uma tarefa para você mesmo fazer daqui a alguns minutos, uma vez ou repetindo (ex.: o usuário pede \"me avisa em 30 minutos\" ou \"valida a migração a cada 10 minutos\"). \
+Quando chegar a hora, o LARES te manda a instrução de volta e você a executa. O usuário vê e controla os agendamentos nas Configurações. Só funciona com o LARES aberto.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "name": { "type": "string", "description": "Título curto (ex.: Validar o progresso da migração)." },
+                    "short": { "type": "string", "description": "Uma linha dizendo o que vai acontecer." },
+                    "action": { "type": "string", "description": "A instrução completa do que fazer quando chegar a hora." },
+                    "quote": { "type": "string", "description": "O pedido do usuário, com as palavras dele." },
+                    "kind": { "type": "string", "enum": ["once", "every"], "description": "once = uma vez; every = repete." },
+                    "minutes": { "type": "integer", "description": "Minutos até a execução (once) ou entre execuções (every). Mínimo 1." }
+                },
+                "required": ["name", "action", "kind", "minutes"]
+            }
         }
     ])
 }
@@ -169,6 +187,12 @@ Não repita o valor na resposta."
                 MemorySave::Replaced(n) => format!("Memória {n} atualizada."),
                 MemorySave::Disabled => "O usuário desligou o registro de memórias deste agente. Nada foi guardado; não tente de novo.".into(),
             })
+        }
+        "schedule_create" => {
+            let addr = BRIDGE.get().ok_or("Agendar só funciona com o LARES aberto.")?;
+            let mut body = json!({ "from": agent, "op": "schedule" });
+            body["args"] = args.clone();
+            crate::bridge::request(addr, body)
         }
         "agents_list" | "agent_send" => {
             let addr = BRIDGE.get().ok_or("A conversa entre agentes só funciona com o LARES aberto.")?;
@@ -271,7 +295,7 @@ mod tests {
     fn lists_tools_and_rejects_bad_names() {
         let list = handle(&json!({"jsonrpc":"2.0","id":1,"method":"tools/list"}), "", "").unwrap();
         let names: Vec<&str> = list["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
-        assert_eq!(names, ["vault_list", "vault_save", "memory_save", "agents_list", "agent_send"]);
+        assert_eq!(names, ["vault_list", "vault_save", "memory_save", "agents_list", "agent_send", "schedule_create"]);
         for t in TOOLS {
             assert!(names.contains(&t.trim_start_matches("mcp__lares__")));
         }

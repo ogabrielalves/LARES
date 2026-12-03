@@ -11,6 +11,7 @@ export const pt = {
   'rail.nav': 'Navegação',
   'rail.agents': 'Agentes',
   'rail.usage': 'Uso',
+  'rail.schedules': 'Agendamentos',
   'rail.settings': 'Configurações',
   'window.close': 'Fechar janela',
   'window.minimize': 'Minimizar janela',

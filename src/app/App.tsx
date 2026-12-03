@@ -16,8 +16,12 @@ import { useUiStore } from '@/stores/uiStore';
 import { useAgentBridge } from '@/hooks/useAgentBridge';
 import { useIslandBridge } from '@/hooks/useIslandBridge';
 import { restoreAgents, usePersistence } from '@/hooks/usePersistence';
+import { useScheduler } from '@/hooks/useScheduler';
+import { useRoutineScheduler } from '@/hooks/useRoutineScheduler';
+import { useTelegramBridge } from '@/hooks/useTelegramBridge';
 import { AgentsPage } from '@/pages/Agents/AgentsPage';
 import { UsagePage } from '@/pages/Usage/UsagePage';
+import { SchedulesPage } from '@/pages/Schedules/SchedulesPage';
 import { ConversationPage } from '@/pages/Conversation/ConversationPage';
 import { DeleteAgentDialog } from '@/pages/DeleteAgent/DeleteAgentDialog';
 import { ClaudeSettingsPage } from '@/pages/ClaudeSettings/ClaudeSettingsPage';
@@ -34,6 +38,9 @@ export function App() {
   useIslandBridge();
   useAgentBridge();
   usePersistence();
+  useRoutineScheduler();
+  useScheduler();
+  useTelegramBridge();
 
   // Tema no <html>
   useEffect(() => {
@@ -156,6 +163,7 @@ export function App() {
     <>
       {view.name === 'agents' && <AgentsPage />}
       {view.name === 'usage' && <UsagePage />}
+      {view.name === 'schedules' && <SchedulesPage />}
       {view.name === 'conversation' && <ConversationPage id={view.id} />}
       {modal?.name === 'new' && <NewAgentPage />}
       {modal?.name === 'claudeSettings' && <ClaudeSettingsPage id={modal.id} tab={modal.tab} />}

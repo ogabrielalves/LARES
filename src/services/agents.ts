@@ -100,7 +100,7 @@ export const savePastedImage = (bytes: Uint8Array, ext: string) =>
   invoke<string>('save_pasted_image', bytes, { headers: { 'x-ext': ext } });
 
 /** Pedido de um agente (pelas ferramentas do Cofre) para listar os outros ou mandar mensagem a um. */
-export type BridgeRequest = { reqId: string; from: string; op: 'list' | 'send'; to?: string; text?: string; files?: string[] };
+export type BridgeRequest = { reqId: string; from: string; op: 'list' | 'send' | 'schedule'; to?: string; text?: string; files?: string[]; args?: Record<string, unknown> };
 export const onBridgeRequest = (handler: (r: BridgeRequest) => void): Promise<UnlistenFn> =>
   listen<BridgeRequest>('agent://bridge', (e) => handler(e.payload));
 /** Responde ao agente que pediu. Com `deliver`, o backend entrega a mensagem ao destino antes de responder. */

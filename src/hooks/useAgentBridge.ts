@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { engineName } from '@/components/atoms/EngineIcon';
 import { bridgeReply, onBridgeRequest, type BridgeRequest } from '@/services/agents';
 import { useAgentsStore } from '@/stores/agentsStore';
+import { useScheduleStore } from '@/stores/scheduleStore';
 import type { Agent } from '@/types/agent';
 
 /** Mensagens que uma conversa entre dois agentes aguenta antes de pausar sozinha (evita ciclos sem fim). */
@@ -37,6 +38,19 @@ async function handle(req: BridgeRequest) {
   const me = agents[req.from];
   if (!me) return reply(false, 'Não achei você na lista de agentes do LARES.');
   const others = order.map((id) => agents[id]).filter((a): a is Agent => !!a && a.id !== me.id);
+
+  if (req.op === 'schedule') {
+    const a = req.args ?? {};
+    const str = (k: string) => (typeof a[k] === 'string' ? (a[k] as string).trim() : '');
+    const min = Math.round(Number(a.minutes));
+    const name = str('name');
+    const act = str('action');
+    if (!name || !act) return reply(false, 'Faltou o nome ou a instrução do agendamento.');
+    if (!Number.isFinite(min) || min < 1 || min > 60 * 24 * 30) return reply(false, 'minutes deve ser um número de 1 a 43200.');
+    const kind = a.kind === 'every' ? 'every' : 'once';
+    useScheduleStore.getState().create({ agentId: me.id, name, short: str('short') || name, act, quote: str('quote'), kind, min });
+    return reply(true, kind === 'every' ? `Agendado: a cada ${min} min. O usuário vê em Configurações > Agendamento. Avise-o em uma frase.` : `Agendado para daqui a ${min} min. O usuário vê em Configurações > Agendamento. Avise-o em uma frase.`);
+  }
 
   if (req.op === 'list') return reply(true, others.length ? others.map(describe).join('\n') : 'Não há outros agentes no LARES.');
 

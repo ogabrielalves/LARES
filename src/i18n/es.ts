@@ -12,6 +12,7 @@ export const es: Record<Key, string> = {
   'rail.nav': 'Navegación',
   'rail.agents': 'Agentes',
   'rail.usage': 'Uso',
+  'rail.schedules': 'Programación',
   'rail.settings': 'Configuración',
   'window.close': 'Cerrar ventana',
   'window.minimize': 'Minimizar ventana',

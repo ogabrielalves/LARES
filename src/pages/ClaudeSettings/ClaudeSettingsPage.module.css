@@ -195,3 +195,137 @@
 .ctxIconBtn { flex: none; width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--chip); color: var(--text); display: inline-flex; align-items: center; justify-content: center; }
 .ctxIconBtn:hover:not(:disabled) { background: var(--chip-strong); }
 .ctxIconBtn:disabled { opacity: 0.5; }
+
+/* Rotinas */
+.panelRot { gap: 14px; }
+.rotHead { display: flex; align-items: center; gap: 12px; }
+.rotHead .note { flex: 1; min-width: 0; line-height: 1.5; }
+.rotIconOff { background: var(--chip); color: var(--muted); }
+.rotEmpty { min-height: 220px; border-radius: 14px; border: 2px dashed var(--border); background: var(--field); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 24px; }
+.rotEmptyIcon { width: 48px; height: 48px; border-radius: 14px; background: var(--chip); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.rotEmptyTitle { font-size: 16px; font-weight: 600; }
+.rotEmptyText { max-width: 340px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.rotBack { align-self: flex-start; height: 34px; padding: 0 12px 0 6px; margin-left: -6px; border-radius: 9px; border: none; background: transparent; color: var(--muted); font: 500 14px var(--font-ui); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.rotBack:hover { background: var(--hover); }
+.rotBlock { display: flex; flex-direction: column; gap: 10px; }
+.rotSeg { display: flex; padding: 3px; border-radius: 12px; background: var(--chip); border: 1px solid var(--border); }
+.rotSegBtn { flex: 1; height: 38px; border-radius: 9px; border: none; background: transparent; color: var(--muted); font: 500 14px var(--font-ui); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.rotSegBtn:disabled { opacity: 0.55; cursor: default; }
+.rotSegOn { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.rotCard { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); }
+.rotChips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rotChip { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: 500 13px var(--font-ui); cursor: pointer; }
+.rotChip:hover { background: var(--hover); }
+.rotChipOn, .rotChipOn:hover { background: var(--text); border-color: var(--text); color: var(--card); }
+.rotWhen { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.rotDays { display: flex; gap: 6px; }
+.rotDay { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: var(--card); color: var(--muted); font: 600 13px var(--font-ui); cursor: pointer; }
+.rotDay:hover { background: var(--hover); }
+.rotDayOn, .rotDayOn:hover { background: var(--switch-on); border-color: var(--switch-on); color: #fff; }
+.rotTime { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.rotTimeInput { height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--field); color: var(--text); font: 500 15px var(--font-ui); outline: none; }
+.rotTimeInput:focus { border-color: var(--text); }
+.rotSummary { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.rotToggle { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.rotChoices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rotChoice { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); text-align: left; cursor: pointer; font-family: var(--font-ui); display: flex; flex-direction: column; gap: 2px; }
+.rotChoice:hover { background: var(--hover); }
+.rotChoiceOn, .rotChoiceOn:hover { border: 2px solid var(--text); padding: 9px 11px; background: var(--sel-row); }
+.rotChoiceLabel { font-size: 14px; font-weight: 600; }
+.rotChoiceDesc { font-size: 12px; color: var(--muted); }
+.rotRuns { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 14px; background: var(--card); overflow: hidden; }
+.rotRuns li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; font-size: 13px; }
+.rotRuns li + li { border-top: 1px solid var(--border); }
+.rotDot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #2f9e5b; }
+.rotDotMute { background: var(--switch-off); }
+.rotRunWhen { flex: 1; min-width: 0; font-weight: 500; }
+.rotRunMute { color: var(--muted); }
+.rotNoRuns { padding: 12px 14px; border-radius: 12px; background: var(--chip); font-size: 13px; color: var(--muted); }
+.rotFoot { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+.rotConfirm { font-size: 13px; font-weight: 600; }
+
+/* Apps */
+.appRow { display: flex; align-items: center; gap: 14px; padding: 14px; }
+.appLogo { flex: none; width: 44px; height: 44px; border-radius: 12px; background: #2aabee; display: inline-flex; align-items: center; justify-content: center; }
+.appName { font-size: 15px; font-weight: 600; }
+.appOk { margin-left: 8px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); vertical-align: 1px; }
+.appChats { margin: 0; padding: 0 14px 10px 72px; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.appChats li { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--chip); font-size: 13px; }
+.appChatName { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.appChatKind { color: var(--muted); }
+
+/* Assistente do Telegram */
+.tgBox { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 26px 26px 22px; text-align: center; }
+.tgHero { display: flex; align-items: center; gap: 12px; }
+.tgLogo { width: 52px; height: 52px; border-radius: 16px; background: #2aabee; display: inline-flex; align-items: center; justify-content: center; }
+.tgDots { display: inline-flex; gap: 5px; }
+.tgDots i { width: 6px; height: 6px; border-radius: 50%; background: #2aabee; animation: 1.2s infinite tgd; }
+.tgDots i:nth-child(2) { animation-delay: 0.2s; }
+.tgDots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes tgd { 0%, 80%, 100% { opacity: 0.3; } 40% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tgDots i { animation: none; } }
+.tgSteps { display: flex; align-items: center; gap: 6px; }
+.tgStep { height: 6px; border-radius: 999px; transition: width 0.25s; }
+.tgHead { display: flex; flex-direction: column; gap: 6px; }
+.tgTitle { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.tgText { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+.tgPick { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; text-align: left; }
+.tgPickBtn { padding: 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-family: var(--font-ui); text-align: left; display: flex; flex-direction: column; gap: 8px; }
+.tgPickBtn:hover { background: var(--hover); }
+.tgPickTitle { font-size: 14px; font-weight: 600; }
+.tgPickSub { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.tgList { width: 100%; box-sizing: border-box; margin: 0; padding: 4px 14px; list-style: none; display: flex; flex-direction: column; border-radius: 14px; background: var(--chip); text-align: left; }
+.tgList li { display: flex; align-items: center; gap: 12px; padding: 10px 0; font-size: 14px; }
+.tgList li + li { border-top: 1px solid var(--border); }
+.tgN { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #2aabee; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.tgForm { width: 100%; display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.tgTokenRow { display: flex; align-items: center; gap: 6px; }
+.tgTokenRow .drInput { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 13px; }
+.tgActions { display: flex; gap: 10px; }
+.tgGo { flex: 1; height: 44px; padding: 0 16px; border-radius: 11px; border: none; background: #2aabee; color: #fff; font: 600 14px var(--font-ui); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.tgGo:disabled { opacity: 0.5; cursor: default; }
+.tgGo .spin { border-color: rgba(255, 255, 255, 0.4); border-top-color: #fff; }
+.tgDone { width: 52px; height: 52px; border-radius: 50%; background: var(--ok-bg); color: var(--ok); display: inline-flex; align-items: center; justify-content: center; }
+.appMore { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--border); font-size: 13px; color: var(--muted); }
+
+/* Agendamento */
+.agRing { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.agSummary { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; background: var(--chip); font-size: 13px; color: var(--muted); }
+.agSummary b { color: var(--text); font-weight: 600; }
+.agLive { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #3e9e4f; animation: 1.2s infinite tgd; }
+.agList { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.agRow { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--card); color: var(--text); text-align: left; cursor: pointer; font-family: var(--font-ui); }
+.agRow:hover { background: var(--hover); }
+.agCd { position: relative; font: 700 13px var(--font-mono); font-variant-numeric: tabular-nums; }
+.agCdBig { position: relative; font: 700 20px var(--font-mono); font-variant-numeric: tabular-nums; }
+.agInfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.agName { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agShort { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agChips { display: flex; gap: 6px; margin-top: 2px; }
+.agChip { height: 22px; padding: 0 9px; border-radius: 999px; background: var(--chip); color: var(--muted); font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; }
+.agHero { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 16px 20px; border-radius: 18px; border: 1px solid var(--border); background: var(--card); text-align: center; }
+.agTitle { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.agState { height: 24px; padding: 0 11px; border-radius: 999px; background: var(--chip); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; }
+.agSub { font-size: 13px; color: var(--muted); }
+.agBlock { display: flex; flex-direction: column; gap: 6px; }
+.agLabel { font-size: 13px; color: var(--muted); padding-left: 2px; }
+.agQuote { padding: 12px 14px; border-radius: 14px; background: var(--chip); display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; }
+.agMeta { font-size: 12px; color: var(--muted); }
+.agAct { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); font-size: 14px; line-height: 1.55; }
+.agDl { margin: 0; display: grid; grid-template-columns: auto 1fr; border: 1px solid var(--border); border-radius: 14px; background: var(--card); overflow: hidden; font-size: 13px; }
+.agDl dt { padding: 11px 14px; color: var(--muted); }
+.agDl dd { margin: 0; padding: 11px 14px; text-align: right; font-weight: 500; }
+.agDl dt:not(:first-of-type), .agDl dt:not(:first-of-type) + dd { border-top: 1px solid var(--border); }
+.agNone { padding: 14px; border-radius: 14px; border: 1px dashed var(--border); font-size: 13px; color: var(--muted); }
+.agBtns { display: flex; gap: 10px; }
+.agBtn { flex: 1; height: 44px; border-radius: 11px; border: 1px solid var(--border); background: var(--chip); color: var(--text); font: 500 14px var(--font-ui); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.agBtn:hover { background: var(--hover); }
+.agAsk { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(212, 80, 63, 0.45); background: rgba(212, 80, 63, 0.08); }
+.agKeep { height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: 500 13px var(--font-ui); cursor: pointer; }
+.agDel { height: 36px; padding: 0 14px; border-radius: 9px; border: none; background: #d4503f; color: #fff; font: 600 13px var(--font-ui); cursor: pointer; }
+.agCancel { align-self: center; height: 40px; padding: 0 14px; border-radius: 10px; border: none; background: transparent; color: #d4503f; font: 500 14px var(--font-ui); cursor: pointer; }
+.agDone li { padding: 0; }
+.agDone li button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: none; background: transparent; color: var(--text); cursor: pointer; font: 500 13px var(--font-ui); }
+.agDone li button:hover { background: var(--hover); }
+.tgHelp { font-size: 12px; line-height: 1.45; color: var(--muted); }
+.tgMono { font-family: var(--font-mono); font-size: 13px; }

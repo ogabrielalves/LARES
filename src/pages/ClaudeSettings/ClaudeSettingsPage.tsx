@@ -16,6 +16,7 @@ import { opencodeModelName } from '@/services/opencode';
 import { skillsList, type Skill } from '@/services/skills';
 import { playPreview, stopPreview } from '@/services/speaker';
 import { useAgentsStore } from '@/stores/agentsStore';
+import { useTelegramStore } from '@/stores/telegramStore';
 import { voiceFor } from '@/stores/settingsStore';
 import { useUiStore, type AgentSettingsTab } from '@/stores/uiStore';
 import type { Agent, DeepseekModelId, Effort, Engine, EnginesStatus, Instructions, ModelId } from '@/types/agent';
@@ -25,6 +26,7 @@ import { GeneralTab } from './parts/GeneralTab';
 import { InstructionsTab } from './parts/InstructionsTab';
 import { MemoryTab } from './parts/MemoryTab';
 import { BrainTab } from './parts/ModelTab';
+import { AppsTab } from './parts/AppsTab';
 import { PermissionsTab } from './parts/PermissionsTab';
 import { SkillsTab } from './parts/SkillsTab';
 import { UsageTab } from './parts/UsageTab';
@@ -43,6 +45,7 @@ const TITLES: Record<Section, string> = {
   instr: 'Instruções',
   skills: 'Habilidades',
   mem: 'Memórias',
+  apps: 'Apps',
   uso: 'Uso',
   perm: 'Permissões',
 };
@@ -107,6 +110,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
   const { configure, switchEngine, applyInstructions } = useAgentActions();
   const { memory, reload: reloadMemory } = useAgentMemory(id);
   const { skills, reload: reloadSkills } = useSkills(agent?.config.projectPath ?? '');
+  const tgLink = useTelegramStore((s) => s.links.find((l) => l.agentId === id));
 
   const [section, setSection] = useState<Section | null>(initialSection ?? null);
   const [draft, setDraft] = useState<Draft | null>(agent ? draftOf(agent) : null);
@@ -226,7 +230,13 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
         ...(config.engine === 'chatgpt' ? [] : [{ id: 'skills', label: 'Habilidades', value: skills ? `${skillsOn} ${skillsOn === 1 ? 'atribuída' : 'atribuídas'}` : '', icon: 'puzzle' } satisfies Row]),
       ],
     },
-    { title: 'Faz', rows: [{ id: 'uso', label: 'Uso', value: '', icon: 'gauge' }] },
+    {
+      title: 'Faz',
+      rows: [
+        { id: 'apps', label: 'Apps', value: tgLink?.chats.length ? 'Telegram' : 'Nenhum conectado', icon: 'grid' },
+        { id: 'uso', label: 'Uso', value: '', icon: 'gauge' },
+      ],
+    },
     { title: 'Regras', rows: [{ id: 'perm', label: 'Permissões', value: config.screenControl ? 'Máquina liberada' : 'Restrito', icon: 'shieldCheck' }] },
   ];
 
@@ -356,6 +366,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
                     />
                   )}
                   {section === 'mem' && <MemoryTab agentId={id} name={config.name} memory={memory} reload={reloadMemory} />}
+                  {section === 'apps' && <AppsTab agent={agent} />}
                   {section === 'uso' && <UsageTab agent={agent} />}
                   {section === 'perm' && <PermissionsTab agent={agent} />}
                 </div>
