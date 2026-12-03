@@ -7,11 +7,14 @@ import { useDictation } from '@/hooks/useDictation';
 import { pickFiles, savePastedText } from '@/services/agents';
 import { useUiStore } from '@/stores/uiStore';
 import { clipboardImagePath } from '@/services/agents';
+import { withQuote } from '@/utils/quote';
 import { clipboardImage, imageExt, savePastedBlob } from '@/utils/pastedImage';
 import styles from './ChatComposer.module.css';
 
 type ChatComposerProps = {
   id: string;
+  /** Agente da conversa: dono da citação e dos preenchimentos de fora. */
+  agentId?: string;
   /** Nome do agente: vira o rótulo e o placeholder. */
   name: string;
   onSend: (text: string, files: string[]) => void | Promise<void>;
@@ -46,6 +49,7 @@ type Command = { id: 'btw' | 'pausar'; name: string; desc: string; icon: IconNam
 /** Caixa de mensagem do chat: anexar, texto, voz, microfone e enviar (estilo mensageiro). */
 export function ChatComposer({
   id,
+  agentId,
   name,
   onSend,
   disabled = false,
@@ -77,7 +81,7 @@ export function ChatComposer({
   const btwOn = btw && canBtw && busy;
 
   // Pedido de fora para preencher a caixa (ex.: "Usar no chat" de uma habilidade).
-  const fill = useUiStore((s) => (s.composerFill?.id === id ? s.composerFill : null));
+  const fill = useUiStore((s) => (s.composerFill?.id === (agentId ?? id) ? s.composerFill : null));
   useLayoutEffect(() => {
     if (!fill) return;
     // Citação: entra depois do que já estava escrito, numa linha nova.
@@ -90,6 +94,15 @@ export function ChatComposer({
     }
     useUiStore.setState({ composerFill: null }); // usado: não volta ao trocar de tela
   }, [fill]);
+
+  // Citação ("Responder citação" no botão direito): cartão acima da caixa, vai junto com a próxima mensagem.
+  const quote = useUiStore((s) => (agentId ? s.quotes[agentId] : undefined));
+  const setQuote = useUiStore((s) => s.setQuote);
+  const quoteRef = useRef(quote);
+  quoteRef.current = quote;
+  useEffect(() => {
+    if (quote) ref.current?.focus();
+  }, [quote]);
 
   // O campo cresce com o texto até um limite.
   useLayoutEffect(() => {
@@ -140,9 +153,10 @@ export function ChatComposer({
 
   /** Envia de verdade (sem perguntar nada). */
   const deliver = (how: 'normal' | 'btw' | 'interrupt') => {
-    const message = textRef.current.trim();
+    const typed = textRef.current.trim();
     const attached = filesRef.current;
-    if (!message && attached.length === 0) return;
+    if (!typed && attached.length === 0) return;
+    const message = how === 'btw' ? typed : withQuote(quoteRef.current, typed);
     if (how === 'btw') {
       if (!message) return;
       onBtw?.(message);
@@ -153,6 +167,7 @@ export function ChatComposer({
       return;
     }
     clear();
+    if (agentId) setQuote(agentId, null);
     void (how === 'interrupt' && onInterruptSend ? onInterruptSend(message, attached) : onSend(message, attached));
   };
 
@@ -399,6 +414,18 @@ export function ChatComposer({
             if (canSend) trySend();
           }}
         >
+          {quote && (
+            <div className={styles.quote}>
+              <Icon name="replay" size={15} style={{ flex: 'none', color: 'var(--muted)' }} />
+              <div className={styles.quoteBody}>
+                <span className={styles.quoteLabel}>Respondendo a</span>
+                <span className={styles.quoteText}>{quote}</span>
+              </div>
+              <button type="button" className={styles.quoteX} aria-label="Remover citação" title="Remover citação" onClick={() => agentId && setQuote(agentId, null)}>
+                <Icon name="close" size={14} strokeWidth={2.2} />
+              </button>
+            </div>
+          )}
           {files.length > 0 && (
             <div className={styles.files}>
               <AttachmentList files={files} onRemove={(p) => setFiles((cur) => cur.filter((f) => f !== p))} />

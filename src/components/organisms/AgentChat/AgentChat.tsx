@@ -9,6 +9,7 @@ import { StatusPill } from '@/components/molecules/StatusPill';
 import { Markdown } from '@/components/molecules/Markdown';
 import { TrafficLights } from '@/components/molecules/TrafficLights';
 import { Bot } from '@/components/organisms/Bot';
+import { splitQuote } from '@/utils/quote';
 import { ChatComposer } from '@/components/organisms/ChatComposer';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { useAgentStatus } from '@/hooks/useAgentStatus';
@@ -558,7 +559,15 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
                       <div className={styles.userLine}>
                         <ReloadButton className={styles.copy} disabled={!agent.alive} onClick={() => void sendTo([id], r.text, r.files)} />
                         <CopyButton text={r.text} className={styles.copy} />
-                        <div className={`${styles.user} selectable`}>{r.text}</div>
+                        {(() => {
+                          const { quote, rest } = splitQuote(r.text);
+                          return (
+                            <div className={`${styles.user} selectable`}>
+                              {quote && <div className={styles.userQuote}>{quote}</div>}
+                              {rest}
+                            </div>
+                          );
+                        })()}
                       </div>
                     )}
                     <div className={styles.meta}>
@@ -673,6 +682,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
         <ProcessTray agent={agent} open={trayOpen} onToggle={() => setTrayOpen((o) => !o)} />
         <ChatComposer
           id={`msg-${id}`}
+          agentId={id}
           name={config.name}
           disabled={!agent.alive}
           busy={busy}

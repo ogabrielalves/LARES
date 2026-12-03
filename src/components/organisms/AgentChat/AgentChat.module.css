@@ -291,3 +291,5 @@
 
 /* Conversa entre agentes: alinhada ao texto dos agentes (depois do avatar) */
 .talkWrap { margin-left: 46px; }
+
+.userQuote { margin: 0 0 8px; padding: 6px 10px; border-left: 3px solid rgba(255, 255, 255, 0.55); border-radius: 6px; background: rgba(255, 255, 255, 0.12); font-size: 13px; line-height: 1.45; opacity: 0.9; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }

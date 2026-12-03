@@ -102,9 +102,7 @@ export function TextMenu() {
   };
   const reply = () => {
     done();
-    if (!menu.agentId || !text.trim()) return;
-    const quote = text.trim().slice(0, 1500).split(/\r?\n/).map((l) => `> ${l}`.trimEnd()).join('\n');
-    useUiStore.getState().fillComposer(menu.agentId, `${quote}\n\n`, true);
+    if (menu.agentId && text.trim()) useUiStore.getState().setQuote(menu.agentId, text);
   };
   const editable = !!field && !field.readOnly && !field.disabled;
   // Dentro da janela mesmo perto da borda.
