@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
-import type { Agent, AgentConfig, AgentEnvelope, ChatItem, Decision, Instructions, TalkMsg } from '@/types/agent';
+import type { Agent, AgentConfig, AgentEnvelope, ChatItem, Decision, Instructions, ScheduleInfo, TalkMsg } from '@/types/agent';
 import { fileBaseName } from '@/utils/attachments';
 import { isBusy } from '@/utils/labels';
 import { nextId, reduceAgent } from './agentReducer';
@@ -20,7 +20,9 @@ type AgentsState = {
   addNotice: (id: string, text: string) => void;
   removeAgent: (id: string) => void;
   applyEvent: (e: AgentEnvelope) => void;
-  pushUser: (ids: string[], text: string, files?: string[]) => void;
+  pushUser: (ids: string[], text: string, files?: string[], hidden?: boolean) => void;
+  /** Cartão de agendamento no chat: criado ou alerta de que chegou a hora. */
+  recordSchedule: (id: string, phase: 'created' | 'alert', info: ScheduleInfo) => void;
   /** Pergunta paralela (/btw): entra no chat como "respondendo" e devolve o id do item. */
   addBtw: (id: string, q: string) => string;
   resolveBtw: (id: string, itemId: string, state: 'done' | 'error', a: string) => void;
@@ -114,7 +116,14 @@ export const useAgentsStore = create<AgentsState>((set) => ({
       return { agents: { ...s.agents, [id]: { ...a, items } } };
     }),
 
-  pushUser: (ids, text, files = []) =>
+  recordSchedule: (id, phase, info) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      return { agents: { ...s.agents, [id]: { ...a, items: [...a.items, { kind: 'schedule', id: nextId('s'), phase, info, at: Date.now() }] } } };
+    }),
+
+  pushUser: (ids, text, files = [], hidden = false) =>
     set((s) => {
       const agents = { ...s.agents };
       for (const id of ids) {
@@ -125,7 +134,7 @@ export const useAgentsStore = create<AgentsState>((set) => ({
         agents[id] = {
           ...a,
           task: text || files.map(fileBaseName).join(', '),
-          items: [...a.items, { kind: 'user', id: nextId('u'), text, files, at: Date.now(), ...(queued ? { queued } : {}) }],
+          items: [...a.items, { kind: 'user', id: nextId('u'), text, files, at: Date.now(), ...(queued ? { queued } : {}), ...(hidden ? { hidden } : {}) }],
         };
       }
       return { agents };

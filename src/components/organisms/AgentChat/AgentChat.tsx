@@ -27,6 +27,7 @@ import { contextColor, toPct } from '@/utils/usage';
 import { liveDisplay } from '@/utils/voiceStyle';
 import { AgentMenu } from './AgentMenu';
 import { ProcessTray } from './ProcessTray';
+import { ScheduleBlock } from './ScheduleBlock';
 import { TalkBlock } from './TalkBlock';
 import { VaultBanner } from './VaultBanner';
 import {
@@ -77,6 +78,7 @@ type Row =
   | { t: 'btw'; key: string; q: string; a: string; state: 'pending' | 'done' | 'error' }
   | { t: 'notice'; key: string; text: string }
   | { t: 'talk'; key: string; item: Extract<ChatItem, { kind: 'talk' }> }
+  | { t: 'schedule'; key: string; item: Extract<ChatItem, { kind: 'schedule' }> }
   | { t: 'error'; key: string; text: string }
   | AgentRow
   | { t: 'typing'; key: string };
@@ -133,7 +135,12 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
       group = null;
     }
     switch (it.kind) {
+      case 'schedule':
+        rows.push({ t: 'schedule', key: it.id, item: it });
+        group = null;
+        break;
       case 'user': {
+        if (it.hidden) break;
         const answeredNow = busy || answered[i + 1];
         rows.push({ t: 'user', key: it.id, text: it.text, files: it.files ?? [], at: it.at, read: answeredNow && !it.queued, queued: !!it.queued });
         group = null;
@@ -523,6 +530,12 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
                 return (
                   <div key={r.key} className={styles.talkWrap}>
                     <TalkBlock agentId={id} item={r.item} />
+                  </div>
+                );
+              case 'schedule':
+                return (
+                  <div key={r.key} className={styles.talkWrap}>
+                    <ScheduleBlock item={r.item} />
                   </div>
                 );
               case 'notice':

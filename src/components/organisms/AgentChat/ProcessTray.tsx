@@ -44,12 +44,10 @@ function lineTone(line: string): string | undefined {
 }
 
 /** Saída da tarefa, lida de novo a cada pouco enquanto ela roda. */
-function TaskLog({ sessionId, task }: { sessionId: string; task: BgTask }) {
+function useTaskOutput(sessionId: string, task: BgTask) {
   const [text, setText] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
   const running = task.status === 'running';
-
   useEffect(() => {
     let alive = true;
     const read = () =>
@@ -64,38 +62,130 @@ function TaskLog({ sessionId, task }: { sessionId: string; task: BgTask }) {
       window.clearInterval(timer);
     };
   }, [sessionId, task.id, running]);
+  return { text, err, running };
+}
 
-  // Segue o fim da saída, a não ser que você tenha rolado para cima.
+/** Rolagem que segue o fim da saída, a não ser que você tenha rolado para cima. */
+function useStick(dep: unknown) {
+  const ref = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   useEffect(() => {
-    const el = boxRef.current;
+    const el = ref.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [text]);
+  }, [dep]);
+  const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+  };
+  return { ref, onScroll };
+}
 
+/** Shell: a saída numa janelinha de terminal (design "Chat V2"). */
+function ShellView({ sessionId, task }: { sessionId: string; task: BgTask }) {
+  const { text, err, running } = useTaskOutput(sessionId, task);
+  const { ref, onScroll } = useStick(text);
   const lines = (text ?? '').replace(/\n+$/, '').split('\n');
   return (
-    <div
-      ref={boxRef}
-      className={`${styles.log} selectable`}
-      onScroll={(e) => {
-        const el = e.currentTarget;
-        stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-      }}
-      aria-live="off"
-    >
-      {err ? (
-        <div data-tone="err">{err}</div>
-      ) : text === null ? (
-        <div className={styles.logMuted}>Lendo a saída…</div>
-      ) : text.trim() === '' ? (
-        <div className={styles.logMuted}>Nada na saída ainda.</div>
-      ) : (
-        lines.map((l, i) => (
-          <div key={i} data-tone={lineTone(l)}>
-            {l || ' '}
+    <div className={styles.term}>
+      <div className={styles.termBar}>
+        <span className={styles.termDots} data-off={!running || undefined} aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className={styles.termTitle}>{task.title} — shell</span>
+        <span className={styles.termState} data-off={!running || undefined}>
+          <span className={`${styles.termPulse} ${running ? styles.live : ''}`} aria-hidden="true" />
+          {statusLabel(task)}
+        </span>
+      </div>
+      <div ref={ref} className={`${styles.termBody} selectable`} onScroll={onScroll} aria-live="off">
+        {task.cmd && (
+          <div className={styles.termCmd}>
+            $ <span>{task.cmd}</span>
           </div>
-        ))
-      )}
+        )}
+        {err ? (
+          <div data-tone="err">{err}</div>
+        ) : text === null ? (
+          <div className={styles.logMuted}>Lendo a saída…</div>
+        ) : text.trim() === '' ? (
+          <div className={styles.logMuted}>Nada na saída ainda.</div>
+        ) : (
+          lines.map((l, i) => (
+            <div key={i} data-tone={lineTone(l)}>
+              {l || ' '}
+            </div>
+          ))
+        )}
+        {running && <span className={styles.cursor} aria-hidden="true" />}
+      </div>
+    </div>
+  );
+}
+
+const SEV = { err: 'ERRO', warn: 'AVISO', info: 'INFO' } as const;
+const stamp = (l: string) => /^\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s*/.exec(l);
+const BARS = 14;
+
+/** Monitor: contadores, atividade recente e a lista de eventos, lidos da saída (design "Chat V2"). */
+function MonitorView({ sessionId, task }: { sessionId: string; task: BgTask }) {
+  const { text, err, running } = useTaskOutput(sessionId, task);
+  const { ref, onScroll } = useStick(text);
+  const lines = (text ?? '').split('\n').filter((l) => l.trim() !== '');
+  const evs = lines.map((l) => {
+    const tone = (lineTone(l) === 'err' ? 'err' : lineTone(l) === 'warn' ? 'warn' : 'info') as keyof typeof SEV;
+    const m = stamp(l);
+    return { tone, time: m?.[1] ?? '', msg: m ? l.slice(m[0].length) : l };
+  });
+  const errN = evs.filter((e) => e.tone === 'err').length;
+  const warnN = evs.filter((e) => e.tone === 'warn').length;
+  // Atividade: a saída dividida em faixas; a altura é quantas linhas caíram em cada uma.
+  const size = Math.max(1, Math.ceil(evs.length / BARS));
+  const buckets = Array.from({ length: BARS }, (_, i) => evs.slice(i * size, (i + 1) * size).length);
+  const max = Math.max(1, ...buckets);
+  return (
+    <div className={styles.mon}>
+      <div className={styles.monStats}>
+        <div className={styles.stat}>
+          <b>{evs.length}</b>
+          <span>eventos</span>
+        </div>
+        <div className={`${styles.stat} ${styles.statErr}`}>
+          <b>{errN}</b>
+          <span>erros</span>
+        </div>
+        <div className={`${styles.stat} ${styles.statWarn}`}>
+          <b>{warnN}</b>
+          <span>avisos</span>
+        </div>
+        <div className={`${styles.stat} ${styles.statBars}`}>
+          <div className={styles.bars} aria-hidden="true">
+            {buckets.map((n, i) => (
+              <span key={i} data-on={running || undefined} style={{ height: `${n ? 22 + (78 * n) / max : 8}%` }} />
+            ))}
+          </div>
+          <span>Atividade recente</span>
+        </div>
+      </div>
+      <div className={styles.monLabel}>{evs.length > 0 ? 'Eventos' : ''}</div>
+      <div ref={ref} className={`${styles.monList} selectable`} onScroll={onScroll} aria-live="off">
+        {err ? (
+          <div className={styles.monEmpty} data-tone="err">{err}</div>
+        ) : text === null ? (
+          <div className={styles.monEmpty}>Lendo a saída…</div>
+        ) : evs.length === 0 ? (
+          <div className={styles.monEmpty}>Nenhum evento ainda.</div>
+        ) : (
+          evs.map((e, i) => (
+            <div key={i} className={styles.ev}>
+              <span className={styles.evTime}>{e.time}</span>
+              <span className={styles.evSev} data-tone={e.tone}>{SEV[e.tone]}</span>
+              <span className={styles.evMsg} title={e.msg}>{e.msg}</span>
+            </div>
+          ))
+        )}
+      </div>
     </div>
   );
 }
@@ -150,13 +240,14 @@ export function ProcessTray({ agent, open, onToggle }: Props) {
               key={t.id}
               type="button"
               className={styles.chip}
+              data-kind={t.kind}
               data-on={on || undefined}
               aria-expanded={open}
               aria-label={`${k.label}: ${t.title}, ${statusLabel(t).toLowerCase()}. ${open ? 'Recolher' : 'Abrir'} lista de processos`}
               title={t.cmd ? `$ ${t.cmd}` : t.title}
               onClick={onToggle}
             >
-              <span className={`${styles.dot} ${on ? styles.live : ''}`} data-tone={on ? 'on' : t.status} aria-hidden="true" />
+              <span className={`${styles.dot} ${on ? styles.live : ''}`} data-tone={on ? 'on' : t.status} data-kind={t.kind} aria-hidden="true" />
               <Icon name={k.icon} size={15} />
               <span className={styles.chipKind}>{k.label}</span>
               <span className={styles.chipMeta}>{meta(t, true)}</span>
@@ -186,7 +277,7 @@ export function ProcessTray({ agent, open, onToggle }: Props) {
               return (
                 <li key={t.id} className={styles.item}>
                   <div className={styles.row}>
-                    <span className={styles.tile} data-on={on || undefined} aria-hidden="true">
+                    <span className={styles.tile} data-kind={t.kind} data-on={on || undefined} aria-hidden="true">
                       <Icon name={k.icon} size={17} />
                     </span>
                     <div className={styles.info}>
@@ -208,7 +299,7 @@ export function ProcessTray({ agent, open, onToggle }: Props) {
                         aria-expanded={showLog}
                         onClick={() => setLogOpen((s) => ({ ...s, [t.id]: !s[t.id] }))}
                       >
-                        {showLog ? 'Recolher saída' : 'Ver saída'}
+                        {showLog ? (t.kind === 'monitor' ? 'Recolher eventos' : 'Recolher saída') : t.kind === 'monitor' ? 'Ver eventos' : 'Ver saída'}
                       </button>
                     )}
                     {on ? (
@@ -228,7 +319,7 @@ export function ProcessTray({ agent, open, onToggle }: Props) {
                       </button>
                     )}
                   </div>
-                  {showLog && canLog && agent.sessionId && <TaskLog sessionId={agent.sessionId} task={t} />}
+                  {showLog && canLog && agent.sessionId && (t.kind === 'monitor' ? <MonitorView sessionId={agent.sessionId} task={t} /> : <ShellView sessionId={agent.sessionId} task={t} />)}
                 </li>
               );
             })}

@@ -33,7 +33,7 @@ const lastTalk = (me: Agent, peerId: string) => {
 };
 
 async function handle(req: BridgeRequest) {
-  const { agents, order, recordTalk, setTalkPaused } = useAgentsStore.getState();
+  const { agents, order, recordTalk, setTalkPaused, recordSchedule } = useAgentsStore.getState();
   const reply = (ok: boolean, text: string, deliver?: Parameters<typeof bridgeReply>[3]) => bridgeReply(req.reqId, ok, text, deliver).catch(() => undefined);
   const me = agents[req.from];
   if (!me) return reply(false, 'Não achei você na lista de agentes do LARES.');
@@ -48,8 +48,9 @@ async function handle(req: BridgeRequest) {
     if (!name || !act) return reply(false, 'Faltou o nome ou a instrução do agendamento.');
     if (!Number.isFinite(min) || min < 1 || min > 60 * 24 * 30) return reply(false, 'minutes deve ser um número de 1 a 43200.');
     const kind = a.kind === 'every' ? 'every' : 'once';
-    useScheduleStore.getState().create({ agentId: me.id, name, short: str('short') || name, act, quote: str('quote'), kind, min });
-    return reply(true, kind === 'every' ? `Agendado: a cada ${min} min. O usuário vê em Configurações > Agendamento. Avise-o em uma frase.` : `Agendado para daqui a ${min} min. O usuário vê em Configurações > Agendamento. Avise-o em uma frase.`);
+    const made = useScheduleStore.getState().create({ agentId: me.id, name, short: str('short') || name, act, quote: str('quote'), kind, min });
+    recordSchedule(me.id, 'created', { scheduleId: made.id, name: made.name, act: made.act, quote: made.quote, kind: made.kind, min: made.min, due: made.due });
+    return reply(true, kind === 'every' ? `Agendado: a cada ${min} min. O usuário já vê um cartão de agendamento no chat e em Agendamentos. Confirme em uma frase curta, sem repetir os detalhes.` : `Agendado para daqui a ${min} min. O usuário já vê um cartão de agendamento no chat e em Agendamentos. Confirme em uma frase curta, sem repetir os detalhes.`);
   }
 
   if (req.op === 'list') return reply(true, others.length ? others.map(describe).join('\n') : 'Não há outros agentes no LARES.');

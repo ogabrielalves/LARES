@@ -68,6 +68,9 @@
   --sd-espera-bg: #fff6e0;
   /* Conversa entre agentes (rosa) */
   --cm: #c2379a; --cm-soft: #fdf3fa; --cm-tint: #f9dff0; --cm-bd: #f0c6e3; --on-cm: #ffffff;
+  /* Agendamento no chat: azul (agendado) e âmbar (alerta) */
+  --sc: #3a73d9; --sc-soft: #f1f6fe; --sc-tint: #dce9fb; --sc-bd: #c3d6f4; --on-sc: #ffffff;
+  --al: #b97300; --al-soft: #fff9e8; --al-tint: #fdeab8; --al-bd: #ecd18a; --on-al: #ffffff;
   /* /btw: pergunta ao lado da tarefa */
   --btw-bg: #e8f0fd; --btw-bd: #bfd3f5; --btw-fg: #1f4e8c; --btw-btn: #3a73d9;
   color-scheme: light;
@@ -135,6 +138,8 @@
   --sd-espera: #f5b83d; --sd-comunicando: #ff8ad1; --sd-erro: #ff6b7f; --sd-inativo: #8a8a8a; --sd-offline: #6b6b6b; --st-on: #171717;
   --sd-espera-bg: #2b2417;
   --cm: #ff8ad1; --cm-soft: #21161e; --cm-tint: #3a2134; --cm-bd: #4d2e44; --on-cm: #1a1a1a;
+  --sc: #74b9ff; --sc-soft: #16202c; --sc-tint: #22344b; --sc-bd: #2f4568; --on-sc: #131a22;
+  --al: #f5b83d; --al-soft: #231e12; --al-tint: #3d3217; --al-bd: #5a4a22; --on-al: #1a1608;
   --btw-bg: #1e2a3d; --btw-bd: #2f4568; --btw-fg: #74b9ff; --btw-btn: #3a73d9;
   color-scheme: dark;
 }

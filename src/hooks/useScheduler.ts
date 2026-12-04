@@ -27,7 +27,8 @@ export function useScheduler() {
         }
         addRun(s.id, 'Executado no horário.');
         replyToTelegram(s.agentId);
-        void sendTo([s.agentId], scheduleMessage(s));
+        useAgentsStore.getState().recordSchedule(s.agentId, 'alert', { scheduleId: s.id, name: s.name, act: s.act, quote: s.quote, kind: s.kind, min: s.min, due: s.due });
+        void sendTo([s.agentId], scheduleMessage(s), [], true);
       }
     };
     tick();

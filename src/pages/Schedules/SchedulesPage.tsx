@@ -7,6 +7,7 @@ import { AppRail } from '@/components/organisms/AppRail';
 import { Bot } from '@/components/organisms/Bot';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { ModalLayout } from '@/components/templates/ModalLayout';
+import { DeleteScheduleDialog } from './DeleteScheduleDialog';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useRoutinesStore, type Routine, type RoutineDay } from '@/stores/routinesStore';
 import { isDone, nextDue, useScheduleStore, type Schedule } from '@/stores/scheduleStore';
@@ -322,14 +323,20 @@ function AgDetail({ v, agent, now, onGone }: { v: V; agent: Agent; now: number; 
           <button type="button" className={cs.agBtn} onClick={togglePause}><Icon name={s.paused ? 'play' : 'pause'} size={15} strokeWidth={2.2} />{s.paused ? 'Retomar' : 'Pausar'}</button>
         </div>
       )}
-      {asking ? (
-        <div className={cs.agAsk}>
-          <span style={{ flex: 1, fontSize: 13, fontWeight: 500 }}>Cancelar este agendamento?</span>
-          <button type="button" className={cs.agKeep} onClick={() => setAsking(false)}>Manter</button>
-          <button type="button" className={cs.agDel} onClick={drop}>Cancelar</button>
-        </div>
-      ) : (
-        <button type="button" className={cs.agCancel} onClick={() => (v.done ? drop() : setAsking(true))}>{v.done ? 'Remover do registro' : 'Cancelar agendamento'}</button>
+      <button type="button" className={cs.agCancel} onClick={() => (v.done ? drop() : setAsking(true))}>{v.done ? 'Remover do registro' : 'Cancelar agendamento'}</button>
+      {asking && (
+        <DeleteScheduleDialog
+          title="Apagar este agendamento?"
+          lead="Ele deixa de executar e some da lista. Essa ação não pode ser desfeita."
+          name={s.name}
+          agent={agent}
+          sub={s.kind === 'every' ? `Repete a cada ${s.min >= 60 && s.min % 60 === 0 ? `${s.min / 60} h` : `${s.min} min`}` : `Executa às ${clock(v.nx)} (${fmtShort(v.nx - Date.now())})`}
+          bullets={['Não vai mais rodar no horário marcado.', 'O histórico de execuções é apagado junto.', `${agent.config.name} não será avisado do cancelamento.`]}
+          onPause={s.paused ? undefined : () => { togglePause(); setAsking(false); }}
+          confirmLabel="Apagar agendamento"
+          onCancel={() => setAsking(false)}
+          onConfirm={drop}
+        />
       )}
     </div>
   );
@@ -384,14 +391,20 @@ function RotDetail({ routine: r, agent, onEdit, onDelete }: { routine: Routine; 
         <button type="button" className={cs.agBtn} onClick={() => patch(r.id, { on: !r.on })}><Icon name={r.on ? 'pause' : 'play'} size={15} strokeWidth={2.2} />{r.on ? 'Pausar' : 'Ativar'}</button>
       </div>
       <button type="button" className={styles.primary} onClick={onEdit}><Icon name="pencil" size={15} strokeWidth={2.2} />Editar rotina</button>
-      {asking ? (
-        <div className={cs.agAsk}>
-          <span style={{ flex: 1, fontSize: 13, fontWeight: 500 }}>Excluir esta rotina?</span>
-          <button type="button" className={cs.agKeep} onClick={() => setAsking(false)}>Manter</button>
-          <button type="button" className={cs.agDel} onClick={onDelete}>Excluir</button>
-        </div>
-      ) : (
-        <button type="button" className={cs.agCancel} onClick={() => setAsking(true)}>Excluir rotina</button>
+      <button type="button" className={cs.agCancel} onClick={() => setAsking(true)}>Excluir rotina</button>
+      {asking && (
+        <DeleteScheduleDialog
+          title="Apagar esta rotina?"
+          lead="Ela deixa de rodar e some da lista. Essa ação não pode ser desfeita."
+          name={r.name}
+          agent={agent}
+          sub={scheduleText(r)}
+          bullets={['Não vai mais rodar nos próximos horários.', `${r.runs.length} ${r.runs.length === 1 ? 'execução do histórico será apagada.' : 'execuções do histórico serão apagadas.'}`, 'Dá para criar outra igual depois, mas do zero.']}
+          onPause={r.on ? () => { patch(r.id, { on: false }); setAsking(false); } : undefined}
+          confirmLabel="Apagar rotina"
+          onCancel={() => setAsking(false)}
+          onConfirm={onDelete}
+        />
       )}
     </div>
   );
@@ -591,25 +604,29 @@ function RoutineModal({ agents, routine, defaultAgent, onClose, onSaved, onDelet
         </div>
 
         <div className={styles.mdlFoot}>
-          {isEdit && !delAsk && (
+          {isEdit && (
             <button type="button" className={styles.footDel} onClick={() => setDelAsk(true)}><Icon name="trash" size={16} strokeWidth={2} />Excluir</button>
           )}
-          {isEdit && delAsk ? (
-            <>
-              <span style={{ flex: 1, fontSize: 13, fontWeight: 500, color: '#d4503f' }}>Excluir esta rotina de vez?</span>
-              <button type="button" className={cs.agKeep} style={{ height: 40 }} onClick={() => setDelAsk(false)}>Manter</button>
-              <button type="button" className={cs.agDel} style={{ height: 40 }} onClick={() => { if (routine) remove(routine.id); onDeleted(); }}>Excluir</button>
-            </>
-          ) : (
-            <>
-              <span style={{ flex: 1 }} />
-              <button type="button" className={styles.footBack} onClick={back}>{!isEdit && step > 0 ? 'Voltar' : 'Cancelar'}</button>
-              <button type="button" className={styles.footGo} aria-disabled={!goOk} style={{ opacity: goOk ? 1 : 0.4, cursor: goOk ? 'pointer' : 'not-allowed' }} onClick={go}>
-                {isEdit ? 'Salvar alterações' : step < LAST ? 'Continuar' : 'Criar rotina'}
-              </button>
-            </>
-          )}
+          <span style={{ flex: 1 }} />
+          <button type="button" className={styles.footBack} onClick={back}>{!isEdit && step > 0 ? 'Voltar' : 'Cancelar'}</button>
+          <button type="button" className={styles.footGo} aria-disabled={!goOk} style={{ opacity: goOk ? 1 : 0.4, cursor: goOk ? 'pointer' : 'not-allowed' }} onClick={go}>
+            {isEdit ? 'Salvar alterações' : step < LAST ? 'Continuar' : 'Criar rotina'}
+          </button>
         </div>
+        {isEdit && delAsk && routine && agent && (
+          <DeleteScheduleDialog
+            title="Apagar esta rotina?"
+            lead="Ela deixa de rodar e some da lista. Essa ação não pode ser desfeita."
+            name={routine.name}
+            agent={agent}
+            sub={scheduleText(routine)}
+            bullets={['Não vai mais rodar nos próximos horários.', `${routine.runs.length} ${routine.runs.length === 1 ? 'execução do histórico será apagada.' : 'execuções do histórico serão apagadas.'}`, 'Dá para criar outra igual depois, mas do zero.']}
+            onPause={routine.on ? () => { patch(routine.id, { on: false }); setDelAsk(false); } : undefined}
+            confirmLabel="Apagar rotina"
+            onCancel={() => setDelAsk(false)}
+            onConfirm={() => { remove(routine.id); onDeleted(); }}
+          />
+        )}
       </div>
     </ModalLayout>,
     document.body,

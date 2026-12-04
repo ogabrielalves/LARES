@@ -76,6 +76,7 @@ export function previewOf(a: Agent): string {
   if (a.status === 'runningTool' && last?.kind === 'tool') return `${toolName(last.name)}: ${summarizeTool(last.name, last.input)}`;
   if (last?.kind === 'error') return last.text;
   if (a.lastText) return plainText(a.lastText);
-  if (last?.kind === 'user') return `Você: ${last.text}`;
+  if (last?.kind === 'schedule') return last.phase === 'alert' ? `Hora do agendamento: ${last.info.name}` : `Agendado: ${last.info.name}`;
+  if (last?.kind === 'user' && !last.hidden) return `Você: ${last.text}`;
   return 'Envie uma mensagem para começar.';
 }

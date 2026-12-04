@@ -16,11 +16,11 @@ import { isBusy } from '@/utils/labels';
 
 /** Ações que juntam backend + store. Os componentes usam só isto. */
 export function useAgentActions() {
-  const sendTo = useCallback(async (ids: string[], text: string, files: string[] = []) => {
+  const sendTo = useCallback(async (ids: string[], text: string, files: string[] = [], hidden = false) => {
     const { agents, pushUser, applyEvent } = useAgentsStore.getState();
     const targets = ids.filter((id) => agents[id]?.alive);
     if (targets.length === 0) return;
-    pushUser(targets, text, files);
+    pushUser(targets, text, files, hidden);
     for (const id of targets) useUsageStore.getState().add(id, metaOf(agents[id]), { userMsgs: 1 });
     try {
       // Cada Claude recebe as regras de voz só se a voz dele estiver ligada (o backend escreve as regras).

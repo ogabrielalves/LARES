@@ -119,7 +119,8 @@ export type DenyReason = 'denied' | 'planChanges' | 'editsRejected';
 
 /** `at`: quando a mensagem apareceu (ms). Opcional para não quebrar itens antigos. */
 export type ChatItem = (
-  | { kind: 'user'; id: string; text: string; files?: string[]; queued?: boolean }
+  /** `hidden`: mensagem interna (o alerta de um agendamento) que não aparece como balão. */
+  | { kind: 'user'; id: string; text: string; files?: string[]; queued?: boolean; hidden?: boolean }
   /** Pergunta paralela (/btw): a tarefa seguiu rodando enquanto isto era respondido. */
   | { kind: 'btw'; id: string; q: string; a: string; state: 'pending' | 'done' | 'error' }
   | { kind: 'assistant'; id: string; text: string }
@@ -137,7 +138,12 @@ export type ChatItem = (
   | ({ kind: 'decision'; id: string } & Decision)
   /** Conversa com outro agente: um bloco por conversa, com as mensagens que foram e as que vieram. */
   | { kind: 'talk'; id: string; peer: TalkPeer; msgs: TalkMsg[]; paused?: boolean }
+  /** Agendamento: `created` quando o agente marcou, `alert` quando chegou a hora. */
+  | { kind: 'schedule'; id: string; phase: 'created' | 'alert'; info: ScheduleInfo }
 ) & { at?: number };
+
+/** Cópia do que importa do agendamento (o cartão segue certo mesmo se ele for apagado). */
+export type ScheduleInfo = { scheduleId: string; name: string; act: string; quote: string; kind: 'once' | 'every'; min: number; due: number };
 
 /** O outro agente da conversa (guardado aqui para o bloco seguir certo mesmo se ele for apagado). */
 export type TalkPeer = { id: string; name: string; accessory: string; color: AgentColor };
