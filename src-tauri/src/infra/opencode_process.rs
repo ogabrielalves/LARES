@@ -126,6 +126,9 @@ struct Out {
 
 impl Out {
     fn emit(&self, mut event: AgentEvent) {
+        if let AgentEvent::Error { message } = &event {
+            crate::logfile::error("agente", format!("[{}] {message}", self.id));
+        }
         if let AgentEvent::Permission { tool_name, input, .. } = &mut event {
             crate::vault_mcp::redact(tool_name, input);
         }

@@ -29,7 +29,15 @@ pub fn servers(agent_id: &str, name: &str) -> Option<(serde_json::Map<String, se
 pub fn write(agent_id: &str, name: &str) -> Option<McpConfig> {
     let (servers, allowed) = servers(agent_id, name)?;
     let path = std::env::temp_dir().join(format!("lares-mcp-{}.json", crate::computer::clean_id(agent_id)));
-    std::fs::write(&path, json!({ "mcpServers": servers }).to_string()).ok()?;
+    for (name, e) in &servers {
+        let args: Vec<String> =
+            e["args"].as_array().into_iter().flatten().map(|a| a.as_str().unwrap_or("").to_string()).collect();
+        crate::logfile::write("app", format!("[{agent_id}] servidor {name}: {} {}", e["command"], crate::logfile::args_for_log(&args)));
+    }
+    if let Err(e) = std::fs::write(&path, json!({ "mcpServers": servers }).to_string()) {
+        crate::logfile::error("app", format!("[{agent_id}] não consegui gravar {}: {e}", path.display()));
+        return None;
+    }
     Some(McpConfig { path, allowed })
 }
 

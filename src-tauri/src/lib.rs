@@ -5,6 +5,7 @@ mod config;
 mod domain;
 mod error;
 mod infra;
+pub(crate) mod logfile;
 mod prompts;
 pub mod vault_mcp;
 pub use infra::shell_filter;
@@ -17,9 +18,29 @@ use services::agent_manager::AgentManager;
 pub fn run() {
     // Garante que nenhum `claude` fique órfão se o app fechar de qualquer jeito.
     infra::job_object::init();
-    tracing_subscriber::fmt().with_max_level(tracing::Level::INFO).try_init().ok();
+    {
+        use tracing_subscriber::prelude::*;
+        tracing_subscriber::registry()
+            .with(tracing_subscriber::fmt::layer().with_filter(tracing_subscriber::filter::LevelFilter::INFO))
+            .with(logfile::TracingLayer)
+            .try_init()
+            .ok();
+    }
     // Antes das janelas: o WebView trava a pasta dele assim que abre.
     config::migrate_legacy_data();
+    logfile::write(
+        "app",
+        format!(
+            "LARES {} aberto ({} {}), exe {}, Claude em {}",
+            env!("CARGO_PKG_VERSION"),
+            std::env::consts::OS,
+            std::env::consts::ARCH,
+            std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default(),
+            infra::claude_process::claude_binary().display()
+        ),
+    );
+
+    bridge::bind();
 
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -84,6 +105,10 @@ pub fn run() {
             commands::links::clipboard_image,
             commands::agents::btw_ask,
             commands::agents::vault_retry,
+            commands::logs::logs_read,
+            commands::logs::logs_clear,
+            commands::logs::logs_open,
+            commands::logs::log_error,
             commands::agents::bridge_reply,
             commands::computer::cua_status,
             commands::computer::cua_install,

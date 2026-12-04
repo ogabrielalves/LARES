@@ -40,6 +40,7 @@ impl AppError {
 
 impl Serialize for AppError {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        crate::logfile::error(&format!("comando {}", self.kind()), self.to_string());
         let mut st = s.serialize_struct("AppError", 2)?;
         st.serialize_field("kind", self.kind())?;
         st.serialize_field("message", &self.to_string())?;

@@ -521,6 +521,7 @@ fn handle_message_for(msg: &Value, agent: Option<&str>) -> Option<Value> {
 }
 
 pub fn run_mcp_server() {
+    crate::logfile::mcp_started(LOG);
     #[cfg(windows)]
     win::init_dpi();
     let args: Vec<String> = std::env::args().collect();
@@ -528,27 +529,47 @@ pub fn run_mcp_server() {
     let label = value_of(LABEL_FLAG).map(|s| clean_label(&s)).unwrap_or_else(|| "LARES".into());
     let agent = value_of(AGENT_FLAG).map(|s| clean_id(&s)).filter(|s| !s.is_empty());
     if let Some(driver) = find_cua_driver() {
+        crate::logfile::write(LOG, format!("usando o cua-driver em {}", driver.display()));
         if proxy::run(&driver, &label, agent.clone()) {
+            crate::logfile::write(LOG, "encerrado (cua-driver)");
             return;
         }
+        crate::logfile::write(LOG, "o cua-driver não abriu; seguindo com as ferramentas próprias");
     }
     // Ferramentas próprias: ao fim de cada tarefa, some com o cursor, a borda e o véu.
     watch_idle(agent.clone(), clear_overlay);
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout();
-    for line in stdin.lock().lines() {
-        let Ok(line) = line else { break };
+    let mut first = true;
+    let why = loop {
+        let mut line = String::new();
+        match stdin.lock().read_line(&mut line) {
+            Ok(0) => break "a entrada fechou (o Claude encerrou a conexão)".to_string(),
+            Ok(_) => {}
+            Err(e) => {
+                crate::logfile::error(LOG, format!("erro lendo a entrada: {e}"));
+                break "erro na entrada".to_string();
+            }
+        }
         if line.trim().is_empty() {
             continue;
         }
-        let Ok(msg) = serde_json::from_str::<Value>(&line) else { continue };
+        let Ok(msg) = serde_json::from_str::<Value>(&line) else {
+            crate::logfile::write(LOG, format!("linha que não é JSON: {}", line.trim()));
+            continue;
+        };
+        crate::vault_mcp::log_message(LOG, &msg, &mut first);
         if let Some(resp) = handle_message_for(&msg, agent.as_deref()) {
-            if writeln!(stdout, "{resp}").and_then(|_| stdout.flush()).is_err() {
-                break;
+            if let Err(e) = writeln!(stdout, "{resp}").and_then(|_| stdout.flush()) {
+                crate::logfile::error(LOG, format!("erro escrevendo a resposta: {e}"));
+                break "erro na saída".to_string();
             }
         }
-    }
+    };
+    crate::logfile::write(LOG, format!("encerrado: {why}"));
 }
+
+const LOG: &str = "mcp computer";
 
 #[cfg(test)]
 mod tests {

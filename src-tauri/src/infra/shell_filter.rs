@@ -319,24 +319,30 @@ pub fn savings(since_ms: u64) -> Savings {
 
 // ---------- Script do prefixo ----------
 
-/// Escreve (ou atualiza) o script do prefixo e devolve o caminho para `CLAUDE_CODE_SHELL_PREFIX`.
-pub fn prefix_script() -> Option<PathBuf> {
+pub fn prefix_script() -> Option<String> {
     let exe = std::env::current_exe().ok()?;
     let exe = exe.to_string_lossy().replace('\\', "/").replace('\'', "'\\''");
     let script = format!(
-        r#"#!/usr/bin/env bash
+        r#"#!/usr/bin/env {BASH_BIN}
 # Gerado pelo LARES: roda o comando do agente e passa a saída pelo filtro do terminal
 # (esconde os segredos do Cofre e resume ruído repetido). LARES_RAW=1 no comando: saída inteira.
 F='{exe}'
 sh="${{BASH:-bash}}"
 [ -f "$F" ] || exec "$sh" -c "$1"
+case "$1" in *" {VAULT}"*|*" {COMPUTER}"*) exec "$sh" -c "$1" ;; esac
+if [ -z "$CLAUDE_CODE_CHILD_SESSION" ]; then
+  case "$1" in *"pwd -P >|"*) ;; *) exec "$sh" -c "$1" ;; esac
+fi
 mode=
 case "$1" in *LARES_RAW=1*) mode=--raw ;; esac
 "$sh" -c "$1" 2> >("$F" {FLAG} $mode >&2) | "$F" {FLAG} $mode
 code=${{PIPESTATUS[0]}}
 wait $! 2>/dev/null
 exit $code
-"#
+"#,
+        VAULT = crate::vault_mcp::FLAG,
+        COMPUTER = crate::computer::MCP_FLAG,
+        BASH_BIN = shebang_bash()?,
     );
     let path = crate::config::data_dir().join("shell-prefix.sh");
     if std::fs::read_to_string(&path).ok().as_deref() != Some(script.as_str()) {
@@ -348,7 +354,78 @@ exit $code
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).ok()?;
         }
     }
-    Some(path)
+    let value = prefix_value(&path);
+    if value.contains(char::is_whitespace) {
+        crate::logfile::error("app", format!("filtro do terminal desligado: o caminho {value} tem espaço"));
+        return None;
+    }
+    Some(value)
+}
+
+#[cfg(not(windows))]
+fn shebang_bash() -> Option<String> {
+    Some("bash".into())
+}
+
+#[cfg(windows)]
+fn shebang_bash() -> Option<String> {
+    let Some(bash) = git_bash() else {
+        crate::logfile::error("app", "filtro do terminal desligado: Git Bash não encontrado");
+        return None;
+    };
+    let value = prefix_value(&bash);
+    if value.contains(char::is_whitespace) {
+        crate::logfile::error("app", format!("filtro do terminal desligado: o caminho do Git Bash {value} tem espaço"));
+        return None;
+    }
+    crate::logfile::write("app", format!("Git Bash do filtro: {value}"));
+    Some(value)
+}
+
+#[cfg(windows)]
+fn git_bash() -> Option<PathBuf> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Some(p) = std::env::var_os("CLAUDE_CODE_GIT_BASH_PATH") {
+        candidates.push(PathBuf::from(p));
+    }
+    if let Some(path) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&path) {
+            if dir.join("git.exe").is_file() {
+                if let Some(root) = dir.parent() {
+                    candidates.push(root.join("bin").join("bash.exe"));
+                }
+            }
+        }
+    }
+    for var in ["ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"] {
+        if let Some(p) = std::env::var_os(var) {
+            candidates.push(PathBuf::from(p).join("Git").join("bin").join("bash.exe"));
+        }
+    }
+    if let Some(p) = std::env::var_os("LOCALAPPDATA") {
+        candidates.push(PathBuf::from(p).join("Programs").join("Git").join("bin").join("bash.exe"));
+    }
+    candidates.into_iter().find(|p| p.is_file())
+}
+
+fn prefix_value(path: &std::path::Path) -> String {
+    #[cfg(windows)]
+    let path = &short_path(path).unwrap_or_else(|| path.to_path_buf());
+    path.to_string_lossy().replace('\\', "/")
+}
+
+#[cfg(windows)]
+fn short_path(path: &std::path::Path) -> Option<PathBuf> {
+    use std::os::windows::ffi::{OsStrExt, OsStringExt};
+    use windows::core::PCWSTR;
+    use windows::Win32::Storage::FileSystem::GetShortPathNameW;
+    if !path.to_string_lossy().contains(' ') {
+        return None;
+    }
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    let mut buf = vec![0u16; 1024];
+    let n = unsafe { GetShortPathNameW(PCWSTR(wide.as_ptr()), Some(&mut buf)) } as usize;
+    (n > 0 && n < buf.len()).then(|| PathBuf::from(std::ffi::OsString::from_wide(&buf[..n])))
 }
 
 #[cfg(test)]

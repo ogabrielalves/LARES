@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 export type Theme = 'light' | 'dark';
 /** Abas das Configurações do app (o modal pode abrir direto numa delas). */
-export type SettingsTab = 'aparencia' | 'comportamento' | 'integracoes' | 'componentes' | 'cofre';
+export type SettingsTab = 'aparencia' | 'comportamento' | 'integracoes' | 'componentes' | 'cofre' | 'logs';
 /** Seções das Configurações do agente (o modal pode abrir direto numa delas). */
 export type AgentSettingsTab = 'geral' | 'modelo' | 'voz' | 'instr' | 'skills' | 'uso' | 'perm' | 'mem' | 'apps';
 export type View = { name: 'agents' } | { name: 'usage' } | { name: 'schedules' } | { name: 'conversation'; id: string };

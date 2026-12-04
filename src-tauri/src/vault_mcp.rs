@@ -244,6 +244,7 @@ fn handle(msg: &Value, label: &str, agent: &str) -> Option<Value> {
 }
 
 pub fn run() {
+    crate::logfile::mcp_started(LOG);
     let args: Vec<String> = std::env::args().collect();
     let label = args
         .iter()
@@ -262,17 +263,44 @@ pub fn run() {
     }
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout();
-    for line in stdin.lock().lines() {
-        let Ok(line) = line else { break };
+    let mut first = true;
+    let why = loop {
+        let mut line = String::new();
+        match stdin.lock().read_line(&mut line) {
+            Ok(0) => break "a entrada fechou (o Claude encerrou a conexão)".to_string(),
+            Ok(_) => {}
+            Err(e) => {
+                crate::logfile::error(LOG, format!("erro lendo a entrada: {e}"));
+                break "erro na entrada".to_string();
+            }
+        }
         if line.trim().is_empty() {
             continue;
         }
-        let Ok(msg) = serde_json::from_str::<Value>(&line) else { continue };
+        let Ok(msg) = serde_json::from_str::<Value>(&line) else {
+            crate::logfile::write(LOG, format!("linha que não é JSON: {}", line.trim()));
+            continue;
+        };
+        log_message(LOG, &msg, &mut first);
         if let Some(resp) = handle(&msg, &label, &agent) {
-            if writeln!(stdout, "{resp}").and_then(|_| stdout.flush()).is_err() {
-                break;
+            if let Err(e) = writeln!(stdout, "{resp}").and_then(|_| stdout.flush()) {
+                crate::logfile::error(LOG, format!("erro escrevendo a resposta: {e}"));
+                break "erro na saída".to_string();
             }
         }
+    };
+    crate::logfile::write(LOG, format!("encerrado: {why}"));
+}
+
+const LOG: &str = "mcp lares";
+
+pub(crate) fn log_message(source: &str, msg: &Value, first: &mut bool) {
+    let method = msg["method"].as_str().unwrap_or("?");
+    if *first || method == "initialize" {
+        *first = false;
+        crate::logfile::write(source, format!("mensagem: {method} (cliente {})", msg["params"]["clientInfo"]));
+    } else if method == "tools/call" {
+        crate::logfile::write(source, format!("ferramenta: {}", msg["params"]["name"].as_str().unwrap_or("?")));
     }
 }
 

@@ -33,12 +33,22 @@ pub fn address() -> Option<String> {
     ADDR.get().cloned()
 }
 
+static LISTENER: Mutex<Option<TcpListener>> = Mutex::new(None);
+
+pub fn bind() {
+    match TcpListener::bind("127.0.0.1:0").and_then(|l| Ok((l.local_addr()?.port(), l))) {
+        Ok((port, listener)) => {
+            let _ = ADDR.set(format!("{port}:{}", uuid::Uuid::new_v4().simple()));
+            *LISTENER.lock().unwrap() = Some(listener);
+        }
+        Err(e) => crate::logfile::error("app", format!("a ponte entre agentes não abriu: {e}")),
+    }
+}
+
 /// Abre a porta local e passa a repassar os pedidos dos agentes à tela.
 pub fn start(app: AppHandle) {
-    let Ok(listener) = TcpListener::bind("127.0.0.1:0") else { return };
-    let Ok(port) = listener.local_addr().map(|a| a.port()) else { return };
-    let token = uuid::Uuid::new_v4().simple().to_string();
-    let _ = ADDR.set(format!("{port}:{token}"));
+    let Some(listener) = LISTENER.lock().unwrap().take() else { return };
+    let Some(token) = ADDR.get().and_then(|a| a.split_once(':')).map(|(_, t)| t.to_string()) else { return };
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
             let app = app.clone();

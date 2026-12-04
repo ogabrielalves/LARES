@@ -1,5 +1,6 @@
 import { Icon } from '@/components/atoms/Icon';
 import { useAgentActions } from '@/hooks/useAgentActions';
+import { useUiStore } from '@/stores/uiStore';
 import type { Agent } from '@/types/agent';
 import styles from './AgentChat.module.css';
 
@@ -9,6 +10,7 @@ import styles from './AgentChat.module.css';
  */
 export function VaultBanner({ agent }: { agent: Agent }) {
   const { retryVault } = useAgentActions();
+  const openModal = useUiStore((s) => s.openModal);
   const { state, detail } = agent.vault;
   // "Carregando" sem motivo é a partida normal: só aparece quando é uma nova tentativa.
   const retrying = state === 'pending' && !!detail;
@@ -27,6 +29,12 @@ export function VaultBanner({ agent }: { agent: Agent }) {
             : `${detail ? `${detail} ` : ''}${agent.config.name} fica sem as senhas e variáveis do Cofre até carregar.`}
         </div>
       </div>
+      {!retrying && (
+        <button type="button" className={styles.vaultBtn} onClick={() => openModal({ name: 'settings', tab: 'logs' })}>
+          <Icon name="terminal" size={15} />
+          Ver logs
+        </button>
+      )}
       {!retrying && (
         <button type="button" className={styles.vaultBtn} onClick={() => void retryVault(agent.id)}>
           <Icon name="replay" size={15} />

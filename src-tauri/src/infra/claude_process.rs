@@ -165,6 +165,7 @@ fn spawn_child(id: &str, cfg: &AgentConfig, resume: Option<&str>) -> AppResult<C
     cmd.env("CLAUDE_CODE_DISABLE_AUTO_MEMORY", "1");
     // Filtro do terminal: cada comando do Bash passa pelo LARES (esconde segredos do Cofre, resume ruído).
     if let Some(prefix) = crate::infra::shell_filter::prefix_script() {
+        crate::logfile::write("app", format!("filtro do terminal: {prefix}"));
         cmd.env("CLAUDE_CODE_SHELL_PREFIX", prefix);
     }
     // DeepSeek: o mesmo Claude Code, apontado para a API da DeepSeek (a chave vai só por variável de ambiente).
@@ -178,6 +179,7 @@ fn spawn_child(id: &str, cfg: &AgentConfig, resume: Option<&str>) -> AppResult<C
     // "computer" (tela, com o cua-driver quando instalado; o nome do Claude aparece no cursor).
     // Liberados sem perguntar: o Cofre e olhar a tela. Clicar e digitar seguem o modo de permissão.
     if let Some(mcp) = crate::infra::mcp_config::write(id, &cfg.name) {
+        crate::logfile::write("app", format!("[{id}] config MCP em {}", mcp.path.display()));
         cmd.arg("--mcp-config").arg(mcp.path);
         cmd.arg("--allowedTools").arg(mcp.allowed.join(","));
     }
@@ -188,7 +190,48 @@ fn spawn_child(id: &str, cfg: &AgentConfig, resume: Option<&str>) -> AppResult<C
         .kill_on_drop(true);
     #[cfg(windows)]
     cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    cmd.spawn().map_err(|e| AppError::SpawnFailed(e.to_string()))
+    crate::logfile::write(
+        "app",
+        format!("[{id}] iniciando {} na pasta {} (retomando: {})", claude_binary().display(), cfg.project_path, resume.unwrap_or("não")),
+    );
+    cmd.spawn().map_err(|e| {
+        crate::logfile::error("app", format!("[{id}] o Claude não iniciou: {e}"));
+        AppError::SpawnFailed(e.to_string())
+    })
+}
+
+fn log_mcp_status(id: &str, list: &[Value]) {
+    let s: Vec<String> = list
+        .iter()
+        .map(|s| {
+            let err = s["error"].as_str().map(|e| format!(" ({e})")).unwrap_or_default();
+            format!("{}={}{err}", s["name"].as_str().unwrap_or("?"), s["status"].as_str().unwrap_or("?"))
+        })
+        .collect();
+    let failed = list.iter().any(|s| {
+        matches!(s["name"].as_str(), Some(n) if n == crate::vault_mcp::SERVER || n == "computer")
+            && !matches!(s["status"].as_str(), Some("connected" | "pending"))
+    });
+    let line = format!("[{id}] servidores MCP: {}", s.join(", "));
+    if failed { crate::logfile::error("app", line) } else { crate::logfile::write("app", line) }
+}
+
+fn vault_failure_detail(id: &str, session: &str, detail: Option<String>) -> Option<String> {
+    let errors = crate::logfile::claude_mcp_errors(crate::vault_mcp::SERVER, session);
+    for e in &errors {
+        crate::logfile::error("app", format!("[{id}] Claude Code sobre o lares: {e}"));
+    }
+    if errors.is_empty() {
+        crate::logfile::error("app", format!("[{id}] Cofre falhou ({}); o Claude Code não deixou log do lares", detail.as_deref().unwrap_or("sem motivo")));
+    }
+    let Some(last) = errors.last() else { return detail };
+    let first_line = last.lines().next().unwrap_or("").trim();
+    let short: String = first_line.chars().take(200).collect();
+    Some(match detail {
+        Some(d) if !d.contains(&short) => format!("{d} Motivo: {short}"),
+        Some(d) => d,
+        None => format!("Motivo: {short}"),
+    })
 }
 
 struct Out {
@@ -198,6 +241,9 @@ struct Out {
 
 impl Out {
     fn emit(&self, event: AgentEvent) {
+        if let AgentEvent::Error { message } = &event {
+            crate::logfile::error("agente", format!("[{}] {message}", self.id));
+        }
         let _ = self.app.emit(EVENT_CHANNEL, AgentEnvelope { agent_id: self.id.clone(), event });
     }
     fn status(&self, status: AgentStatus) {
@@ -274,10 +320,16 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
     let last_err = Arc::new(Mutex::new(String::new()));
     {
         let last_err = last_err.clone();
+        let id = out.id.clone();
         tauri::async_runtime::spawn(async move {
             let mut lines = BufReader::new(stderr).lines();
+            let mut logged = 0u32;
             while let Ok(Some(l)) = lines.next_line().await {
                 tracing::debug!("stderr: {l}");
+                if logged < 200 && !l.trim().is_empty() {
+                    logged += 1;
+                    crate::logfile::write("claude stderr", format!("[{id}] {l}"));
+                }
                 let mut g = last_err.lock().unwrap();
                 if g.len() > 2000 {
                     g.clear();
@@ -302,6 +354,7 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
     }
     // Cofre: se não conectar na partida, tenta de novo sozinho uma vez; depois só pelo botão da tela.
     let mut vault_retried = false;
+    let mut session_id = resume.clone().unwrap_or_default();
     let mut vault_rechecks: u8 = 0;
     let mut vault_recheck_at: Option<tokio::time::Instant> = None;
     let mut skills_off = cfg.disabled_skills.clone();
@@ -457,6 +510,17 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
             },
             line = lines.next_line() => match line {
                 Ok(Some(l)) => {
+                    if l.contains("\"mcp_servers\"") || l.contains("\"mcpServers\"") {
+                        if let Ok(v) = serde_json::from_str::<Value>(&l) {
+                            if let Some(sid) = v["session_id"].as_str() {
+                                session_id = sid.to_string();
+                            }
+                            let list = v["mcp_servers"].as_array().or_else(|| v["response"]["response"]["mcpServers"].as_array());
+                            if let Some(list) = list {
+                                log_mcp_status(&out.id, list);
+                            }
+                        }
+                    }
                     for mut ev in stream_parser::parse_line(&l) {
                         // Cofre: a reconexão deu certo -> confere o status; deu errado -> avisa o motivo.
                         if let AgentEvent::VaultReconnect { ok, error } = &ev {
@@ -464,7 +528,8 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                                 write_json(&mut stdin, &vault_status_request()).await;
                             } else {
                                 let detail = stream_parser::vault_error_text(error.as_deref().unwrap_or(""));
-                                out.emit(AgentEvent::Vault { state: VaultState::Failed, detail: Some(detail) });
+                                let detail = vault_failure_detail(&out.id, &session_id, Some(detail));
+                                out.emit(AgentEvent::Vault { state: VaultState::Failed, detail });
                             }
                             continue;
                         }
@@ -472,6 +537,7 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                             match (*state, detail.is_some()) {
                                 // Falhou na partida: uma tentativa automática antes de incomodar.
                                 (VaultState::Failed, _) if !vault_retried => {
+                                    vault_failure_detail(&out.id, &session_id, detail.clone());
                                     vault_retried = true;
                                     write_json(&mut stdin, &vault_reconnect_request()).await;
                                     ev = AgentEvent::Vault { state: VaultState::Pending, detail: Some(VAULT_RETRY_NOTE.into()) };
@@ -483,7 +549,11 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                                 }
                                 // Ainda "carregando" depois das conferências: vira falha, com botão.
                                 (VaultState::Pending, false) => {
-                                    ev = AgentEvent::Vault { state: VaultState::Failed, detail: Some("O Cofre demorou demais para carregar.".into()) };
+                                    let detail = vault_failure_detail(&out.id, &session_id, Some("O Cofre demorou demais para carregar.".into()));
+                                    ev = AgentEvent::Vault { state: VaultState::Failed, detail };
+                                }
+                                (VaultState::Failed, _) => {
+                                    ev = AgentEvent::Vault { state: VaultState::Failed, detail: vault_failure_detail(&out.id, &session_id, detail.clone()) };
                                 }
                                 _ => {}
                             }
@@ -535,6 +605,7 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
             None
         }
     };
+    crate::logfile::write("app", format!("[{}] Claude encerrou (código {code:?}, pedido pelo app: {shutdown_requested})", out.id));
     if !shutdown_requested {
         let err = last_err.lock().unwrap().trim().to_string();
         let msg = if err.is_empty() { "O Claude parou de responder.".to_string() } else { err };

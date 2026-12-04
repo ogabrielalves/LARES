@@ -4,6 +4,7 @@ pub mod computer;
 pub mod deepseek;
 pub mod history;
 pub mod links;
+pub mod logs;
 pub mod memory;
 pub mod skills;
 pub mod overlay;

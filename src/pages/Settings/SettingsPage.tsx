@@ -13,6 +13,7 @@ import { IntegrationsTab } from './parts/IntegrationsTab';
 import { ComponentsTab } from './parts/components/ComponentsTab';
 import { summary } from './parts/components/logic';
 import { VaultTab } from './parts/vault/VaultTab';
+import { LogsTab } from './parts/logs/LogsTab';
 import { useComponentsStore } from '@/stores/componentsStore';
 import styles from './SettingsPage.module.css';
 
@@ -24,6 +25,7 @@ const TABS: { id: Tab; label: Key; icon: IconName }[] = [
   { id: 'integracoes', label: 'settings.tab.integrations', icon: 'key' },
   { id: 'componentes', label: 'settings.tab.components', icon: 'chip' },
   { id: 'cofre', label: 'settings.tab.vault', icon: 'safe' },
+  { id: 'logs', label: 'settings.tab.logs', icon: 'terminal' },
 ];
 
 /** Configurações do app. A voz fica na configuração de cada Claude. Tudo é rascunho até clicar em Salvar. */
@@ -98,6 +100,7 @@ export function SettingsPage() {
             {tab === 'comportamento' && <BehaviorTab mode={mode} notify={notify} onMode={setMode} onNotify={setNotify} />}
             {tab === 'componentes' && <ComponentsTab onGoTo={setTab} />}
             {tab === 'cofre' && <VaultTab />}
+            {tab === 'logs' && <LogsTab />}
             {tab === 'integracoes' && <IntegrationsTab fishSaved={hasSavedKey} onFishSaved={() => setHasSavedKey(true)} />}
           </div>
         </div>
