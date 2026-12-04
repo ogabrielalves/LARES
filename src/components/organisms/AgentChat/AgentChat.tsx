@@ -1,12 +1,13 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { CodeBlock } from '@/components/atoms/CodeBlock';
+import { CodeCard } from '@/components/molecules/CodeCard';
 import { EngineIcon, engineName } from '@/components/atoms/EngineIcon';
 import { Icon } from '@/components/atoms/Icon';
 import { LoopTag } from '@/components/atoms/LoopTag';
 import { CopyButton } from '@/components/molecules/CopyButton';
 import { ReloadButton } from '@/components/molecules/ReloadButton';
 import { StatusPill } from '@/components/molecules/StatusPill';
-import { Markdown } from '@/components/molecules/Markdown';
+import { Markdown, splitCode } from '@/components/molecules/Markdown';
 import { TrafficLights } from '@/components/molecules/TrafficLights';
 import { Bot } from '@/components/organisms/Bot';
 import { splitQuote } from '@/utils/quote';
@@ -707,23 +708,33 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
                         const first = i === 0 ? styles.first : '';
                         switch (b.t) {
                           case 'text':
-                            return (
-                              <div key={b.key} className={styles.bubbleLine}>
-                                <div className={`${styles.bubble} ${first}`}>
-                                  <Markdown text={b.text} />
+                          case 'live': {
+                            // O código vai num cartão próprio, fora da bolha; o texto em volta continua em bolhas.
+                            const parts = splitCode(b.text);
+                            const live = b.t === 'live';
+                            return parts.map((p, k) => {
+                              const pk = `${b.key}-${k}`;
+                              if (p.t === 'code') return <CodeCard key={pk} code={p.code} lang={p.lang} />;
+                              const corner = k === 0 ? first : '';
+                              if (live)
+                                return (
+                                  <div key={pk} className={`${styles.bubble} ${corner}`}>
+                                    <div className={styles.liveText}>
+                                      <Markdown text={p.text} />
+                                      {k === parts.length - 1 && <span className={styles.caret} aria-hidden="true" />}
+                                    </div>
+                                  </div>
+                                );
+                              return (
+                                <div key={pk} className={styles.bubbleLine}>
+                                  <div className={`${styles.bubble} ${corner}`}>
+                                    <Markdown text={p.text} />
+                                  </div>
+                                  <CopyButton text={p.text} className={styles.copy} />
                                 </div>
-                                <CopyButton text={b.text} className={styles.copy} />
-                              </div>
-                            );
-                          case 'live':
-                            return (
-                              <div key={b.key} className={`${styles.bubble} ${first}`}>
-                                <div className={styles.liveText}>
-                                  <Markdown text={b.text} />
-                                  <span className={styles.caret} aria-hidden="true" />
-                                </div>
-                              </div>
-                            );
+                              );
+                            });
+                          }
                           case 'steps':
                             return <Steps key={b.key} tools={b.tools} project={config.projectPath} />;
                           case 'plan':

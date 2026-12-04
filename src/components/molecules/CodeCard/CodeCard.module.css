@@ -1,0 +1,30 @@
+/* Bloco de código do chat: escuro nos dois temas (design "Chat com código V2"). */
+.card { align-self: stretch; min-width: 0; border-radius: 14px; background: #0d1117; border: 1px solid #30363d; border-top: 3px solid; overflow: hidden; box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.7); animation: 0.25s ease-out both codeFade; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 9px 10px 9px 12px; background: #161b22; border-bottom: 1px solid #30363d; }
+.tag { flex: none; min-width: 24px; height: 24px; padding: 0 3px; box-sizing: border-box; border-radius: 7px; color: #fff; font: 700 11px var(--font-mono); display: inline-flex; align-items: center; justify-content: center; }
+.label { font-size: 13px; font-weight: 600; color: #e6edf3; }
+.auto { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; background: rgba(210, 168, 255, 0.14); color: #d2a8ff; font-size: 11px; font-weight: 600; }
+.grow { flex: 1; }
+.pick { position: relative; display: inline-flex; align-items: center; color: #8b949e; }
+.pick select { height: 30px; padding: 0 24px 0 10px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: #c9d1d9; font: 500 12px var(--font-ui); appearance: none; cursor: pointer; }
+.pick select:focus-visible { outline: 2px solid #58a6ff; outline-offset: 1px; }
+.pick :global(svg) { position: absolute; right: 8px; pointer-events: none; }
+.copy { height: 30px; padding: 0 12px 0 10px; border-radius: 8px; border: 1px solid #30363d; background: transparent; color: #c9d1d9; font: 500 12.5px var(--font-ui); cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.copy:hover { background: rgba(127, 127, 127, 0.14); }
+.copied, .copied:hover { background: rgba(63, 185, 80, 0.16); color: #7ee787; border-color: rgba(63, 185, 80, 0.5); }
+.ico, .pop { display: inline-flex; }
+.pop { animation: 0.25s ease-out both codePop; }
+.body { overflow-x: auto; padding: 12px 0; }
+.body::-webkit-scrollbar { height: 8px; }
+.body::-webkit-scrollbar-thumb { background: rgba(127, 127, 127, 0.35); border-radius: 8px; }
+.line { display: flex; min-width: max-content; font: 13px/1.7 var(--font-mono); }
+.line:hover { background: rgba(255, 255, 255, 0.04); }
+.num { flex: none; width: 44px; padding-right: 14px; box-sizing: border-box; text-align: right; color: #484f58; user-select: none; }
+.src { white-space: pre; padding-right: 18px; color: #e6edf3; }
+.more { width: 100%; height: 36px; border: none; border-top: 1px solid #30363d; background: #161b22; color: #9da7b3; font: 500 12.5px var(--font-ui); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.more:hover { background: #1c222b; }
+.more :global(svg) { transition: transform 0.2s; }
+
+@keyframes codeFade { 0% { opacity: 0; transform: translateY(4px); } 100% { opacity: 1; transform: none; } }
+@keyframes codePop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .card, .pop { animation: none; } }

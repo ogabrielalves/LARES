@@ -130,6 +130,37 @@ function parse(src: string): Node[] {
   return nodes;
 }
 
+export type TextPart = { t: 'text'; text: string } | { t: 'code'; code: string; lang: string };
+
+/**
+ * Separa os blocos ``` do resto da resposta: no chat o código vai num cartão próprio, fora das bolhas.
+ * Um bloco ainda aberto (resposta chegando) vai até o fim.
+ */
+export function splitCode(src: string): TextPart[] {
+  const parts: TextPart[] = [];
+  const lines = src.replace(/\r\n/g, '\n').split('\n');
+  let buf: string[] = [];
+  const flush = () => {
+    const text = buf.join('\n').trim();
+    if (text) parts.push({ t: 'text', text });
+    buf = [];
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const open = /^\s*```(.*)$/.exec(lines[i]);
+    if (!open) {
+      buf.push(lines[i]);
+      continue;
+    }
+    flush();
+    const code: string[] = [];
+    i++;
+    while (i < lines.length && !lines[i].trim().startsWith('```')) code.push(lines[i++]);
+    parts.push({ t: 'code', code: code.join('\n'), lang: open[1].trim().split(/\s+/)[0] ?? '' });
+  }
+  flush();
+  return parts;
+}
+
 /** Só refaz quando o texto muda (as bolhas antigas não são recalculadas a cada pedaço da resposta nova). */
 export const Markdown = memo(function Markdown({ text }: { text: string }) {
   const nodes = useMemo(() => parse(text), [text]);

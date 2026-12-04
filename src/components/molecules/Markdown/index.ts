@@ -1,1 +1,1 @@
-﻿export { Markdown } from './Markdown';
+﻿export { Markdown, splitCode, type TextPart } from './Markdown';
