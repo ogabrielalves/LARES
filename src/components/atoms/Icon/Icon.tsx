@@ -65,6 +65,8 @@ const PATHS = {
   arrowUp: 'M12 19V5M5 12l7-7 7 7',
   swap: 'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',
   chevronDown: 'M6 9l6 6 6-6',
+  chevronsUp: 'M17 11l-5-5-5 5M17 18l-5-5-5 5',
+  flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
   arrowUpRight: 'M7 17L17 7M8 7h9v9',
   arrowDownLeft: 'M17 7L7 17M16 17H7V8',
   checks: 'M2 12.5l4.5 4.5L15 8M10 15.5l1.5 1.5L21 8',

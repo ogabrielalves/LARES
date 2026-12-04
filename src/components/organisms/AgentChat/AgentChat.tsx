@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { CodeBlock } from '@/components/atoms/CodeBlock';
 import { EngineIcon, engineName } from '@/components/atoms/EngineIcon';
 import { Icon } from '@/components/atoms/Icon';
@@ -84,10 +84,10 @@ type Row =
   | { t: 'typing'; key: string };
 
 /** Agrupa os itens do chat como num mensageiro: respostas seguidas viram um bloco só, e cada interação vira seu cartão. */
-function buildRows(agent: Agent, newFrom: number | null): Row[] {
+function buildRows(agent: Agent, newFrom: number | null, from = 0): Row[] {
   const rows: Row[] = [];
   const items = agent.items;
-  const hasNew = newFrom !== null && newFrom > 0 && items.slice(newFrom).some((it) => it.kind === 'assistant');
+  const hasNew = newFrom !== null && newFrom > from && items.slice(newFrom).some((it) => it.kind === 'assistant');
   let lastDay = '';
   let group: AgentRow | null = null;
   const busy = isBusy(agent.status);
@@ -95,14 +95,17 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
   const working = agent.status === 'thinking' || agent.status === 'runningTool';
   // Só o plano mais recente aparece (cada atualização do TodoWrite substitui a anterior).
   let lastPlan = '';
-  for (const it of items) if (it.kind === 'tool' && it.name === 'TodoWrite') lastPlan = it.id;
+  for (let i = items.length - 1; i >= from && !lastPlan; i--) {
+    const it = items[i];
+    if (it.kind === 'tool' && it.name === 'TodoWrite') lastPlan = it.id;
+  }
 
   // Calculado de trás para frente (uma passada só): o que vem depois de cada item.
   // movedOn[i] = depois de i já veio texto, erro, decisão, você, ou resultado de ferramenta; answered[i] = veio algo que não é seu.
   const n = items.length;
   const movedOn: boolean[] = new Array(n + 1).fill(false);
   const answered: boolean[] = new Array(n + 1).fill(false);
-  for (let i = n - 1; i >= 0; i--) {
+  for (let i = n - 1; i >= from; i--) {
     const x = items[i];
     if (x.kind === 'btw') {
       movedOn[i] = movedOn[i + 1];
@@ -121,7 +124,8 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
     return group;
   };
 
-  items.forEach((it, i) => {
+  for (let i = from; i < n; i++) {
+    const it = items[i];
     if (it.at) {
       const day = dayLabel(it.at);
       if (day !== lastDay) {
@@ -191,7 +195,7 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
         break;
       }
     }
-  });
+  }
 
   // Arquivos que o agente criou em cada bloco de respostas (quando ele já terminou aquele bloco).
   const agentRows = rows.filter((r): r is AgentRow => r.t === 'agent');
@@ -213,6 +217,21 @@ function buildRows(agent: Agent, newFrom: number | null): Row[] {
   if (live) tail().blocks.push({ t: 'live', key: 'live', text: live });
   else if ((agent.status === 'thinking' || agent.status === 'runningTool') && !agent.permission) rows.push({ t: 'typing', key: 'typing' });
   return rows;
+}
+
+/** Quantos itens o chat mostra ao abrir e quantos a mais a cada "Ver mensagens anteriores". */
+const PAGE = 60;
+
+/** Dica do botão: quantas mensagens vêm no próximo lote e de que dia ("12 mensagens de ontem"). */
+function olderHint(items: ChatItem[], from: number): string {
+  const chunk = items.slice(Math.max(0, from - PAGE), from);
+  const n = chunk.filter((it) => it.kind === 'assistant' || (it.kind === 'user' && !it.hidden)).length;
+  if (!n) return '';
+  const days = new Set(chunk.flatMap((it) => (it.at ? [dayLabel(it.at)] : [])));
+  const word = n === 1 ? 'mensagem' : 'mensagens';
+  if (days.size !== 1) return `${n} ${word}`;
+  const [d] = days;
+  return `${n} ${word} de ${d === 'Hoje' || d === 'Ontem' ? d.toLowerCase() : d}`;
 }
 
 /** Última mensagem que você mandou (para "Tentar de novo" e "Gerar de novo"). */
@@ -384,7 +403,32 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [id, count, agent?.permission, agent?.status, agent?.streaming.length]);
 
-  const rows = useMemo(() => (agent ? buildRows(agent, newFrom) : []), [agent, newFrom]);
+  // Só as mensagens recentes vão para a tela; as antigas entram com "Ver mensagens anteriores".
+  // O início fica fixo ao chegar mensagem nova (não "anda" enquanto você lê).
+  const [from, setFrom] = useState(() => Math.max(0, count - PAGE));
+  const [loadedOlder, setLoadedOlder] = useState(false);
+  const [loadingOlder, startOlder] = useTransition();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const keepFromBottom = useRef<number | null>(null);
+  const start = Math.min(from, count);
+  useEffect(() => {
+    if (count < from) setFrom(0); // conversa limpa
+  }, [count, from]);
+  const loadOlder = () => {
+    const el = scrollRef.current;
+    if (el) keepFromBottom.current = el.scrollHeight - el.scrollTop;
+    setLoadedOlder(true);
+    startOlder(() => setFrom((f) => Math.max(0, Math.min(f, count) - PAGE)));
+  };
+  // Mantém na tela a mesma mensagem que você via antes de as anteriores entrarem em cima.
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el || keepFromBottom.current === null) return;
+    el.scrollTop = el.scrollHeight - keepFromBottom.current;
+    keepFromBottom.current = null;
+  }, [from]);
+
+  const rows = useMemo(() => (agent ? buildRows(agent, newFrom, start) : []), [agent, newFrom, start]);
   const lastAgentKey = useMemo(() => {
     const last = rows[rows.length - 1];
     return last?.t === 'agent' ? last.key : null;
@@ -497,8 +541,26 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
         </div>
       </header>
 
-      <div className={styles.scroll}>
+      <div className={styles.scroll} ref={scrollRef}>
         <div className={styles.messages}>
+          {(start > 0 || loadedOlder) && (
+            <div className={styles.older}>
+              <span className={styles.olderLine} />
+              {start > 0 ? (
+                <button type="button" className={styles.olderBtn} aria-busy={loadingOlder} onClick={loadOlder} disabled={loadingOlder}>
+                  {loadingOlder ? <span className={styles.olderSpin} aria-hidden="true" /> : <Icon name="chevronsUp" size={16} strokeWidth={2.2} />}
+                  {loadingOlder ? 'Carregando mensagens…' : 'Ver mensagens anteriores'}
+                  {!loadingOlder && olderHint(agent.items, start) && <span className={styles.olderHint}>{`  ·  ${olderHint(agent.items, start)}`}</span>}
+                </button>
+              ) : (
+                <span className={styles.olderStart}>
+                  <Icon name="flag" size={14} />
+                  Início da conversa
+                </span>
+              )}
+              <span className={styles.olderLine} />
+            </div>
+          )}
           {rows.length === 0 && (
             <div className={styles.empty}>
               <span className={styles.emptyIcon} aria-hidden="true">

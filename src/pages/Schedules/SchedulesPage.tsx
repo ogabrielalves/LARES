@@ -8,6 +8,7 @@ import { Bot } from '@/components/organisms/Bot';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { ModalLayout } from '@/components/templates/ModalLayout';
 import { DeleteScheduleDialog } from './DeleteScheduleDialog';
+import { useShallow } from 'zustand/react/shallow';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useRoutinesStore, type Routine, type RoutineDay } from '@/stores/routinesStore';
 import { isDone, nextDue, useScheduleStore, type Schedule } from '@/stores/scheduleStore';
@@ -64,8 +65,11 @@ type Sel = { tab: Tab; id: string } | null;
 
 /** Agendamentos: tudo que os agentes têm marcado (pedidos no chat) e as rotinas, num lugar só. */
 export function SchedulesPage() {
-  const agents = useAgentsStore((s) => s.agents);
+  // Só redesenha quando muda a lista ou a configuração (nome, cor...) de um agente; não a cada
+  // pedacinho de texto que um agente escreve. O resto do agente é lido na hora (a tela já se refaz a cada segundo).
+  useAgentsStore(useShallow((s) => s.order.map((id) => s.agents[id]?.config)));
   const order = useAgentsStore((s) => s.order);
+  const agents = useAgentsStore.getState().agents;
   const items = useScheduleStore((s) => s.items);
   const routines = useRoutinesStore((s) => s.routines);
   const removeRoutine = useRoutinesStore((s) => s.remove);

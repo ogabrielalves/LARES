@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { Icon } from '@/components/atoms/Icon';
 import { AppRail } from '@/components/organisms/AppRail';
@@ -39,6 +39,62 @@ function RowLine({ agent, preview }: { agent: Agent; preview: string }) {
   const shown = says ? text : preview;
   return <span className={`${styles.rowPreview} ${kind === 'espera' ? styles.rowPreviewAsk : ''}`}>{shown}</span>;
 }
+
+/**
+ * Uma conversa da lista. Memoizada: enquanto um agente escreve, só a linha dele se refaz
+ * (as outras recebem o mesmo agente e a mesma prévia).
+ */
+const ConvRow = memo(function ConvRow({
+  row: { agent: a, at, unread: n, needs: ask, preview },
+  on,
+  onSelect,
+  onOpen,
+  onMenu,
+}: {
+  row: Row;
+  on: boolean;
+  onSelect: (id: string) => void;
+  onOpen: (id: string) => void;
+  onMenu: (m: { id: string; x: number; y: number }) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`${styles.row} ${on ? styles.rowOn : ''} ${ask ? styles.rowNeeds : ''}`}
+      aria-current={on ? 'true' : undefined}
+      onClick={() => onSelect(a.id)}
+      onDoubleClick={() => onOpen(a.id)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onMenu({ id: a.id, x: e.clientX, y: e.clientY });
+      }}
+      title="Clique duas vezes para abrir em tela cheia"
+    >
+      <RowAvatar agent={a} size={48} />
+      <div className={styles.rowBody}>
+        <div className={styles.rowTop}>
+          <span className={styles.rowName}>{a.config.name}</span>
+          {a.config.title && <span className={styles.rowTitle} title={a.config.title}>{a.config.title}</span>}
+          <span className={styles.rowChip} title={a.config.projectPath}>{folderName(a.config.projectPath)}</span>
+          <span className={styles.rowTime}>{listTime(at)}</span>
+        </div>
+        <div className={styles.rowBottom}>
+          <RowLine agent={a} preview={preview} />
+          {n > 0 && (
+            <span className={styles.unread} aria-label={`${n} ${n === 1 ? 'mensagem nova' : 'mensagens novas'}`}>
+              {n}
+            </span>
+          )}
+          {ask && (
+            <span className={styles.bell} role="img" aria-label="Precisa de você">
+              <Icon name="bell" size={13} strokeWidth={2.4} />
+            </span>
+          )}
+        </div>
+      </div>
+    </button>
+  );
+}, (p, q) => p.on === q.on && p.row.agent === q.row.agent && p.row.at === q.row.at && p.row.unread === q.row.unread && p.row.needs === q.row.needs && p.row.preview === q.row.preview);
 
 /** Tela de Agentes: lista de conversas à esquerda e o chat do agente escolhido. */
 export function AgentsPage() {
@@ -137,47 +193,9 @@ export function AgentsPage() {
                 {s.title}
                 <span className={`${styles.cnt} ${s.tone}`}>{s.rows.length}</span>
               </h2>
-              {s.rows.map(({ agent: a, at, unread: n, needs: ask, preview }) => {
-                const on = a.id === selected;
-                return (
-                  <button
-                    key={a.id}
-                    type="button"
-                    className={`${styles.row} ${on ? styles.rowOn : ''} ${ask ? styles.rowNeeds : ''}`}
-                    aria-current={on ? 'true' : undefined}
-                    onClick={() => select(a.id)}
-                    onDoubleClick={() => openConversation(a.id)}
-                    onContextMenu={(e) => {
-                      e.preventDefault();
-                      setCtx({ id: a.id, x: e.clientX, y: e.clientY });
-                    }}
-                    title="Clique duas vezes para abrir em tela cheia"
-                  >
-                    <RowAvatar agent={a} size={48} />
-                    <div className={styles.rowBody}>
-                      <div className={styles.rowTop}>
-                        <span className={styles.rowName}>{a.config.name}</span>
-                        {a.config.title && <span className={styles.rowTitle} title={a.config.title}>{a.config.title}</span>}
-                        <span className={styles.rowChip} title={a.config.projectPath}>{folderName(a.config.projectPath)}</span>
-                        <span className={styles.rowTime}>{listTime(at)}</span>
-                      </div>
-                      <div className={styles.rowBottom}>
-                        <RowLine agent={a} preview={preview} />
-                        {n > 0 && (
-                          <span className={styles.unread} aria-label={`${n} ${n === 1 ? 'mensagem nova' : 'mensagens novas'}`}>
-                            {n}
-                          </span>
-                        )}
-                        {ask && (
-                          <span className={styles.bell} role="img" aria-label="Precisa de você">
-                            <Icon name="bell" size={13} strokeWidth={2.4} />
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+              {s.rows.map((r) => (
+                <ConvRow key={r.agent.id} row={r} on={r.agent.id === selected} onSelect={select} onOpen={openConversation} onMenu={setCtx} />
+              ))}
             </section>
           ))}
           {agents.length > 0 && shown.length === 0 && <div className={styles.none}>{q ? 'Nenhum agente encontrado.' : 'Nenhuma conversa não lida.'}</div>}

@@ -152,6 +152,15 @@
   padding: 4px 12px;
   border-radius: 999px;
 }
+.older { display: flex; align-items: center; gap: 14px; }
+.olderLine { flex: 1; height: 1px; background: var(--border); }
+.olderBtn { height: 40px; padding: 0 16px 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: 500 13.5px var(--font-ui); cursor: pointer; display: inline-flex; align-items: center; gap: 9px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); white-space: pre; }
+.olderBtn:hover { background: var(--hover); }
+.olderBtn:disabled { cursor: progress; }
+.olderHint { color: var(--muted); font-weight: 400; }
+.olderSpin { width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--border); border-top-color: var(--text); animation: 0.8s linear infinite olderSpin; }
+@keyframes olderSpin { to { transform: rotate(360deg); } }
+.olderStart { height: 34px; padding: 0 14px; border-radius: 999px; background: var(--chip); color: var(--muted); font-size: 12.5px; display: inline-flex; align-items: center; gap: 8px; }
 .newDiv { display: flex; align-items: center; gap: 14px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--new-fg); }
 .newDiv > span { flex: 1; height: 1px; background: var(--new-line); }
 .notice { align-self: center; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); background: var(--chip); border: 1px solid var(--border); padding: 6px 12px; border-radius: 999px; }

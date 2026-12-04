@@ -170,8 +170,11 @@ export function App() {
 
   return (
     <>
-      <div key={view.name} className="view" data-dir={dir}>
-        {view.name === 'agents' && <AgentsPage />}
+      {/* Agentes fica sempre montada (só escondida): voltar para ela não refaz a lista e o chat. */}
+      <div className="view" data-dir={view.name === 'agents' ? dir : undefined} hidden={view.name !== 'agents'}>
+        <AgentsPage />
+      </div>
+      <div key={view.name} className="view" data-dir={dir} hidden={view.name === 'agents'}>
         {view.name === 'usage' && <UsagePage />}
         {view.name === 'schedules' && <SchedulesPage />}
         {view.name === 'conversation' && <ConversationPage id={view.id} />}

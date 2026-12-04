@@ -63,8 +63,17 @@ export function unreadCount(a: Agent, seen: number | undefined): number {
   return n;
 }
 
+/** Prévia já calculada por agente: o objeto do agente só muda quando ele muda, então dá para reaproveitar. */
+const previews = new WeakMap<Agent, string>();
+
 /** Linha de prévia na lista de conversas. */
 export function previewOf(a: Agent): string {
+  let p = previews.get(a);
+  if (p === undefined) previews.set(a, (p = computePreview(a)));
+  return p;
+}
+
+function computePreview(a: Agent): string {
   const live = liveDisplay(a.streaming);
   if (live) return plainText(live).slice(-160);
   if (a.status === 'waitingUser' && a.permission) {
