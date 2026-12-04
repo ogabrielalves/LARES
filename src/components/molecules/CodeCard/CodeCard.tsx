@@ -22,7 +22,7 @@ export const CodeCard = memo(function CodeCard({ code, lang = '' }: CodeCardProp
   const named = langFromFence(lang);
   const detected = useMemo(() => (named ? null : detectLang(code)), [named, code]);
   const [over, setOver] = useState<LangKey | null>(null);
-  const key: LangKey = over ?? named ?? detected ?? 'bash';
+  const key: LangKey = over ?? named ?? detected ?? 'txt';
   const L = LANGS[key];
   const auto = !named && !over;
 

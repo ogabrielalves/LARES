@@ -2,7 +2,7 @@
 
 export type LangKey =
   | 'java' | 'kotlin' | 'csharp' | 'cpp' | 'js' | 'ts' | 'python' | 'go' | 'rust' | 'php' | 'ruby' | 'sql' | 'bash'
-  | 'powershell' | 'git' | 'docker' | 'json' | 'yaml' | 'html' | 'css' | 'xml' | 'md';
+  | 'powershell' | 'git' | 'docker' | 'json' | 'yaml' | 'html' | 'css' | 'xml' | 'md' | 'txt';
 
 export const LANGS: Record<LangKey, { label: string; tag: string; color: string }> = {
   java: { label: 'Java', tag: 'J', color: '#E76F00' },
@@ -27,6 +27,7 @@ export const LANGS: Record<LangKey, { label: string; tag: string; color: string 
   css: { label: 'CSS', tag: 'css', color: '#1572B6' },
   xml: { label: 'XML', tag: 'xml', color: '#0E7490' },
   md: { label: 'Markdown', tag: 'md', color: '#6E7681' },
+  txt: { label: 'Texto', tag: 'txt', color: '#57606A' },
 };
 
 export const LANG_KEYS = Object.keys(LANGS) as LangKey[];
@@ -42,7 +43,8 @@ const ALIASES: Record<string, LangKey> = {
   powershell: 'powershell', ps: 'powershell', ps1: 'powershell', pwsh: 'powershell', git: 'git',
   docker: 'docker', dockerfile: 'docker', json: 'json', jsonc: 'json', json5: 'json', yaml: 'yaml', yml: 'yaml',
   html: 'html', htm: 'html', vue: 'html', svelte: 'html', css: 'css', scss: 'css', sass: 'css', less: 'css',
-  xml: 'xml', svg: 'xml', xaml: 'xml', csproj: 'xml', md: 'md', markdown: 'md',
+  xml: 'xml', svg: 'xml', xaml: 'xml', csproj: 'xml', md: 'md', markdown: 'md', mdx: 'md',
+  txt: 'txt', text: 'txt', plain: 'txt', plaintext: 'txt', output: 'txt', log: 'txt',
 };
 
 /** A linguagem que o agente escreveu depois do ```, se o LARES conhece. */
@@ -51,6 +53,7 @@ export const langFromFence = (name: string): LangKey | null => ALIASES[name.trim
 /** Reconhece a linguagem pelo conteúdo (quando o bloco veio sem nome). */
 export function detectLang(code: string): LangKey {
   const sc = Object.fromEntries(LANG_KEYS.map((k) => [k, 0])) as Record<LangKey, number>;
+  // Texto puro só ganha quando nada mais pontua.
   const add = (re: RegExp, k: LangKey, n: number) => {
     if (re.test(code)) sc[k] += n;
   };
@@ -82,7 +85,8 @@ export function detectLang(code: string): LangKey {
   add(/@media|@import|@font-face/, 'css', 3);
   if ((code.match(/^\s*(?:-\s+)?[\w./-]+:(\s|$)/gm) ?? []).length >= 3 && !/[{;]/.test(code)) sc.yaml += 6;
   add(/^#{1,6}\s\w|\*\*\w[^*]*\*\*/m, 'md', 3);
-  return LANG_KEYS.reduce((a, k) => (sc[k] > sc[a] ? k : a), 'bash' as LangKey);
+  // Nada parecido com código: texto puro.
+  return LANG_KEYS.reduce((a, k) => (sc[k] > sc[a] ? k : a), 'txt' as LangKey);
 }
 
 type Kind = 'kw' | 'str' | 'cmt' | 'num' | 'type' | 'fn' | 'ann' | 'vr' | 'flag' | 'def' | 'op' | 'plus';
@@ -130,6 +134,7 @@ const RULES: Record<LangKey, Rule[]> = {
   html: [R(/<!--.*?-->/, 'cmt'), R(/<\/?[A-Za-z][\w:-]*/, 'kw'), R(/\/?>/, 'kw'), R(/[\w:-]+(?==)/, 'type'), R(/"[^"]*"|'[^']*'/, 'str'), R(/&\w+;/, 'num')],
   xml: [R(/<!--.*?-->/, 'cmt'), R(/<\?[\w-]+|\?>/, 'ann'), R(/<\/?[A-Za-z][\w:.-]*/, 'kw'), R(/\/?>/, 'kw'), R(/[\w:-]+(?==)/, 'type'), R(/"[^"]*"|'[^']*'/, 'str')],
   css: [R(/\/\*.*?\*\//, 'cmt'), R(/@[\w-]+/, 'kw'), R(/"[^"]*"|'[^']*'/, 'str'), R(/#[0-9a-fA-F]{3,8}\b/, 'num'), R(/-?\b\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw|ms|s|deg)?\b/, 'num'), R(/[\w-]+(?=\s*:)/, 'fn'), R(/[.#][A-Za-z_][\w-]*/, 'type'), R(/!important/, 'kw')],
+  txt: [],
   md: [R(/#{1,6}\s.*/, 'kw', { first: true }), R(/\*\*[^*]+\*\*/, 'type'), R(/`[^`]+`/, 'str'), R(/\[[^\]]*\]\([^)]*\)/, 'fn'), R(/(?:[-*]|\d+\.)\s/, 'op', { first: true })],
 };
 
