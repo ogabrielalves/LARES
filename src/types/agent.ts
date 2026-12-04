@@ -143,7 +143,7 @@ export type ChatItem = (
 ) & { at?: number };
 
 /** Cópia do que importa do agendamento (o cartão segue certo mesmo se ele for apagado). */
-export type ScheduleInfo = { scheduleId: string; name: string; act: string; quote: string; kind: 'once' | 'every'; min: number; due: number };
+export type ScheduleInfo = { scheduleId: string; name: string; act: string; quote: string; kind: 'once' | 'every'; min: number; due: number; /** Quando o usuário pediu (ms). */ made?: number };
 
 /** O outro agente da conversa (guardado aqui para o bloco seguir certo mesmo se ele for apagado). */
 export type TalkPeer = { id: string; name: string; accessory: string; color: AgentColor };

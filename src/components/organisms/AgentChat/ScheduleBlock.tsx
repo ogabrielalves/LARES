@@ -3,7 +3,8 @@ import { Icon } from '@/components/atoms/Icon';
 import { nextDue, useScheduleStore } from '@/stores/scheduleStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { ChatItem } from '@/types/agent';
-import { clock } from '@/utils/chat';
+import { useAgentsStore } from '@/stores/agentsStore';
+import { clock, dayLabel } from '@/utils/chat';
 import styles from './ScheduleBlock.module.css';
 
 type ScheduleItem = Extract<ChatItem, { kind: 'schedule' }>;
@@ -22,7 +23,53 @@ const countdown = (ms: number) => {
  * Agendamento dentro do chat: "Agendado" quando o agente marca (com contagem regressiva ao vivo) e
  * "Hora do agendamento" quando o alerta dispara. Mesmo desenho do bloco de conversa entre agentes, em azul e âmbar.
  */
-export const ScheduleBlock = memo(function ScheduleBlock({ item }: { item: ScheduleItem }) {
+/** "ontem às 17:00", "hoje às 09:00" ou "em 27/11 às 09:00". */
+const whenPhrase = (ms: number) => {
+  const d = dayLabel(ms);
+  return `${d === 'Hoje' || d === 'Ontem' ? d.toLowerCase() : `em ${d}`} às ${clock(ms)}`;
+};
+
+/**
+ * Alerta de agendamento no chat (design "Chat V2 · Agendamento disparou"): cartão central de borda
+ * tracejada, com o relógio, a hora do disparo, o pedido original e a instrução que o agente recebeu.
+ */
+function AlertCard({ agentId, item }: { agentId: string; item: ScheduleItem }) {
+  const { info } = item;
+  const agentName = useAgentsStore((s) => s.agents[agentId]?.config.name) ?? 'o agente';
+  const madeAt = useScheduleStore((s) => s.items.find((x) => x.id === info.scheduleId)?.made) ?? info.made;
+  const [open, setOpen] = useState(false);
+  return (
+    <section className={styles.ev} aria-label={`Agendamento disparou: ${info.name}`}>
+      <div className={styles.evHead}>
+        <span className={styles.evTile} aria-hidden="true">
+          <Icon name="alarm" size={20} strokeWidth={2} />
+          <span className={styles.evLive} />
+        </span>
+        <div className={styles.evTitle}>
+          <div className={styles.evKicker}>Agendamento disparou</div>
+          <div className={styles.evName}>{info.name}</div>
+        </div>
+        <span className={styles.evPill}>{clock(item.at ?? info.due)} · automático</span>
+      </div>
+      {(info.quote || madeAt) && (
+        <div className={styles.evText}>
+          Você pediu isso{madeAt ? ` ${whenPhrase(madeAt)}` : ''}
+          {info.quote ? ': ' : '.'}
+          {info.quote && <i className="selectable">“{info.quote}”</i>}
+        </div>
+      )}
+      <div>
+        <button type="button" className={styles.evToggle} aria-expanded={open} onClick={() => setOpen(!open)}>
+          <Icon name="chevron" size={14} strokeWidth={2.2} style={{ transform: `rotate(${open ? 90 : 0}deg)`, transition: 'transform .2s' }} />
+          {open ? 'Esconder instrução enviada' : `Ver instrução enviada ao ${agentName}`}
+        </button>
+        {open && <div className={`${styles.evInstr} selectable`}>{info.act}</div>}
+      </div>
+    </section>
+  );
+}
+
+export const ScheduleBlock = memo(function ScheduleBlock({ agentId, item }: { agentId: string; item: ScheduleItem }) {
   const { phase, info } = item;
   const alert = phase === 'alert';
   const live = useScheduleStore((s) => s.items.find((x) => x.id === info.scheduleId));
@@ -35,6 +82,8 @@ export const ScheduleBlock = memo(function ScheduleBlock({ item }: { item: Sched
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, [counting]);
+
+  if (alert) return <AlertCard agentId={agentId} item={item} />;
 
   const next = live ? nextDue(live, now) : info.due;
   let status: string;

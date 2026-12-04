@@ -535,7 +535,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
               case 'schedule':
                 return (
                   <div key={r.key} className={styles.talkWrap}>
-                    <ScheduleBlock item={r.item} />
+                    <ScheduleBlock agentId={id} item={r.item} />
                   </div>
                 );
               case 'notice':

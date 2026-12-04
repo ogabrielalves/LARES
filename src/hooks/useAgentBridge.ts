@@ -49,7 +49,7 @@ async function handle(req: BridgeRequest) {
     if (!Number.isFinite(min) || min < 1 || min > 60 * 24 * 30) return reply(false, 'minutes deve ser um número de 1 a 43200.');
     const kind = a.kind === 'every' ? 'every' : 'once';
     const made = useScheduleStore.getState().create({ agentId: me.id, name, short: str('short') || name, act, quote: str('quote'), kind, min });
-    recordSchedule(me.id, 'created', { scheduleId: made.id, name: made.name, act: made.act, quote: made.quote, kind: made.kind, min: made.min, due: made.due });
+    recordSchedule(me.id, 'created', { scheduleId: made.id, name: made.name, act: made.act, quote: made.quote, kind: made.kind, min: made.min, due: made.due, made: made.made });
     return reply(true, kind === 'every' ? `Agendado: a cada ${min} min. O usuário já vê um cartão de agendamento no chat e em Agendamentos. Confirme em uma frase curta, sem repetir os detalhes.` : `Agendado para daqui a ${min} min. O usuário já vê um cartão de agendamento no chat e em Agendamentos. Confirme em uma frase curta, sem repetir os detalhes.`);
   }
 
