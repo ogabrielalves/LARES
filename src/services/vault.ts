@@ -15,6 +15,3 @@ export const vaultDelete = (id: number) => invoke<void>('vault_delete', { id });
 
 /** Valor do item, só para copiar. */
 export const vaultValue = (id: number) => invoke<string>('vault_value', { id });
-
-/** Nome que vira variável de ambiente dos Claudes (ex.: DATABASE_URL). */
-export const isEnvName = (name: string) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(name.trim());

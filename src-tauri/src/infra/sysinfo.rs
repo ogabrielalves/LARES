@@ -8,6 +8,7 @@ use std::time::Duration;
 use serde::Serialize;
 use tokio::process::Command;
 
+#[cfg(windows)]
 use crate::config::hide_console;
 
 #[derive(Debug, Clone, Serialize, PartialEq)]

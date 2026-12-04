@@ -10,6 +10,7 @@ use serde::Serialize;
 use tokio::process::Command;
 
 use crate::config::hide_console;
+#[cfg(windows)]
 use crate::error::{AppError, AppResult};
 use crate::infra::engines::{find_in, home, search_dirs};
 
@@ -132,6 +133,7 @@ fn vulkan_sdk_root() -> Option<PathBuf> {
     dirs.pop()
 }
 
+#[cfg(any(windows, test))]
 fn version_key(v: &str) -> Vec<u32> {
     v.split('.').map(|p| p.parse().unwrap_or(0)).collect()
 }

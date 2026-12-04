@@ -1,26 +1,6 @@
-import type { Agent, AgentStatus, ChatItem } from '@/types/agent';
+import type { Agent, ChatItem } from '@/types/agent';
 import { plainText, statusLabel, summarizeTool, toolName } from '@/utils/labels';
 import { liveDisplay } from '@/utils/voiceStyle';
-
-/** Grupo de cor do status (lista, cabeçalho e bolinhas). */
-export type StatusTone = 'think' | 'run' | 'ask' | 'done' | 'idle' | 'err';
-
-export function statusTone(s: AgentStatus): StatusTone {
-  switch (s) {
-    case 'thinking':
-      return 'think';
-    case 'runningTool':
-      return 'run';
-    case 'waitingUser':
-      return 'ask';
-    case 'done':
-      return 'done';
-    case 'error':
-      return 'err';
-    default:
-      return 'idle';
-  }
-}
 
 /** Texto do status no cabeçalho do chat ("Pensando", "Usando terminal"…). */
 export const statusText = (a: Agent) => (a.compacting ? 'Compactando' : statusLabel(a.status, a.tool));

@@ -10,6 +10,7 @@ use tokio::process::Command;
 
 use super::find_cua_driver;
 
+#[cfg(windows)]
 const WINDOWS_INSTALLER: &str = "https://cua.ai/driver/install.ps1";
 const UNIX_INSTALLER: &str = "https://cua.ai/driver/install.sh";
 const TIMEOUT: Duration = Duration::from_secs(600);

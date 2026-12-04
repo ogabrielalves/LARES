@@ -19,10 +19,7 @@ export type StatusKind =
   | 'inativo'
   | 'offline';
 
-/** Grupo do estado: atividade (trabalhando), atenção (pede você) ou repouso. */
-export type StatusGroup = 'atividade' | 'atencao' | 'repouso';
-
-const GROUP: Record<StatusKind, StatusGroup> = {
+const GROUP: Record<StatusKind, 'atividade' | 'atencao' | 'repouso'> = {
   digitando: 'atividade',
   pensando: 'atividade',
   terminal: 'atividade',
@@ -38,7 +35,6 @@ const GROUP: Record<StatusKind, StatusGroup> = {
   inativo: 'repouso',
   offline: 'repouso',
 };
-export const statusGroup = (k: StatusKind) => GROUP[k];
 export const isActivity = (k: StatusKind) => GROUP[k] === 'atividade';
 
 const MIN = 60_000;

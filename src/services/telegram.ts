@@ -49,5 +49,3 @@ export async function tgSend(token: string, chatId: number | string, text: strin
 }
 
 export const tgTyping = (token: string, chatId: number) => call<boolean>(token, 'sendChatAction', { chat_id: chatId, action: 'typing' }).catch(() => false);
-
-export const chatLabel = (c: TgChat) => c.title ?? c.first_name ?? c.username ?? String(c.id);

@@ -361,6 +361,7 @@ fn tools() -> Value {
     ])
 }
 
+#[cfg(windows)]
 fn num(args: &Value, key: &str) -> Result<f64, String> {
     args[key].as_f64().ok_or_else(|| format!("Falta o número \"{key}\"."))
 }

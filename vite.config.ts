@@ -8,5 +8,10 @@ export default defineConfig({
   clearScreen: false,
   // O Rust tem o próprio vigia (o do Tauri); olhar o `target` aqui trava o Vite no Windows (EBUSY).
   server: { port: 1420, strictPort: true, watch: { ignored: ['**/src-tauri/**'] } },
-  build: { target: 'es2021', minify: 'esbuild', sourcemap: false },
+  build: {
+    target: 'es2021',
+    minify: 'esbuild',
+    sourcemap: false,
+    rollupOptions: { output: { manualChunks: (id) => (/node_modules\/(react|react-dom|scheduler)\//.test(id) ? 'react' : undefined) } },
+  },
 });

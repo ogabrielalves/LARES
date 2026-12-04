@@ -36,11 +36,9 @@ fn exe_names(base: &str) -> Vec<String> {
 /// Pastas do PATH do processo e também do PATH do usuário salvo no registro
 /// (assim um programa instalado com o app aberto também é achado).
 pub fn search_dirs() -> Vec<PathBuf> {
-    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
+    let dirs: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
     #[cfg(windows)]
-    if let Some(user_path) = user_path_from_registry() {
-        dirs.extend(std::env::split_paths(&user_path));
-    }
+    let dirs: Vec<PathBuf> = dirs.into_iter().chain(user_path_from_registry().iter().flat_map(std::env::split_paths)).collect();
     dirs
 }
 

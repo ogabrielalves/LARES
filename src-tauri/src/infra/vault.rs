@@ -163,10 +163,12 @@ mod dpapi {
     }
 }
 
+#[cfg(any(windows, test))]
 fn to_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+#[cfg(any(windows, test))]
 fn from_hex(s: &str) -> Option<Vec<u8>> {
     if s.len() % 2 != 0 {
         return None;
