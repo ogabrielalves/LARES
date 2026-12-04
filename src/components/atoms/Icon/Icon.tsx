@@ -2,6 +2,8 @@ import type { CSSProperties } from 'react';
 
 const PATHS = {
   close: 'M6 6l12 12M18 6L6 18',
+  bolt: 'M13 2L3 14h8l-1 8 10-12h-8z',
+  star: 'M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.9z',
   plus: 'M12 5v14M5 12h14',
   back: 'M15 6l-6 6 6 6',
   arrowRight: 'M5 12h14M13 6l6 6-6 6',

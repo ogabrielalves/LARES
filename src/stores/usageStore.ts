@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { AgentColor, Engine } from '@/types/agent';
 import { localDay } from '@/services/deepseek';
+import { useToolUsageStore, type ToolDay } from '@/stores/toolUsageStore';
 
 /** O que um agente gastou num dia. Custo em USD (Claude: estimativa de preço da API; DeepSeek: queda do saldo). */
 export type DayUsage = {
@@ -24,6 +25,10 @@ type Ledger = {
 
 type UsageState = Ledger & {
   add: (agentId: string, meta: AgentMeta, patch: Partial<DayUsage>) => void;
+  lastReset: { at: number; days: Ledger['days']; tools: Record<string, ToolDay> } | null;
+  reset: () => void;
+  undoReset: () => void;
+  dismissReset: () => void;
 };
 
 const KEY = 'lares-usage-v1';
@@ -53,8 +58,41 @@ function save(l: Ledger) {
   }
 }
 
-export const useUsageStore = create<UsageState>((set) => ({
+export const useUsageStore = create<UsageState>((set, get) => ({
   ...load(),
+  lastReset: null,
+  reset: () => {
+    const s = get();
+    const tools = useToolUsageStore.getState().days;
+    const ledger = { agents: s.agents, days: {} };
+    save(ledger);
+    useToolUsageStore.getState().replace({});
+    set({ days: {}, lastReset: { at: Date.now(), days: s.days, tools } });
+  },
+  undoReset: () => {
+    const r = get().lastReset;
+    if (!r) return;
+    const days = { ...r.days };
+    for (const [day, byAgent] of Object.entries(get().days)) {
+      const merged = { ...(days[day] ?? {}) };
+      for (const [id, u] of Object.entries(byAgent)) {
+        const cur = merged[id] ?? empty();
+        merged[id] = Object.fromEntries((Object.keys(cur) as (keyof DayUsage)[]).map((k) => [k, cur[k] + u[k]])) as DayUsage;
+      }
+      days[day] = merged;
+    }
+    save({ agents: get().agents, days });
+    const tools = { ...r.tools };
+    for (const [day, d] of Object.entries(useToolUsageStore.getState().days)) {
+      const old = tools[day] ?? { tools: {}, repeatReads: 0, repeatTokens: 0 };
+      const merged = { ...old.tools };
+      for (const [k, t] of Object.entries(d.tools)) merged[k] = { calls: (merged[k]?.calls ?? 0) + t.calls, tokens: (merged[k]?.tokens ?? 0) + t.tokens };
+      tools[day] = { tools: merged, repeatReads: old.repeatReads + d.repeatReads, repeatTokens: old.repeatTokens + d.repeatTokens };
+    }
+    useToolUsageStore.getState().replace(tools);
+    set({ days, lastReset: null });
+  },
+  dismissReset: () => set({ lastReset: null }),
   add: (agentId, meta, patch) =>
     set((s) => {
       const day = localDay();

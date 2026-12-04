@@ -41,21 +41,47 @@ function codexWindowLabel({ name, minutes }: CodexLimit): string {
 
 type DsState = { kind: 'loading' } | { kind: 'nokey' } | { kind: 'err'; text: string } | { kind: 'ok'; data: DeepseekUsage };
 
-function LimitRow({ l }: { l: { label: string; pct: number; resetsAt: number | null; resetsText: string } }) {
+const CIRC = 2 * Math.PI * 44;
+
+function LimitRing({ l, small = false }: { l: { label: string; pct: number; resetsAt: number | null; resetsText: string }; small?: boolean }) {
   const pct = Math.max(0, Math.min(100, Math.round(l.pct)));
+  const size = small ? 84 : 104;
   return (
-    <div className={styles.limit}>
-      <div className={styles.limitHead}>
-        <span className={styles.limitName}>{l.label}</span>
-        <span className={styles.big}>{pct}%</span>
+    <div className={`${styles.ringTile} ${small ? styles.ringSmall : ''}`}>
+      <div role="progressbar" aria-label={l.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className={styles.ring} style={{ width: size, height: size }}>
+        <svg width={size} height={size} viewBox="0 0 104 104" aria-hidden="true">
+          <circle cx="52" cy="52" r="44" fill="none" stroke="var(--border)" strokeWidth={small ? 10 : 9} />
+          <circle
+            className={styles.ringArc}
+            cx="52"
+            cy="52"
+            r="44"
+            fill="none"
+            stroke={quotaColor(pct)}
+            strokeWidth={small ? 10 : 9}
+            strokeLinecap="round"
+            strokeDasharray={`${((CIRC * pct) / 100).toFixed(1)} ${CIRC.toFixed(1)}`}
+            style={{ ['--c' as string]: CIRC.toFixed(1) }}
+          />
+        </svg>
+        <span className={styles.ringPct}>{pct}%</span>
       </div>
-      <div role="progressbar" aria-label={l.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className={styles.bar}>
-        <div className={styles.fill} style={{ width: `${pct}%`, background: quotaColor(pct) }} />
+      <div>
+        <div className={styles.ringName}>{l.label}</div>
+        <div className={styles.ringLeft}>{100 - pct}% restante</div>
+        <div className={styles.ringRenew}>{l.resetsAt ? renewLabel(l.resetsAt) : l.resetsText ? `Renova ${l.resetsText}` : ''}</div>
       </div>
-      <div className={styles.limitFoot}>
-        <span>{100 - pct}% restante</span>
-        <span className={styles.pushRight}>{l.resetsAt ? renewLabel(l.resetsAt) : l.resetsText ? `Renova ${l.resetsText}` : ''}</span>
-      </div>
+    </div>
+  );
+}
+
+function Rings({ items }: { items: { key: string; label: string; pct: number; resetsAt: number | null; resetsText: string }[] }) {
+  const small = items.length > 2;
+  return (
+    <div className={styles.rings} style={{ gridTemplateColumns: `repeat(${Math.min(items.length, 3)}, minmax(0, 1fr))` }}>
+      {items.map((l) => (
+        <LimitRing key={l.key} l={l} small={small} />
+      ))}
     </div>
   );
 }
@@ -145,8 +171,8 @@ export function Limits() {
               <div className={styles.cardSub}>Cota da assinatura, dividida entre os agentes Claude</div>
             </div>
           </div>
-          {claude.kind === 'ok' && claude.limits.map((l) => <LimitRow key={l.key} l={l} />)}
-          {claude.kind !== 'ok' && fallback.map((l) => <LimitRow key={l.label} l={l} />)}
+          {claude.kind === 'ok' && <Rings items={claude.limits} />}
+          {claude.kind !== 'ok' && fallback.length > 0 && <Rings items={fallback.map((l) => ({ ...l, key: l.label }))} />}
           {claude.kind === 'loading' && fallback.length === 0 && <p className={styles.muted}>Consultando o Claude Code…</p>}
           {claude.kind === 'err' && (
             <p className={styles.muted} role="alert">
@@ -193,14 +219,9 @@ export function Limits() {
           {codex.kind === 'ok' && codex.limits.length === 0 && (
             <p className={styles.muted}>O Codex não informou limites para esta conta.</p>
           )}
-          {codex.kind === 'ok' && codex.limits.map((limit, i) => (
-            <LimitRow key={i} l={{
-              label: codexWindowLabel(limit),
-              pct: limit.usedPercent,
-              resetsAt: limit.resetsAt,
-              resetsText: '',
-            }} />
-          ))}
+          {codex.kind === 'ok' && codex.limits.length > 0 && (
+            <Rings items={codex.limits.map((limit, i) => ({ key: String(i), label: codexWindowLabel(limit), pct: limit.usedPercent, resetsAt: limit.resetsAt, resetsText: '' }))} />
+          )}
         </div>}
 
         <div className={styles.card}>
@@ -210,6 +231,7 @@ export function Limits() {
               <div className={styles.cardTitle}>DeepSeek</div>
               <div className={styles.cardSub}>Saldo pré-pago, cobrado por uso</div>
             </div>
+            <span className={styles.kindPill}>Pré-pago</span>
           </div>
           {ds.kind === 'loading' && <p className={styles.muted}>Consultando a DeepSeek…</p>}
           {ds.kind === 'nokey' && <p className={styles.muted}>Cole a chave da DeepSeek em Configurações › Integrações para ver o saldo e o gasto.</p>}
@@ -231,28 +253,26 @@ function DeepseekNumbers({ data }: { data: DeepseekUsage }) {
   const total = spent + balance;
   const spentPct = total > 0 ? Math.round((spent / total) * 100) : 0;
   return (
-    <>
-      <div className={styles.stats}>
-        <div className={styles.stat}>
-          <div className={styles.statLabel}>Gasto este mês</div>
-          <div className={styles.big}>{cur} {formatMoney(spent)}</div>
-        </div>
-        <div className={styles.stat}>
+    <div className={styles.balance}>
+      <div className={styles.balanceTop}>
+        <div>
           <div className={styles.statLabel}>Saldo disponível</div>
-          <div className={styles.big} style={data.balance.available ? undefined : { color: 'var(--danger)' }}>
+          <div className={styles.balanceMain} style={data.balance.available ? undefined : { color: 'var(--danger)' }}>
             {cur} {formatMoney(balance)}
           </div>
         </div>
-      </div>
-      <div className={styles.limit}>
-        <div role="progressbar" aria-label="Parte do dinheiro do mês já gasta" aria-valuemin={0} aria-valuemax={100} aria-valuenow={spentPct} className={styles.bar}>
-          <div className={styles.fill} style={{ width: `${spentPct}%`, background: DEEPSEEK_BLUE }} />
-        </div>
-        <div className={styles.limitFoot}>
-          <span>{spentPct}% do total do mês ({cur} {formatMoney(total)}) já foi gasto</span>
-          <span className={styles.pushRight}>Hoje: {cur} {formatMoney(data.spentToday)}</span>
+        <div className={styles.balanceSide}>
+          <div className={styles.statLabel}>Gasto este mês</div>
+          <div className={styles.balanceSideValue}>{cur} {formatMoney(spent)}</div>
         </div>
       </div>
-    </>
+      <div role="progressbar" aria-label="Parte do dinheiro do mês já gasta" aria-valuemin={0} aria-valuemax={100} aria-valuenow={spentPct} className={styles.balanceBar}>
+        <div className={styles.fill} style={{ width: `${spentPct}%`, background: DEEPSEEK_BLUE }} />
+      </div>
+      <div className={styles.limitFoot}>
+        <span>{spentPct}% de {cur} {formatMoney(total)} já foi gasto este mês</span>
+        <span className={styles.pushRight}>Hoje: {cur} {formatMoney(data.spentToday)}</span>
+      </div>
+    </div>
   );
 }

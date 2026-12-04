@@ -10,7 +10,7 @@ import styles from './AgentChat.module.css';
  */
 export function VaultBanner({ agent }: { agent: Agent }) {
   const { retryVault } = useAgentActions();
-  const openModal = useUiStore((s) => s.openModal);
+  const openLogs = useUiStore((s) => s.openLogs);
   const { state, detail } = agent.vault;
   // "Carregando" sem motivo é a partida normal: só aparece quando é uma nova tentativa.
   const retrying = state === 'pending' && !!detail;
@@ -30,7 +30,7 @@ export function VaultBanner({ agent }: { agent: Agent }) {
         </div>
       </div>
       {!retrying && (
-        <button type="button" className={styles.vaultBtn} onClick={() => openModal({ name: 'settings', tab: 'logs' })}>
+        <button type="button" className={styles.vaultBtn} onClick={openLogs}>
           <Icon name="terminal" size={15} />
           Ver logs
         </button>

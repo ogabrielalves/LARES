@@ -22,6 +22,7 @@ import { useTelegramBridge } from '@/hooks/useTelegramBridge';
 import { AgentsPage } from '@/pages/Agents/AgentsPage';
 import { UsagePage } from '@/pages/Usage/UsagePage';
 import { SchedulesPage } from '@/pages/Schedules/SchedulesPage';
+import { LogsPage } from '@/pages/Logs/LogsPage';
 import { ConversationPage } from '@/pages/Conversation/ConversationPage';
 import { DeleteAgentDialog } from '@/pages/DeleteAgent/DeleteAgentDialog';
 import { ClaudeSettingsPage } from '@/pages/ClaudeSettings/ClaudeSettingsPage';
@@ -177,6 +178,7 @@ export function App() {
       <div key={view.name} className="view" data-dir={dir} hidden={view.name === 'agents'}>
         {view.name === 'usage' && <UsagePage />}
         {view.name === 'schedules' && <SchedulesPage />}
+        {view.name === 'logs' && <LogsPage />}
         {view.name === 'conversation' && <ConversationPage id={view.id} />}
       </div>
       {modal?.name === 'new' && <NewAgentPage />}

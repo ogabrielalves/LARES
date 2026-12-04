@@ -11,6 +11,7 @@ type State = {
   /** dia (AAAA-MM-DD) -> uso. */
   days: Record<string, ToolDay>;
   add: (key: string, tokens: number, repeat: boolean) => void;
+  replace: (days: Record<string, ToolDay>) => void;
 };
 
 const KEY = 'lares-tool-usage-v1';
@@ -26,8 +27,20 @@ function load(): Record<string, ToolDay> {
 }
 
 /** Quanto cada ferramenta pôs no contexto dos agentes (a parte "o que ocupou o contexto" da tela de Uso). */
+function persist(days: Record<string, ToolDay>) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(days));
+  } catch {
+    return;
+  }
+}
+
 export const useToolUsageStore = create<State>((set) => ({
   days: load(),
+  replace: (days) => {
+    persist(days);
+    set({ days });
+  },
   add: (key, tokens, repeat) =>
     set((s) => {
       const day = localDay();

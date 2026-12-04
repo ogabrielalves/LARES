@@ -142,5 +142,11 @@
 .msgBtn { width: 34px; height: 34px; border-radius: 9px; border: none; background: transparent; color: inherit; display: inline-flex; align-items: center; justify-content: center; opacity: 1; }
 .msgBtn:hover:not(:disabled) { background: var(--hover); color: var(--text); }
 .msgBtn:disabled { opacity: 0.4; }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.quickBtn, .quickPrim { height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: 600 14px var(--font-ui); cursor: pointer; }
+.quickPrim { border-color: var(--prim-bg); background: var(--prim-bg); color: var(--prim-fg); }
+.quickBtn:hover:not(:disabled) { background: var(--hover); }
+.quickPrim:hover:not(:disabled) { filter: brightness(0.97); }
+.quickBtn:disabled, .quickPrim:disabled { opacity: 0.5; cursor: default; }
 .diffInline { animation: none; border-radius: 10px; }
 .ringHalf { border-color: var(--link); border-right-color: var(--border); border-bottom-color: var(--border); }

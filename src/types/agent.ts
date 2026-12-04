@@ -123,7 +123,7 @@ export type ChatItem = (
   | { kind: 'user'; id: string; text: string; files?: string[]; queued?: boolean; hidden?: boolean }
   /** Pergunta paralela (/btw): a tarefa seguiu rodando enquanto isto era respondido. */
   | { kind: 'btw'; id: string; q: string; a: string; state: 'pending' | 'done' | 'error' }
-  | { kind: 'assistant'; id: string; text: string }
+  | { kind: 'assistant'; id: string; text: string; options?: string[] }
   | {
       kind: 'tool';
       id: string;
@@ -164,6 +164,7 @@ export type BgTask = {
   stopping?: boolean;
   startedAt: number;
   endedAt?: number;
+  toolUseId?: string;
 };
 
 export type PendingPermission = {

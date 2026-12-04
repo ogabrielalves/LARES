@@ -42,6 +42,7 @@ type State = {
   patch: (id: string, p: Partial<Omit<Schedule, 'id' | 'agentId'>>) => void;
   addRun: (id: string, res: string, ok?: boolean) => void;
   remove: (id: string) => void;
+  restore: (s: Schedule) => void;
   dropAgent: (agentId: string) => void;
 };
 
@@ -66,6 +67,7 @@ export const useScheduleStore = create<State>((set, get) => {
     addRun: (id, res, ok = true) =>
       commit(get().items.map((s) => (s.id === id ? { ...s, runs: [...s.runs, { at: Date.now(), res, ok }].slice(-MAX_RUNS) } : s))),
     remove: (id) => commit(get().items.filter((s) => s.id !== id)),
+    restore: (s) => commit([...get().items.filter((x) => x.id !== s.id), s]),
     dropAgent: (agentId) => commit(get().items.filter((s) => s.agentId !== agentId)),
   };
 });

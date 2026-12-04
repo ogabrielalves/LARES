@@ -2,7 +2,7 @@ import type { Agent, AgentEvent, BgTask, ChatItem } from '@/types/agent';
 import { parseContextReport } from '@/utils/contextReport';
 import { MEMORY_SAVE_TOOL, VAULT_SAVE_TOOL } from '@/utils/labels';
 import { formatTokens } from '@/utils/usage';
-import { splitSpeech, withoutTags } from '@/utils/voiceStyle';
+import { splitOptions, splitSpeech, withoutTags } from '@/utils/voiceStyle';
 
 let seq = 0;
 const LOOP_START = new Set(['ScheduleWakeup', 'CronCreate']);
@@ -35,11 +35,11 @@ function upsertTask(agent: Agent, tasks: BgTask[], taskId: string, taskType: str
   const i = tasks.findIndex((t) => t.id === taskId);
   if (i >= 0) {
     const t = tasks[i];
-    const next = { ...t, title: t.title || description, cmd: t.cmd || cmd };
-    return next.title === t.title && next.cmd === t.cmd ? tasks : tasks.map((x, j) => (j === i ? next : x));
+    const next = { ...t, title: t.title || description, cmd: t.cmd || cmd, toolUseId: t.toolUseId ?? toolUseId ?? undefined };
+    return next.title === t.title && next.cmd === t.cmd && next.toolUseId === t.toolUseId ? tasks : tasks.map((x, j) => (j === i ? next : x));
   }
   const kind = taskKind(taskType, tool?.kind === 'tool' ? tool.name : undefined);
-  return [...tasks, { id: taskId, kind, title: description || cmd, cmd, status: 'running', startedAt: Date.now() }];
+  return [...tasks, { id: taskId, kind, title: description || cmd, cmd, status: 'running', startedAt: Date.now(), ...(toolUseId ? { toolUseId } : {}) }];
 }
 
 const endTasks = (tasks: BgTask[], status: BgTask['status'], which: (t: BgTask) => boolean) =>
@@ -86,9 +86,10 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
       let looping = agent.looping;
       for (const b of event.blocks) {
         if (b.kind === 'text') {
-          const shown = withoutTags(splitSpeech(b.text).display);
+          const { display, options } = splitOptions(splitSpeech(b.text).display);
+          const shown = withoutTags(display);
           if (!shown) continue;
-          items.push({ kind: 'assistant', id: nextId('a'), text: shown, at: Date.now() });
+          items.push({ kind: 'assistant', id: nextId('a'), text: shown, at: Date.now(), ...(options.length ? { options } : {}) });
           lastText = shown;
         } else {
           items.push({ kind: 'tool', id: nextId('t'), toolUseId: b.id, name: b.name, input: b.input, at: Date.now() });
@@ -156,7 +157,7 @@ export function reduceAgent(agent: Agent, event: AgentEvent): Agent {
       return { ...agent, vault: { state: 'ok', detail: null }, items: dequeueAll(agent.items), statusAt: Date.now(), tasks: endTasks(agent.tasks, 'stopped', () => true), alive: true, status: 'idle', sessionId: null, contextUsed: 0, costUsd: 0, streaming: '', tool: null, permission: null, looping: false, compacting: false, contextLoading: false };
 
     case 'turnDone':
-      return { ...agent, items: dequeue(agent.items), compacting: false, streaming: '', lastText: withoutTags(splitSpeech(event.text).display) || agent.lastText };
+      return { ...agent, items: dequeue(agent.items), compacting: false, streaming: '', lastText: withoutTags(splitOptions(splitSpeech(event.text).display).display) || agent.lastText };
 
     case 'error':
       return {

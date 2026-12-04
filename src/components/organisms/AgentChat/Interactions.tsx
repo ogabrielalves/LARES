@@ -604,3 +604,15 @@ export function MessageActions({ text, canRetry, onRetry }: { text: string; canR
     </div>
   );
 }
+
+export function QuickReplies({ options, disabled, onPick }: { options: string[]; disabled: boolean; onPick: (text: string) => void }) {
+  return (
+    <div className={styles.quick}>
+      {options.map((o, i) => (
+        <button key={o} type="button" className={i === 0 ? styles.quickPrim : styles.quickBtn} disabled={disabled} onClick={() => onPick(o)}>
+          {o}
+        </button>
+      ))}
+    </div>
+  );
+}

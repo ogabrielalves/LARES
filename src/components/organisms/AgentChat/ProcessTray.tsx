@@ -81,12 +81,13 @@ function useStick(dep: unknown) {
 }
 
 /** Shell: a saída numa janelinha de terminal (design "Chat V2"). */
-function ShellView({ sessionId, task }: { sessionId: string; task: BgTask }) {
+function ShellView({ sessionId, task, tail, inline = false }: { sessionId: string; task: BgTask; tail?: number; inline?: boolean }) {
   const { text, err, running } = useTaskOutput(sessionId, task);
   const { ref, onScroll } = useStick(text);
-  const lines = (text ?? '').replace(/\n+$/, '').split('\n');
+  const all = (text ?? '').replace(/\n+$/, '').split('\n');
+  const lines = tail ? all.slice(-tail) : all;
   return (
-    <div className={styles.term}>
+    <div className={`${styles.term} ${inline ? styles.termInline : ''}`}>
       <div className={styles.termBar}>
         <span className={styles.termDots} data-off={!running || undefined} aria-hidden="true">
           <i />
@@ -129,7 +130,7 @@ const stamp = (l: string) => /^\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s*/.exec(l);
 const BARS = 14;
 
 /** Monitor: contadores, atividade recente e a lista de eventos, lidos da saída (design "Chat V2"). */
-function MonitorView({ sessionId, task }: { sessionId: string; task: BgTask }) {
+function MonitorView({ sessionId, task, tail, inline = false }: { sessionId: string; task: BgTask; tail?: number; inline?: boolean }) {
   const { text, err, running } = useTaskOutput(sessionId, task);
   const { ref, onScroll } = useStick(text);
   const lines = (text ?? '').split('\n').filter((l) => l.trim() !== '');
@@ -138,6 +139,7 @@ function MonitorView({ sessionId, task }: { sessionId: string; task: BgTask }) {
     const m = stamp(l);
     return { tone, time: m?.[1] ?? '', msg: m ? l.slice(m[0].length) : l };
   });
+  const shown = tail ? evs.slice(-tail) : evs;
   const errN = evs.filter((e) => e.tone === 'err').length;
   const warnN = evs.filter((e) => e.tone === 'warn').length;
   // Atividade: a saída dividida em faixas; a altura é quantas linhas caíram em cada uma.
@@ -145,7 +147,7 @@ function MonitorView({ sessionId, task }: { sessionId: string; task: BgTask }) {
   const buckets = Array.from({ length: BARS }, (_, i) => evs.slice(i * size, (i + 1) * size).length);
   const max = Math.max(1, ...buckets);
   return (
-    <div className={styles.mon}>
+    <div className={`${styles.mon} ${inline ? styles.monInline : ''}`}>
       <div className={styles.monStats}>
         <div className={styles.stat}>
           <b>{evs.length}</b>
@@ -168,7 +170,7 @@ function MonitorView({ sessionId, task }: { sessionId: string; task: BgTask }) {
           <span>Atividade recente</span>
         </div>
       </div>
-      <div className={styles.monLabel}>{evs.length > 0 ? 'Eventos' : ''}</div>
+      <div className={styles.monLabel}>{evs.length > 0 ? (tail && evs.length > tail ? 'Últimos eventos' : 'Eventos') : ''}</div>
       <div ref={ref} className={`${styles.monList} selectable`} onScroll={onScroll} aria-live="off">
         {err ? (
           <div className={styles.monEmpty} data-tone="err">{err}</div>
@@ -177,7 +179,7 @@ function MonitorView({ sessionId, task }: { sessionId: string; task: BgTask }) {
         ) : evs.length === 0 ? (
           <div className={styles.monEmpty}>Nenhum evento ainda.</div>
         ) : (
-          evs.map((e, i) => (
+          shown.map((e, i) => (
             <div key={i} className={styles.ev}>
               <span className={styles.evTime}>{e.time}</span>
               <span className={styles.evSev} data-tone={e.tone}>{SEV[e.tone]}</span>
@@ -196,38 +198,111 @@ type Props = {
   onToggle: () => void;
 };
 
-export function ProcessTray({ agent, open, onToggle }: Props) {
+function useStopTask(agent: Agent) {
   const markTaskStopping = useAgentsStore((s) => s.markTaskStopping);
-  const dismissTask = useAgentsStore((s) => s.dismissTask);
   const addNotice = useAgentsStore((s) => s.addNotice);
-  const [logOpen, setLogOpen] = useState<Record<string, boolean>>({});
-  const [now, setNow] = useState(() => Date.now());
-  const tasks = agent.tasks;
-  const running = tasks.filter((t) => t.status === 'running').length;
-
-  // O relógio só anda enquanto algo roda.
-  useEffect(() => {
-    if (running === 0) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [running]);
-
-  if (tasks.length === 0) return null;
-
-  const stop = (t: BgTask) => {
+  return (t: BgTask) => {
     markTaskStopping(agent.id, t.id, true);
     stopTask(agent.id, t.id).catch((e) => {
       markTaskStopping(agent.id, t.id, false);
       addNotice(agent.id, `Não consegui parar "${t.title}": ${errorMessage(e)}`);
     });
   };
+}
 
-  const meta = (t: BgTask, short: boolean) => {
-    const time = uptime((t.endedAt ?? now) - t.startedAt);
-    if (t.status !== 'running') return short ? statusLabel(t).toLowerCase() : `encerrado · ${time}`;
-    const port = t.kind === 'shell' ? portOf(t.cmd) : null;
-    return port ? `porta ${port} · ${time}` : time;
-  };
+function useClock(active: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [active]);
+  return now;
+}
+
+function taskMeta(t: BgTask, now: number, short: boolean) {
+  const time = uptime((t.endedAt ?? now) - t.startedAt);
+  if (t.status !== 'running') return short ? statusLabel(t).toLowerCase() : `encerrado · ${time}`;
+  const port = t.kind === 'shell' ? portOf(t.cmd) : null;
+  return port ? `porta ${port} · ${time}` : time;
+}
+
+const TAIL = 3;
+
+export function ProcessCard({ agent, taskId }: { agent: Agent; taskId: string }) {
+  const task = agent.tasks.find((t) => t.id === taskId);
+  const stop = useStopTask(agent);
+  const now = useClock(task?.status === 'running');
+  const [full, setFull] = useState(false);
+  if (!task || task.kind === 'agent' || !agent.sessionId) return null;
+  const on = task.status === 'running';
+  const monitor = task.kind === 'monitor';
+  const toggleLabel = full ? (monitor ? 'Recolher eventos' : 'Recolher saída') : monitor ? 'Ver todos os eventos' : 'Ver saída completa';
+  const stopBtn = on && (
+    <button type="button" className={`${styles.btn} ${monitor ? styles.danger : styles.termStop}`} disabled={task.stopping || !agent.alive} onClick={() => stop(task)}>
+      <Icon name="stop" size={11} fill="currentColor" stroke="none" />
+      {task.stopping ? 'Parando…' : monitor ? 'Parar de vigiar' : 'Parar'}
+    </button>
+  );
+  if (!monitor)
+    return (
+      <div className={styles.shellCard}>
+        <ShellView sessionId={agent.sessionId} task={task} tail={full ? undefined : TAIL} inline />
+        <div className={styles.shellFoot}>
+          <span className={styles.footMeta}>{taskMeta(task, now, false)}</span>
+          <span className={styles.spacer} />
+          <button type="button" className={`${styles.btn} ${styles.termBtn}`} aria-expanded={full} onClick={() => setFull((v) => !v)}>
+            {toggleLabel}
+          </button>
+          {stopBtn}
+        </div>
+      </div>
+    );
+  return (
+    <div className={styles.monCard}>
+      <div className={styles.monHead}>
+        <span className={styles.monIcon} data-on={on || undefined} aria-hidden="true">
+          {on && <span className={styles.ringPulse} />}
+          <Icon name="eye" size={24} />
+        </span>
+        <div className={styles.info}>
+          <div className={styles.monTitle}>{task.title}</div>
+          <div className={styles.monSub}>
+            {task.cmd && (
+              <>
+                Vigiando <span className={styles.mono}>{task.cmd}</span> ·{' '}
+              </>
+            )}
+            {taskMeta(task, now, false)}
+          </div>
+        </div>
+        <span className={styles.monPill} data-tone={on ? 'on' : task.status}>
+          {statusLabel(task)}
+        </span>
+      </div>
+      <MonitorView sessionId={agent.sessionId} task={task} tail={full ? undefined : TAIL} inline />
+      <div className={styles.monFoot}>
+        <button type="button" className={`${styles.btn} ${styles.monBtn}`} aria-expanded={full} onClick={() => setFull((v) => !v)}>
+          {toggleLabel}
+        </button>
+        <span className={styles.footHint}>{on ? 'Segue rodando enquanto vocês conversam.' : 'Processo encerrado.'}</span>
+        {stopBtn}
+      </div>
+    </div>
+  );
+}
+
+export function ProcessTray({ agent, open, onToggle }: Props) {
+  const dismissTask = useAgentsStore((s) => s.dismissTask);
+  const [logOpen, setLogOpen] = useState<Record<string, boolean>>({});
+  const tasks = agent.tasks;
+  const running = tasks.filter((t) => t.status === 'running').length;
+  const now = useClock(running > 0);
+  const stop = useStopTask(agent);
+
+  if (tasks.length === 0) return null;
+
+  const meta = (t: BgTask, short: boolean) => taskMeta(t, now, short);
 
   return (
     <div className={styles.tray}>

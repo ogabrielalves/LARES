@@ -8,6 +8,11 @@ pub fn logs_read(limit: Option<usize>) -> Vec<Entry> {
 }
 
 #[tauri::command]
+pub fn logs_size() -> u64 {
+    logfile::size()
+}
+
+#[tauri::command]
 pub fn logs_clear() -> AppResult<()> {
     logfile::clear().map_err(|e| AppError::History(e.to_string()))?;
     logfile::write("app", "logs apagados pelo usuário");

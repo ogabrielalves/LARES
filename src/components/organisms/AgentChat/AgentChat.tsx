@@ -27,7 +27,7 @@ import { folderName, isBusy, summarizeTool, toolName } from '@/utils/labels';
 import { contextColor, toPct } from '@/utils/usage';
 import { liveDisplay } from '@/utils/voiceStyle';
 import { AgentMenu } from './AgentMenu';
-import { ProcessTray } from './ProcessTray';
+import { ProcessCard, ProcessTray } from './ProcessTray';
 import { ScheduleBlock } from './ScheduleBlock';
 import { TalkBlock } from './TalkBlock';
 import { VaultBanner } from './VaultBanner';
@@ -48,6 +48,7 @@ import {
   PlanApprovalCard,
   PlanCard,
   QuestionCard,
+  QuickReplies,
   type GeneratedFile,
 } from './Interactions';
 import styles from './AgentChat.module.css';
@@ -63,12 +64,13 @@ type StepState = 'run' | 'wait' | 'ok' | 'err' | 'done' | 'none';
 type Step = { tool: ToolItem; state: StepState };
 
 type Block =
-  | { t: 'text'; key: string; text: string }
+  | { t: 'text'; key: string; text: string; options?: string[] }
   | { t: 'steps'; key: string; tools: Step[] }
   | { t: 'plan'; key: string; tool: ToolItem }
   | { t: 'decision'; key: string; item: DecisionItem }
   | { t: 'files'; key: string; files: GeneratedFile[] }
   | { t: 'permission'; key: string }
+  | { t: 'proc'; key: string; taskId: string }
   | { t: 'live'; key: string; text: string };
 
 type AgentRow = { t: 'agent'; key: string; at?: number; blocks: Block[]; tools: ToolItem[] };
@@ -171,11 +173,12 @@ function buildRows(agent: Agent, newFrom: number | null, from = 0): Row[] {
         agentGroup(it).blocks.push({ t: 'decision', key: it.id, item: it });
         break;
       case 'assistant':
-        agentGroup(it).blocks.push({ t: 'text', key: it.id, text: it.text });
+        agentGroup(it).blocks.push({ t: 'text', key: it.id, text: it.text, options: it.options });
         break;
       case 'tool': {
         const g = agentGroup(it);
         g.tools.push(it);
+        const task = agent.tasks.find((t) => t.toolUseId === it.toolUseId && t.kind !== 'agent');
         if (it.name === 'TodoWrite') {
           if (it.id === lastPlan) g.blocks.push({ t: 'plan', key: it.id, tool: it });
         } else if (!HIDDEN_TOOLS.has(it.name)) {
@@ -193,6 +196,7 @@ function buildRows(agent: Agent, newFrom: number | null, from = 0): Row[] {
           if (prev?.t === 'steps') prev.tools.push({ tool: it, state });
           else g.blocks.push({ t: 'steps', key: it.id, tools: [{ tool: it, state }] });
         }
+        if (task) g.blocks.push({ t: 'proc', key: `proc-${task.id}`, taskId: task.id });
         break;
       }
     }
@@ -433,6 +437,12 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
   const lastAgentKey = useMemo(() => {
     const last = rows[rows.length - 1];
     return last?.t === 'agent' ? last.key : null;
+  }, [rows]);
+  const quickOptions = useMemo(() => {
+    const last = rows[rows.length - 1];
+    if (last?.t !== 'agent') return [];
+    const lastText = [...last.blocks].reverse().find((b) => b.t === 'text');
+    return lastText?.t === 'text' ? (lastText.options ?? []) : [];
   }, [rows]);
 
   if (!agent) return null;
@@ -745,8 +755,13 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
                             return <FilesCard key={b.key} files={b.files} project={config.projectPath} />;
                           case 'permission':
                             return <div key={b.key}>{pendingCard()}</div>;
+                          case 'proc':
+                            return <ProcessCard key={b.key} agent={agent} taskId={b.taskId} />;
                         }
                       })}
+                      {r.key === lastAgentKey && !busy && !agent.permission && quickOptions.length > 0 && (
+                        <QuickReplies options={quickOptions} disabled={!agent.alive} onPick={(text) => void sendTo([id], text, [])} />
+                      )}
                       {r.key === lastAgentKey && !busy && !agent.permission && (
                         <MessageActions
                           text={r.blocks.flatMap((b) => (b.t === 'text' ? [b.text] : [])).join('\n\n')}

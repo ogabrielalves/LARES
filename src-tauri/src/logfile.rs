@@ -141,6 +141,12 @@ pub fn clear() -> std::io::Result<()> {
     Ok(())
 }
 
+pub fn size() -> u64 {
+    std::fs::read_dir(dir())
+        .map(|it| it.filter_map(|e| e.ok()?.metadata().ok()).filter(|m| m.is_file()).map(|m| m.len()).sum())
+        .unwrap_or(0)
+}
+
 pub struct TracingLayer;
 
 impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for TracingLayer {

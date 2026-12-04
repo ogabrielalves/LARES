@@ -1,24 +1,5 @@
-/* Agendamento no chat: mesmo bloco da conversa entre agentes, azul (agendado) ou âmbar (alerta) */
-.block { --a: var(--sc); --a-soft: var(--sc-soft); --a-tint: var(--sc-tint); --a-bd: var(--sc-bd); --on-a: var(--on-sc); border: 1px solid var(--a-bd); border-radius: 18px; background: var(--a-soft); overflow: hidden; box-shadow: inset 3px 0 0 var(--a); animation: 0.3s ease-out both schedRise; }
-.alert { --a: var(--al); --a-soft: var(--al-soft); --a-tint: var(--al-tint); --a-bd: var(--al-bd); --on-a: var(--on-al); }
-.head { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 18px; }
-.badge { flex: none; width: 34px; height: 34px; border-radius: 11px; background: var(--a); color: var(--on-a); display: inline-flex; align-items: center; justify-content: center; }
-.alert .badge { animation: 1.4s ease-in-out 3 schedRing; transform-origin: 50% 20%; }
 .title { flex: 1; min-width: 0; }
-.kicker { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--a); }
-.name { display: block; margin-top: 2px; font-size: 15px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sub { display: block; margin-top: 1px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--card); color: var(--a); border: 1px solid var(--a-bd); }
-
-.body { padding: 12px 18px 14px; border-top: 1px solid var(--a-bd); display: flex; flex-direction: column; gap: 8px; }
-.quote { margin: 0; font-size: 14px; font-style: italic; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
-.act { margin: 0; padding: 10px 14px; border-radius: 4px 14px 14px 14px; background: var(--card); border: 1px solid var(--a-bd); font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-
-.foot { display: flex; align-items: center; gap: 6px; padding: 8px 12px 10px 18px; border-top: 1px solid var(--a-bd); background: var(--a-tint); }
-.at { font-size: 12px; color: var(--muted); }
 .spacer { flex: 1; }
-.btn { height: 30px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--a-bd); background: var(--card); color: var(--text); font: 500 13px var(--font-ui); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-.btn:hover { background: var(--chip); }
 .danger { color: var(--danger); }
 
 /* Alerta: cartão central, borda tracejada (design "Chat V2") */
@@ -37,7 +18,26 @@
 .evToggle:hover { background: var(--hover); }
 .evInstr { margin-top: 6px; padding: 12px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; animation: 0.28s ease-out both schedRise; }
 
+.made { border-radius: 16px; border: 1px solid var(--border); background: var(--card); overflow: hidden; animation: 0.3s ease-out both schedRise; }
+.madeHead { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.madeTile { flex: none; width: 44px; height: 44px; border-radius: 13px; background: var(--file-bg); color: var(--file-fg); display: inline-flex; align-items: center; justify-content: center; }
+.made[data-tone='off'] .madeTile, .made[data-tone='idle'] .madeTile { background: var(--chip); color: var(--muted); }
+.madeKicker { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.madeName { margin-top: 2px; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.made[data-tone='off'] .madeName { text-decoration: line-through; }
+.madePill { flex: none; height: 26px; padding: 0 11px; border-radius: 999px; background: var(--i-ok-bg); color: var(--i-ok-fg); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; }
+.made[data-tone='off'] .madePill { background: var(--i-err-bg); color: var(--i-err-fg); }
+.made[data-tone='idle'] .madePill { background: var(--chip); color: var(--muted); }
+.madeChips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 14px; }
+.madeChip { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 10px; background: var(--chip); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.madeMuted { color: var(--muted); font-weight: 400; }
+.madeWarn { display: flex; align-items: flex-start; gap: 9px; margin: 0 16px 14px; padding: 10px 12px; border-radius: 10px; background: var(--i-warn-bg); border: 1px solid var(--i-warn-bd); color: var(--i-warn-fg); font-size: 13px; line-height: 1.45; }
+.madeWarn svg { flex: none; margin-top: 1px; }
+.madeFoot { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); background: var(--chip); }
+.madeLink, .madeBtn { height: 36px; padding: 0 12px; border-radius: 9px; border: none; background: transparent; color: var(--text); font: 500 13px var(--font-ui); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.madeLink:hover, .madeBtn:hover { background: var(--hover); }
+.madeBtnBox { border: 1px solid var(--border); background: var(--card); }
+
 @keyframes schedPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @keyframes schedRise { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
-@keyframes schedRing { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-12deg); } 45% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } 75% { transform: rotate(0); } }
-@media (prefers-reduced-motion: reduce) { .block, .alert .badge, .ev, .evLive, .evInstr { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ev, .evLive, .evInstr, .made { animation: none; } }

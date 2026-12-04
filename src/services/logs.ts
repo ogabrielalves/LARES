@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 export type LogEntry = { time: string; pid: number; level: string; source: string; message: string };
 
 export const logsRead = (limit = 2000) => invoke<LogEntry[]>('logs_read', { limit });
+export const logsSize = () => invoke<number>('logs_size');
 export const logsClear = () => invoke<void>('logs_clear');
 export const logsOpen = () => invoke<void>('logs_open');
 

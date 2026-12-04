@@ -107,6 +107,7 @@ pub fn run() {
             commands::agents::vault_retry,
             commands::logs::logs_read,
             commands::logs::logs_clear,
+            commands::logs::logs_size,
             commands::logs::logs_open,
             commands::logs::log_error,
             commands::agents::bridge_reply,

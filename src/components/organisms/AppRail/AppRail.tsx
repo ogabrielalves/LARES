@@ -19,12 +19,12 @@ function RailLink({ icon, label, active = false, onClick, className }: { icon: I
   );
 }
 
-/** Barra de navegação da esquerda: botões da janela, Agentes, Uso e Configurações. */
-export function AppRail({ active }: { active: 'agents' | 'usage' | 'schedules' }) {
+export function AppRail({ active }: { active: 'agents' | 'usage' | 'schedules' | 'logs' }) {
   const t = useT();
   const openAgents = useUiStore((s) => s.openAgents);
   const openUsage = useUiStore((s) => s.openUsage);
   const openSchedules = useUiStore((s) => s.openSchedules);
+  const openLogs = useUiStore((s) => s.openLogs);
   const openModal = useUiStore((s) => s.openModal);
   return (
     <nav className={styles.rail} aria-label={t('rail.nav')} data-tauri-drag-region>
@@ -34,7 +34,8 @@ export function AppRail({ active }: { active: 'agents' | 'usage' | 'schedules' }
       <RailLink icon="chats" label={t('rail.agents')} active={active === 'agents'} onClick={() => openAgents()} />
       <RailLink icon="pie" label={t('rail.usage')} active={active === 'usage'} onClick={openUsage} />
       <RailLink icon="clock" label={t('rail.schedules')} active={active === 'schedules'} onClick={openSchedules} />
-      <RailLink icon="gear" label={t('rail.settings')} onClick={() => openModal({ name: 'settings' })} className={styles.bottom} />
+      <RailLink icon="terminal" label={t('rail.logs')} active={active === 'logs'} onClick={openLogs} className={styles.bottom} />
+      <RailLink icon="gear" label={t('rail.settings')} onClick={() => openModal({ name: 'settings' })} />
     </nav>
   );
 }
