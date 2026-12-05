@@ -23,6 +23,10 @@ const label = (() => {
 
 installErrorLogging(label);
 
+// No Windows o WebView2 aplica "reduzir movimento" do sistema e apagava as animações do app; marca o
+// sistema para o CSS ignorar essa preferência só lá (no Linux segue o comportamento de sempre).
+if (/windows/i.test(navigator.userAgent)) document.documentElement.dataset.os = 'windows';
+
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>{label === ISLAND_LABEL ? <Island /> : label === DOCK_LABEL ? <Dock /> : <App />}</React.StrictMode>,
 );

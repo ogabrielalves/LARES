@@ -64,5 +64,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .room g, .sg, .orb, .tri, .wipe, .sub, .rw { animation-duration: 0.01s !important; animation-delay: 0s !important; }
+  :global(:root:not([data-os='windows'])) :is(.room g, .sg, .orb, .tri, .wipe, .sub, .rw) { animation-duration: 0.01s !important; animation-delay: 0s !important; }
 }

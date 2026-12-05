@@ -151,4 +151,4 @@ button, a { transition: background-color 0.15s, color 0.15s, border-color 0.15s,
 @keyframes viewInL { 0% { opacity: 0; transform: translateX(-36px); } 100% { opacity: 1; transform: none; } }
 .view[data-dir='r'] > * > :not(nav) { animation: viewInR 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .view[data-dir='l'] > * > :not(nav) { animation: viewInL 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@media (prefers-reduced-motion: reduce) { .view > * > :not(nav) { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-os='windows']) .view > * > :not(nav) { animation: none !important; } }
