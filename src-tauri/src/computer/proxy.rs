@@ -164,6 +164,7 @@ pub fn run(driver: &Path, label: &str, agent: Option<String>) -> bool {
     cmd.arg("mcp")
         .env("CUA_DRIVER_RS_TELEMETRY_ENABLED", "0")
         .env("CUA_TELEMETRY_ENABLED", "0")
+        .env("CUA_DRIVER_RS_DISABLE_A11Y_ADVERTISE", "1")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
