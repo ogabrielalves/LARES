@@ -28,6 +28,7 @@ pub fn run() {
     }
     // Antes das janelas: o WebView trava a pasta dele assim que abre.
     config::migrate_legacy_data();
+    infra::vault::migrate_config_keys();
     logfile::write(
         "app",
         format!(

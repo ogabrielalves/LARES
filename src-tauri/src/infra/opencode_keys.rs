@@ -1,14 +1,13 @@
 //! Chaves dos provedores que o OpenCode usa (OpenAI, Anthropic, OpenRouter…), para quem quer
 //! outros modelos além dos que o OpenCode já tem configurados.
 //!
-//! Ficam em `config.json` (junto da chave da DeepSeek), uma por provedor, e só chegam ao OpenCode
+//! Ficam no Cofre (`crate::infra::vault`), junto da chave da DeepSeek, uma por provedor, e só chegam ao OpenCode
 //! pela variável de ambiente padrão de cada provedor (`OPENAI_API_KEY`…), nunca pela linha de comando.
 
 use std::process::Stdio;
 use std::time::Duration;
 
 use serde::Serialize;
-use serde_json::{json, Value};
 use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 
@@ -47,22 +46,17 @@ const PROVIDERS: &[Provider] = &[
     Provider { id: "alibaba", name: "Alibaba (Qwen)", env: "DASHSCOPE_API_KEY", test_url: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/models", auth: Auth::Bearer },
 ];
 
-const CONFIG_KEY: &str = "opencodeKeys";
 
 fn provider(id: &str) -> AppResult<&'static Provider> {
     PROVIDERS.iter().find(|p| p.id == id).ok_or_else(|| AppError::Computer("Provedor desconhecido.".into()))
 }
 
-fn config_path() -> std::path::PathBuf {
-    crate::config::data_dir().join("config.json")
+fn vault_key(id: &str) -> String {
+    format!("opencode:{id}")
 }
 
-fn read_config() -> Value {
-    std::fs::read_to_string(config_path()).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_else(|| json!({}))
-}
-
-fn saved_key(cfg: &Value, id: &str) -> Option<String> {
-    cfg[CONFIG_KEY][id].as_str().map(str::trim).filter(|k| !k.is_empty()).map(str::to_string)
+fn saved_key(id: &str) -> Option<String> {
+    crate::infra::vault::internal(&vault_key(id))
 }
 
 fn check_key(key: &str) -> AppResult<()> {
@@ -83,8 +77,7 @@ pub struct ProviderInfo {
 
 /// Provedores oferecidos e quais têm chave salva.
 pub fn providers() -> Vec<ProviderInfo> {
-    let cfg = read_config();
-    PROVIDERS.iter().map(|p| ProviderInfo { id: p.id, name: p.name, saved: saved_key(&cfg, p.id).is_some() }).collect()
+    PROVIDERS.iter().map(|p| ProviderInfo { id: p.id, name: p.name, saved: saved_key(p.id).is_some() }).collect()
 }
 
 /// Guarda (ou, se vazia, apaga) a chave de um provedor.
@@ -92,26 +85,12 @@ pub fn set_key(provider_id: &str, key: &str) -> AppResult<()> {
     let p = provider(provider_id)?;
     let key = key.trim();
     check_key(key)?;
-    let mut cfg = read_config();
-    if !cfg[CONFIG_KEY].is_object() {
-        cfg[CONFIG_KEY] = json!({});
-    }
-    if key.is_empty() {
-        cfg[CONFIG_KEY].as_object_mut().map(|o| o.remove(p.id));
-    } else {
-        cfg[CONFIG_KEY][p.id] = Value::String(key.to_string());
-    }
-    let path = config_path();
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| AppError::Computer(e.to_string()))?;
-    }
-    std::fs::write(path, cfg.to_string()).map_err(|e| AppError::Computer(e.to_string()))
+    crate::infra::vault::set_internal(&vault_key(p.id), Some(key))
 }
 
 /// Variáveis de ambiente com as chaves salvas, para o processo do OpenCode.
 pub fn env_vars() -> Vec<(&'static str, String)> {
-    let cfg = read_config();
-    PROVIDERS.iter().filter_map(|p| saved_key(&cfg, p.id).map(|k| (p.env, k))).collect()
+    PROVIDERS.iter().filter_map(|p| saved_key(p.id).map(|k| (p.env, k))).collect()
 }
 
 /// Config do curl (vai por stdin): a chave nunca aparece na linha de comando.
@@ -144,7 +123,7 @@ pub async fn test(provider_id: &str, key_override: Option<&str>) -> AppResult<St
     }
     let key = typed
         .map(str::to_string)
-        .or_else(|| saved_key(&read_config(), p.id))
+        .or_else(|| saved_key(p.id))
         .ok_or_else(|| AppError::Computer(format!("Cole a chave de {} antes de testar.", p.name)))?;
     let config = curl_config(p, &key);
     let mut cmd = Command::new(crate::config::CURL);

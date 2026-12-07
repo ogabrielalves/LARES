@@ -90,6 +90,11 @@ pub enum AgentSave {
 
 const MAX_VALUE: usize = 16 * 1024;
 const MAX_NOTE: usize = 300;
+const INTERNAL_PREFIX: &str = "lares:";
+
+fn is_internal(name: &str) -> bool {
+    name.starts_with(INTERNAL_PREFIX)
+}
 
 fn err(msg: impl Into<String>) -> AppError {
     AppError::Computer(msg.into())
@@ -313,6 +318,7 @@ fn with_lock<R>(f: impl FnOnce() -> R) -> R {
 pub fn list() -> Vec<ItemView> {
     load()
         .into_iter()
+        .filter(|it| !is_internal(&it.name))
         .map(|it| ItemView {
             id: it.id,
             value: if it.secret { None } else { Some(it.value) },
@@ -337,6 +343,9 @@ pub fn save(input: ItemInput) -> AppResult<u64> {
     let name = input.name.trim().to_string();
     let note = input.note.trim().to_string();
     check_name(&name)?;
+    if is_internal(&name) {
+        return Err(err("O nome não pode começar com \"lares:\"."));
+    }
     if input.value.len() > MAX_VALUE {
         return Err(err("O valor é grande demais."));
     }
@@ -347,7 +356,10 @@ pub fn save(input: ItemInput) -> AppResult<u64> {
         }
         match input.id {
             Some(id) => {
-                let it = items.iter_mut().find(|x| x.id == id).ok_or_else(|| err("Item não encontrado."))?;
+                let it = items
+                    .iter_mut()
+                    .find(|x| x.id == id && !is_internal(&x.name))
+                    .ok_or_else(|| err("Item não encontrado."))?;
                 if !input.value.is_empty() {
                     it.value = input.value;
                 }
@@ -377,14 +389,90 @@ fn next_id(items: &[Item]) -> u64 {
 pub fn delete(id: u64) -> AppResult<()> {
     with_lock(|| {
         let mut items = load_locked();
-        items.retain(|x| x.id != id);
+        items.retain(|x| x.id != id || is_internal(&x.name));
         store(&items)
     })
 }
 
 /// O valor de um item (para copiar).
 pub fn value(id: u64) -> AppResult<String> {
-    load().into_iter().find(|x| x.id == id).map(|x| x.value).ok_or_else(|| err("Item não encontrado."))
+    load()
+        .into_iter()
+        .find(|x| x.id == id && !is_internal(&x.name))
+        .map(|x| x.value)
+        .ok_or_else(|| err("Item não encontrado."))
+}
+
+pub fn internal(key: &str) -> Option<String> {
+    let name = format!("{INTERNAL_PREFIX}{key}");
+    load().into_iter().find(|x| x.name == name).map(|x| x.value).filter(|v| !v.is_empty())
+}
+
+pub fn set_internal(key: &str, value: Option<&str>) -> AppResult<()> {
+    set_internal_many(&[(key.to_string(), value.map(str::to_string))])
+}
+
+fn set_internal_many(entries: &[(String, Option<String>)]) -> AppResult<()> {
+    for (_, v) in entries {
+        if v.as_ref().is_some_and(|v| v.len() > MAX_VALUE || v.contains('\0')) {
+            return Err(err("O valor é grande demais ou tem caracteres inválidos."));
+        }
+    }
+    with_lock(|| {
+        let mut items = load_locked();
+        for (key, value) in entries {
+            let name = format!("{INTERNAL_PREFIX}{key}");
+            match value.as_deref().filter(|v| !v.is_empty()) {
+                None => items.retain(|x| x.name != name),
+                Some(v) => match items.iter_mut().find(|x| x.name == name) {
+                    Some(it) => it.value = v.to_string(),
+                    None => {
+                        let id = next_id(&items);
+                        items.push(Item { id, name, value: v.to_string(), note: String::new(), secret: true });
+                    }
+                },
+            }
+        }
+        store(&items)
+    })
+}
+
+pub fn migrate_config_keys() {
+    let cfg = crate::config::read_settings();
+    let text = |v: &serde_json::Value| v.as_str().map(str::trim).filter(|k| !k.is_empty()).map(str::to_string);
+    let mut entries: Vec<(String, Option<String>)> = Vec::new();
+    let mut fields: Vec<&str> = Vec::new();
+    for (field, key) in [("fishApiKey", "fish"), ("deepseekApiKey", "deepseek")] {
+        if cfg.get(field).is_some() {
+            fields.push(field);
+            if let Some(v) = text(&cfg[field]) {
+                entries.push((key.to_string(), Some(v)));
+            }
+        }
+    }
+    if let Some(map) = cfg.get("opencodeKeys") {
+        fields.push("opencodeKeys");
+        for (id, v) in map.as_object().into_iter().flatten() {
+            if let Some(v) = text(v) {
+                entries.push((format!("opencode:{id}"), Some(v)));
+            }
+        }
+    }
+    if fields.is_empty() {
+        return;
+    }
+    let pending: Vec<_> = entries.into_iter().filter(|(k, _)| internal(k).is_none()).collect();
+    if !pending.is_empty() {
+        if let Err(e) = set_internal_many(&pending) {
+            crate::logfile::error("app", format!("não consegui levar as chaves para o Cofre: {e}"));
+            return;
+        }
+    }
+    for field in fields {
+        if let Err(e) = crate::config::write_setting(field, None) {
+            crate::logfile::error("app", format!("não consegui tirar {field} do config.json: {e}"));
+        }
+    }
 }
 
 // ---------- Usado pelos agentes ----------
@@ -412,7 +500,7 @@ pub fn secret_values() -> Vec<(String, String)> {
 
 /// Nomes e notas, sem valores (o que o agente pode ver).
 pub fn names() -> Vec<NameView> {
-    load().into_iter().map(|x| NameView { name: x.name, note: x.note, secret: x.secret }).collect()
+    load().into_iter().filter(|x| !is_internal(&x.name)).map(|x| NameView { name: x.name, note: x.note, secret: x.secret }).collect()
 }
 
 /// Guarda um valor que o usuário passou no chat. O nome precisa ser de variável (vira

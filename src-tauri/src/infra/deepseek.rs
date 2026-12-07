@@ -1,13 +1,13 @@
 //! DeepSeek: os agentes rodam no próprio Claude Code, apontado para a API da DeepSeek compatível
 //! com a da Anthropic (https://api.deepseek.com/anthropic). Assim terminal, arquivos, permissões,
 //! compactar e controle de tela funcionam igual ao Claude.
-//! A chave fica em `%LOCALAPPDATA%\LARES\config.json` e só vai para o processo do agente por
+//! A chave fica no Cofre (`crate::infra::vault`) e só vai para o processo do agente por
 //! variável de ambiente (nunca pela linha de comando).
 
 use std::process::Stdio;
 use std::time::Duration;
 
-use serde_json::{json, Value};
+use serde_json::Value;
 use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 
@@ -27,16 +27,10 @@ pub fn valid_model(m: &str) -> Option<&'static str> {
     MODELS.iter().map(|(id, _)| *id).find(|id| *id == m)
 }
 
-fn config_path() -> std::path::PathBuf {
-    crate::config::data_dir().join("config.json")
-}
-
-fn read_config() -> Value {
-    std::fs::read_to_string(config_path()).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_else(|| json!({}))
-}
+const VAULT_KEY: &str = "deepseek";
 
 pub fn api_key() -> Option<String> {
-    read_config()["deepseekApiKey"].as_str().map(str::trim).filter(|k| !k.is_empty()).map(str::to_string)
+    crate::infra::vault::internal(VAULT_KEY)
 }
 
 pub fn has_key() -> bool {
@@ -54,17 +48,7 @@ fn check_key(key: &str) -> AppResult<()> {
 pub fn set_key(key: &str) -> AppResult<()> {
     let key = key.trim();
     check_key(key)?;
-    let mut cfg = read_config();
-    if key.is_empty() {
-        cfg.as_object_mut().map(|o| o.remove("deepseekApiKey"));
-    } else {
-        cfg["deepseekApiKey"] = Value::String(key.to_string());
-    }
-    let path = config_path();
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| AppError::Computer(e.to_string()))?;
-    }
-    std::fs::write(path, cfg.to_string()).map_err(|e| AppError::Computer(e.to_string()))
+    crate::infra::vault::set_internal(VAULT_KEY, Some(key))
 }
 
 /// GET na API da DeepSeek com a chave por stdin (config do curl), nunca na linha de comando.

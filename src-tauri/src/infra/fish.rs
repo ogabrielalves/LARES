@@ -1,8 +1,7 @@
 //! Resposta por voz com a API do Fish Audio (texto -> MP3).
-//! A chave fica em `%LOCALAPPDATA%\LARES\config.json`; nunca vai para o código nem para a linha de comando.
+//! A chave fica no Cofre (`crate::infra::vault`); nunca vai para o código nem para a linha de comando.
 
 use std::io::Write;
-use std::path::PathBuf;
 use std::process::Stdio;
 use std::time::Duration;
 
@@ -24,19 +23,10 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
 /// Limite de segurança (o front já resume o texto antes de pedir).
 const MAX_CHARS: usize = 1500;
 
-fn config_path() -> PathBuf {
-    crate::config::data_dir().join("config.json")
-}
-
-fn read_config() -> Value {
-    std::fs::read_to_string(config_path())
-        .ok()
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_else(|| json!({}))
-}
+const VAULT_KEY: &str = "fish";
 
 fn api_key() -> Option<String> {
-    read_config()["fishApiKey"].as_str().map(str::trim).filter(|k| !k.is_empty()).map(str::to_string)
+    crate::infra::vault::internal(VAULT_KEY)
 }
 
 pub fn has_key() -> bool {
@@ -54,17 +44,7 @@ fn check_key(key: &str) -> AppResult<()> {
 pub fn set_key(key: &str) -> AppResult<()> {
     let key = key.trim();
     check_key(key)?;
-    let mut cfg = read_config();
-    if key.is_empty() {
-        cfg.as_object_mut().map(|o| o.remove("fishApiKey"));
-    } else {
-        cfg["fishApiKey"] = Value::String(key.to_string());
-    }
-    let path = config_path();
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| AppError::Voice(e.to_string()))?;
-    }
-    std::fs::write(path, cfg.to_string()).map_err(|e| AppError::Voice(e.to_string()))
+    crate::infra::vault::set_internal(VAULT_KEY, Some(key))
 }
 
 fn valid_voice(id: &str) -> bool {
