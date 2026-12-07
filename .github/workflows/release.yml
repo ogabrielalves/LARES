@@ -1,0 +1,106 @@
+name: Release
+
+# Publica uma Release para download sempre que uma tag vX.Y.Z é enviada.
+# Também pode ser rodado à mão em Actions › Release › Run workflow.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da versão, ex.: v0.2.0 (precisa existir no repositório)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # windows-2022 traz WiX 3.14 e VBScript prontos, que o MSI precisa.
+          # O windows-latest (Server 2025) pode vir sem VBScript.
+          - name: Windows (x64)
+            platform: windows-2022
+          - name: Linux (x64)
+            platform: ubuntu-22.04
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Dependências do Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libfuse2
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache do Rust
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Dependências da interface
+        run: npm ci
+
+      - name: Conferir a versão com a tag
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::A tag $TAG não bate com a versão $VERSION do src-tauri/tauri.conf.json. Suba a versão e crie a tag de novo."
+            exit 1
+          fi
+
+      - name: Compilar e publicar
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.event.inputs.tag || github.ref_name }}
+          releaseName: "LARES ${{ github.event.inputs.tag || github.ref_name }}"
+          releaseBody: |
+            ## Baixar
+
+            | Sistema | Arquivo | Como instalar |
+            | --- | --- | --- |
+            | Windows (x64) | `LARES_*_x64-setup.exe` | Execute o instalador (NSIS) |
+            | Windows (x64) | `LARES_*_x64_en-US.msi` | Execute o instalador (MSI) |
+            | Linux (x64) | `LARES_*_amd64.AppImage` | `chmod +x` e execute |
+            | Linux (x64) | `LARES_*_amd64.deb` | `sudo apt install ./LARES_*_amd64.deb` |
+
+            O LARES precisa do Claude Code instalado e com login para conversar com os agentes. Veja os requisitos no README.
+          releaseDraft: false
+          prerelease: false

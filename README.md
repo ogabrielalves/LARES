@@ -27,6 +27,16 @@ Cada agente pode pensar com o **Claude**, com a **DeepSeek**, com o **OpenCode**
 
 > O nome vem dos *LARES* da Roma antiga, os espíritos que guardavam a casa.
 
+## 📥 Baixar
+
+As versões prontas ficam em **[Releases](https://github.com/ogabrielalves/LARES/releases/latest)**:
+
+| Sistema | Arquivo | Como instalar |
+|---|---|---|
+| Windows (x64) | `LARES_*_x64-setup.exe` ou `LARES_*_x64_en-US.msi` | Execute o instalador |
+| Linux (x64) | `LARES_*_amd64.AppImage` | `chmod +x` e execute |
+| Linux (x64) | `LARES_*_amd64.deb` | `sudo apt install ./LARES_*_amd64.deb` |
+
 ## 🖼️ Telas
 
 > Os agentes e as conversas dos prints são exemplos.
@@ -43,6 +53,7 @@ Cada agente pode pensar com o **Claude**, com a **DeepSeek**, com o **OpenCode**
 
 ## 📚 Sumário
 
+- [Baixar](#-baixar)
 - [Telas](#️-telas)
 - [Programas e modelos](#-programas-e-modelos)
 - [O que ele faz](#-o-que-ele-faz)
@@ -197,7 +208,7 @@ Cada sistema gera o seu: rode no Windows para ter o `.exe` e no Linux para ter o
 | Quero | Sistema | Comando | Onde sai (em `src-tauri/target/release/`) |
 |---|---|---|---|
 | Executável solto | Windows | `npm run tauri build -- --no-bundle` | `LARES.exe` |
-| Instalador | Windows | `npm run tauri build` | `bundle/nsis/` |
+| Instaladores (NSIS e MSI) | Windows | `npm run tauri build` | `bundle/nsis/` e `bundle/msi/` |
 | Executável solto | Linux | `npm run tauri build -- --no-bundle` | `LARES` |
 | Pacote `.deb` | Linux | `npm run build:deb` | `bundle/deb/` |
 
@@ -211,7 +222,7 @@ npm run tauri build -- --no-bundle
 
 Copie o `LARES.exe` para onde quiser e abra com duplo clique. Não precisa instalar nada, mas o computador precisa dos [requisitos de uso](#-requisitos).
 
-Para um instalador (NSIS), rode `npm run tauri build`. O instalador é gerado, mas instalar e abrir por ele ainda não foi testado.
+Para instaladores, rode `npm run tauri build`: ele gera o NSIS (`bundle/nsis/`) e o MSI (`bundle/msi/`).
 
 ### 🐧 Linux
 
@@ -230,6 +241,17 @@ sudo apt install ./src-tauri/target/release/bundle/deb/LARES_*_amd64.deb
 ```
 
 Para desinstalar: `sudo apt remove lares`.
+
+### 🚀 Publicando uma versão
+
+O GitHub Actions monta os instaladores e cria a Release sozinho, em `.github/workflows/release.yml`:
+
+1. Suba a versão em `package.json` e em `src-tauri/tauri.conf.json` (ex.: `0.2.0`).
+2. Faça commit e envie para o `main`.
+3. Crie e envie a tag com o mesmo número: `git tag v0.2.0 && git push origin v0.2.0`.
+4. Acompanhe em **Actions**; no fim, os arquivos aparecem em **Releases**.
+
+A esteira confere se a tag bate com a versão do `tauri.conf.json` e falha se não bater. Também dá para rodar à mão em **Actions › Release › Run workflow**, informando a tag.
 
 ## 👣 Primeiros passos
 

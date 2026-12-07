@@ -27,6 +27,16 @@ Each agent can think with **Claude**, **DeepSeek**, **OpenCode**, or **ChatGPT v
 
 > The name comes from the *Lares* of ancient Rome, the spirits that guarded the home.
 
+## 📥 Download
+
+Ready-made versions are in **[Releases](https://github.com/ogabrielalves/LARES/releases/latest)**:
+
+| System | File | How to install |
+|---|---|---|
+| Windows (x64) | `LARES_*_x64-setup.exe` or `LARES_*_x64_en-US.msi` | Run the installer |
+| Linux (x64) | `LARES_*_amd64.AppImage` | `chmod +x` and run |
+| Linux (x64) | `LARES_*_amd64.deb` | `sudo apt install ./LARES_*_amd64.deb` |
+
 ## 🖼️ Screenshots
 
 > The agents and chats in these screenshots are examples.
@@ -45,6 +55,7 @@ Each agent can think with **Claude**, **DeepSeek**, **OpenCode**, or **ChatGPT v
 
 ## 📚 Contents
 
+- [Download](#-download)
 - [Screenshots](#️-screenshots)
 - [Programs and models](#-programs-and-models)
 - [What it does](#-what-it-does)
@@ -199,7 +210,7 @@ Each system builds its own: run it on Windows to get the `.exe` and on Linux to 
 | I want | System | Command | Output (inside `src-tauri/target/release/`) |
 |---|---|---|---|
 | Standalone executable | Windows | `npm run tauri build -- --no-bundle` | `LARES.exe` |
-| Installer | Windows | `npm run tauri build` | `bundle/nsis/` |
+| Installers (NSIS and MSI) | Windows | `npm run tauri build` | `bundle/nsis/` and `bundle/msi/` |
 | Standalone executable | Linux | `npm run tauri build -- --no-bundle` | `LARES` |
 | `.deb` package | Linux | `npm run build:deb` | `bundle/deb/` |
 
@@ -213,7 +224,7 @@ npm run tauri build -- --no-bundle
 
 Copy `LARES.exe` wherever you like and double-click it. Nothing needs to be installed, but the computer must meet the [usage requirements](#-requirements).
 
-For an installer (NSIS), run `npm run tauri build`. The installer is generated, but installing and opening the app through it has not been tested yet.
+For installers, run `npm run tauri build`: it generates the NSIS (`bundle/nsis/`) and the MSI (`bundle/msi/`).
 
 ### 🐧 Linux
 
@@ -232,6 +243,17 @@ sudo apt install ./src-tauri/target/release/bundle/deb/LARES_*_amd64.deb
 ```
 
 To uninstall: `sudo apt remove lares`.
+
+### 🚀 Publishing a version
+
+GitHub Actions builds the installers and creates the Release by itself, from `.github/workflows/release.yml`:
+
+1. Bump the version in `package.json` and `src-tauri/tauri.conf.json` (e.g. `0.2.0`).
+2. Commit and push to `main`.
+3. Create and push a tag with the same number: `git tag v0.2.0 && git push origin v0.2.0`.
+4. Follow it in **Actions**; when it finishes, the files show up in **Releases**.
+
+The workflow checks that the tag matches the `tauri.conf.json` version and fails otherwise. You can also run it by hand in **Actions › Release › Run workflow**, entering the tag.
 
 ## 👣 First steps
 
