@@ -34,6 +34,7 @@ export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps
   const [providers, setProviders] = useState<OpencodeProvider[]>([]);
   const [provider, setProvider] = useState('');
   const [codexOn, setCodexOn] = useState<boolean | null>(null);
+  const [cursorOn, setCursorOn] = useState<boolean | null>(null);
   const [copied, setCopied] = useState(false);
 
   const copyCodexInstall = () => {
@@ -53,8 +54,14 @@ export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps
       })
       .catch(() => setDsSaved(false));
     void enginesStatus()
-      .then((st) => setCodexOn(st.chatgpt))
-      .catch(() => setCodexOn(false));
+      .then((st) => {
+        setCodexOn(st.chatgpt);
+        setCursorOn(st.cursor);
+      })
+      .catch(() => {
+        setCodexOn(false);
+        setCursorOn(false);
+      });
     void opencodeProviders()
       .then((list) => {
         setProviders(list);
@@ -125,6 +132,23 @@ export function IntegrationsTab({ fishSaved, onFishSaved }: IntegrationsTabProps
             <div className={styles.intActions}>
               <Button size="sm" onClick={copyCodexInstall}>{copied ? t('int.codex.copied') : t('int.codex.copy')}</Button>
             </div>
+          </div>
+        )}
+      </div>
+
+      <div className={styles.intCard}>
+        <div className={styles.intToggle}>
+          <span className={styles.intIcon}><EngineIcon engine="cursor" size={22} /></span>
+          <div className={styles.intText}>
+            <strong>Cursor</strong>
+            <p className={styles.sub} role="status">
+              {cursorOn === null ? t('int.codex.checking') : cursorOn ? t('int.connected') : t('int.cursor.notInstalled')}
+            </p>
+          </div>
+        </div>
+        {cursorOn === false && (
+          <div className={styles.intPanel}>
+            <code className={styles.intPath}>cursor-agent login</code>
           </div>
         )}
       </div>

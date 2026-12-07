@@ -7,6 +7,8 @@ export const MODES: { id: PermissionMode; label: string; glyph: string; desc: st
   { id: 'readOnly', label: 'Só leitura', glyph: '◎', desc: 'Lê e analisa, sem alterar nada.' },
 ];
 
+export const modesFor = (engine: string | null) => (engine === 'cursor' ? MODES.filter((m) => m.id !== 'ask') : MODES);
+
 export const modeLabel = (m: PermissionMode) => MODES.find((x) => x.id === m)?.label ?? m;
 
 /**

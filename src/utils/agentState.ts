@@ -186,4 +186,4 @@ export const STATUS_NAME: Record<StatusKind, string> = {
 };
 
 /** O /btw roda numa cópia da conversa do Claude Code: só existe para agentes Claude e DeepSeek. */
-export const supportsBtw = (a: Agent) => a.alive && (a.config.engine ?? 'claude') !== 'opencode' && (a.config.engine ?? 'claude') !== 'chatgpt';
+export const supportsBtw = (a: Agent) => a.alive && (a.config.engine ?? 'claude') !== 'opencode' && (a.config.engine ?? 'claude') !== 'chatgpt' && (a.config.engine ?? 'claude') !== 'cursor';

@@ -8,7 +8,7 @@
 //!   (`Write`, `Bash`…); as do MCP chegam como código (`tools.lares.vault_list()`);
 //! - retomar (`session/load`) repete a conversa inteira: isso é ignorado, a tela já tem o histórico.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -23,7 +23,7 @@ use crate::domain::agent::{AgentConfig, AgentStatus, Engine, PermissionMode};
 use crate::domain::event::{AgentEnvelope, AgentEvent, Block};
 use crate::error::{AppError, AppResult};
 use crate::infra::claude_process::{Cmd, EVENT_CHANNEL};
-use crate::infra::{codex, opencode};
+use crate::infra::{codex, cursor, opencode};
 use crate::prompts::{self, Outgoing};
 
 /// Tipos de ferramenta do ACP que só leem: passam sozinhos (também no modo Só leitura).
@@ -117,6 +117,13 @@ struct Ask {
     once: Option<String>,
     always: Option<String>,
     reject: Option<String>,
+    extra: Option<Extra>,
+    call_id: Option<String>,
+}
+
+enum Extra {
+    Plan,
+    Question(Value),
 }
 
 struct Out {
@@ -173,7 +180,13 @@ impl Rpc {
 }
 
 fn spawn_child(cfg: &AgentConfig) -> AppResult<Child> {
-    let mut cmd = if cfg.engine == Engine::Chatgpt {
+    let mut cmd = if cfg.engine == Engine::Cursor {
+        let mut cmd = cursor::command()?;
+        for (k, v) in crate::infra::vault::env_vars() {
+            cmd.env(k, v);
+        }
+        cmd
+    } else if cfg.engine == Engine::Chatgpt {
         let mut cmd = codex::command()?;
         cmd.env("INITIAL_AGENT_MODE", codex_mode(cfg.permission_mode));
         cmd
@@ -230,6 +243,9 @@ struct Session {
     turn_text: String,
     /// Ferramentas já mostradas na tela (id -> nome normalizado).
     tools: HashMap<String, String>,
+    cursor: bool,
+    calls: HashMap<String, Value>,
+    rejected: HashSet<String>,
     used: u64,
     size: Option<u64>,
     cost: Option<f64>,
@@ -240,6 +256,9 @@ struct Session {
 impl Session {
     fn read_options(&mut self, v: &Value) {
         let Some(list) = v["configOptions"].as_array() else { return };
+        if self.cursor {
+            self.options.clear();
+        }
         for o in list {
             let (Some(id), Some(cur)) = (o["id"].as_str(), o["currentValue"].as_str()) else { continue };
             let values = o["options"]
@@ -266,7 +285,13 @@ impl Session {
         if !self.want_model.is_empty() && differs("model", &self.want_model) {
             return Some(("model", self.want_model.clone()));
         }
-        let effort_id = if self.want_collaboration.is_some() { "reasoning_effort" } else { "effort" };
+        let effort_id = if self.cursor {
+            cursor::EFFORT_OPTIONS.into_iter().find(|id| self.options.contains_key(*id)).unwrap_or("effort")
+        } else if self.want_collaboration.is_some() {
+            "reasoning_effort"
+        } else {
+            "effort"
+        };
         if let Some((cur, vals)) = self.options.get(effort_id) {
             if let Some(e) = opencode::effort_value(&self.want_effort, vals) {
                 if cur != e {
@@ -295,12 +320,41 @@ fn show_tool(out: &Out, s: &mut Session, call_id: &str, name: &str, raw: &Value)
     if let Some(n) = s.tools.get(call_id) {
         return n.clone();
     }
-    flush_text(out, s);
     let (tool, input) = normalize(name, raw);
+    emit_tool(out, s, call_id, tool, input)
+}
+
+fn emit_tool(out: &Out, s: &mut Session, call_id: &str, tool: String, input: Value) -> String {
+    if let Some(n) = s.tools.get(call_id) {
+        return n.clone();
+    }
+    flush_text(out, s);
     out.emit(AgentEvent::Assistant { blocks: vec![Block::ToolUse { id: call_id.to_string(), name: tool.clone(), input }] });
     out.emit(AgentEvent::Status { status: AgentStatus::RunningTool, tool: Some(tool.clone()) });
     s.tools.insert(call_id.to_string(), tool.clone());
     tool
+}
+
+fn on_cursor_tool(out: &Out, s: &mut Session, u: &Value) {
+    let Some(call_id) = u["toolCallId"].as_str() else { return };
+    let call = s.calls.entry(call_id.to_string()).or_default();
+    cursor::merge_call(call, u);
+    let call = call.clone();
+    let status = u["status"].as_str().unwrap_or("");
+    let finished = matches!(status, "completed" | "failed");
+    if finished || (status == "in_progress" && call["kind"] != "edit") {
+        let (tool, input) = cursor::tool(&call);
+        emit_tool(out, s, call_id, tool, input);
+    }
+    if finished {
+        let (mut content, mut is_error) = cursor::output(u);
+        if s.rejected.remove(call_id) {
+            content = "Negado.".into();
+            is_error = true;
+        }
+        out.emit(AgentEvent::ToolResult { tool_use_id: call_id.to_string(), content, is_error });
+        out.status(AgentStatus::Thinking);
+    }
 }
 
 /// `session/update`: mensagens, ferramentas e uso.
@@ -316,6 +370,12 @@ fn on_update(out: &Out, s: &mut Session, u: &Value) {
                 if s.compacting.is_none() {
                     out.emit(AgentEvent::TextDelta { text: t.to_string() });
                 }
+            }
+        }
+        "tool_call" | "tool_call_update" if s.cursor => on_cursor_tool(out, s, u),
+        "current_mode_update" if s.cursor => {
+            if let (Some(mode), Some(option)) = (u["currentModeId"].as_str(), s.options.get_mut("mode")) {
+                option.0 = mode.to_string();
             }
         }
         "tool_call" | "tool_call_update" => {
@@ -360,6 +420,8 @@ fn on_prompt_done(out: &Out, s: &mut Session, msg: &Value) {
     flush_text(out, s);
     s.busy = false;
     s.tools.clear();
+    s.calls.clear();
+    s.rejected.clear();
     let turn_text = std::mem::take(&mut s.turn_text);
     if let Some(e) = msg.get("error") {
         s.compacting = None;
@@ -386,6 +448,11 @@ fn on_prompt_done(out: &Out, s: &mut Session, msg: &Value) {
         out.status(AgentStatus::Error);
         return;
     }
+    if s.cursor {
+        out.emit(AgentEvent::TurnDone { ok: true, text: turn_text.trim().to_string() });
+        out.status(AgentStatus::Done);
+        return;
+    }
     let u = &r["usage"];
     let n = |k: &str| u[k].as_u64().unwrap_or(0);
     let (input, output, cache_read) = (n("inputTokens"), n("outputTokens"), n("cachedReadTokens"));
@@ -405,7 +472,8 @@ fn on_prompt_done(out: &Out, s: &mut Session, msg: &Value) {
 pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<String>, mut rx: mpsc::Receiver<Cmd>) {
     let out = Out { app, id };
     let codex = cfg.engine == Engine::Chatgpt;
-    let program = if codex { "ChatGPT (Codex)" } else { "OpenCode" };
+    let cursor = cfg.engine == Engine::Cursor;
+    let program = if cursor { "Cursor" } else if codex { "ChatGPT (Codex)" } else { "OpenCode" };
     let mut child = match spawn_child(&cfg) {
         Ok(c) => c,
         Err(e) => {
@@ -441,13 +509,15 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
     let mut s = Session {
         id: None,
         options: HashMap::new(),
-        want_mode: if codex {
+        want_mode: if cursor {
+            Some(cursor::mode(cfg.permission_mode).to_string())
+        } else if codex {
             Some(codex_mode(cfg.permission_mode).to_string())
         } else {
             (cfg.permission_mode == PermissionMode::Plan).then(|| "plan".to_string())
         },
         want_collaboration: codex.then_some(if cfg.permission_mode == PermissionMode::Plan { "plan" } else { "default" }),
-        want_model: if codex { cfg.model.trim().to_string() } else { opencode::valid_model(&cfg.model).unwrap_or(opencode::DEFAULT_MODEL).to_string() },
+        want_model: if cursor { cursor::model_id(&cfg.model).to_string() } else if codex { cfg.model.trim().to_string() } else { opencode::valid_model(&cfg.model).unwrap_or(opencode::DEFAULT_MODEL).to_string() },
         want_effort: cfg.effort.clone(),
         default_model: None,
         config_inflight: false,
@@ -455,6 +525,9 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
         text: String::new(),
         turn_text: String::new(),
         tools: HashMap::new(),
+        cursor,
+        calls: HashMap::new(),
+        rejected: HashSet::new(),
         used: 0,
         size: None,
         cost: None,
@@ -467,6 +540,7 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
     let mut ask_seq: u64 = 0;
     let mut queue: Vec<Outgoing> = Vec::new();
     let mut resume = resume;
+    let mut system_pending = cursor && resume.is_none();
     let mut shutdown_requested = false;
     let mut startup_error = false;
 
@@ -480,9 +554,14 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
     let mut screen_pending = true;
     crate::computer::set_screen_allowed(&out.id, screen_on);
 
+    let capabilities = if cursor {
+        cursor::client_capabilities()
+    } else {
+        json!({ "fs": { "readTextFile": false, "writeTextFile": false }, "terminal": false })
+    };
     rpc.call(
         "initialize",
-        json!({ "protocolVersion": 1, "clientCapabilities": { "fs": { "readTextFile": false, "writeTextFile": false }, "terminal": false } }),
+        json!({ "protocolVersion": 1, "clientCapabilities": capabilities }),
         Pending::Init,
     )
     .await;
@@ -490,12 +569,12 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
     let mut lines = BufReader::new(stdout).lines();
     loop {
         // Modelo que a conta do Codex não oferece (mais): volta para o padrão em vez de travar.
-        if codex && s.ready() && !s.want_model.is_empty()
+        if (codex || cursor) && s.ready() && !s.want_model.is_empty()
             && s.options.get("model").is_some_and(|(cur, vals)| cur != &s.want_model && !vals.contains(&s.want_model))
         {
             let fallback = s.default_model.clone().unwrap_or_default();
             out.emit(AgentEvent::Error {
-                message: format!("O modelo {} não está disponível na sua conta do Codex. Usando o padrão {fallback}.", s.want_model),
+                message: format!("O modelo {} não está disponível na sua conta do {}. Usando o padrão {fallback}.", s.want_model, if cursor { "Cursor" } else { "Codex" }),
             });
             s.want_model = fallback;
         }
@@ -509,9 +588,13 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
             if codex && screen_pending {
                 content = format!("{}\n\n{content}", prompts::CODEX_NOTE);
             }
+            if system_pending {
+                content = format!("{}\n\n{content}", prompts::system_block());
+            }
             let sid = s.id.clone().unwrap_or_default();
             if rpc.call("session/prompt", json!({ "sessionId": sid, "prompt": [{ "type": "text", "text": content }] }), Pending::Prompt).await {
                 s.busy = true;
+                system_pending = false;
                 screen_pending = false;
                 if let Some(p) = &mem {
                     crate::infra::memory::mark_delivered(&out.id, p.rev);
@@ -537,6 +620,8 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                 Some(Cmd::SetModel(m)) => {
                     if m.trim().is_empty() {
                         s.want_model = s.default_model.clone().unwrap_or_default();
+                    } else if cursor {
+                        s.want_model = cursor::model_id(&m).to_string();
                     } else if codex {
                         s.want_model = m.trim().to_string();
                     } else if let Some(m) = opencode::valid_model(&m) {
@@ -545,7 +630,9 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                 }
                 Some(Cmd::SetEffort(e)) => s.want_effort = e,
                 Some(Cmd::Compact) => {
-                    if s.ready() && !s.busy {
+                    if cursor {
+                        out.emit(AgentEvent::Error { message: "O Cursor não permite compactar a conversa pelo LARES.".into() });
+                    } else if s.ready() && !s.busy {
                         let sid = s.id.clone().unwrap_or_default();
                         if rpc.call("session/prompt", json!({ "sessionId": sid, "prompt": [{ "type": "text", "text": "/compact" }] }), Pending::Prompt).await {
                             s.busy = true;
@@ -561,6 +648,7 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                             "## Contexto\n\n**{}** de **{}** tokens ({:.0}%).\n\nO {program} não detalha o contexto por parte.",
                             s.used, size, s.used as f64 * 100.0 / size as f64
                         ),
+                        _ if cursor => "## Contexto\n\nO Cursor não informa o uso do contexto.".to_string(),
                         _ => format!("## Contexto\n\nO {program} ainda não informou o uso do contexto nesta conversa."),
                     };
                     out.emit(AgentEvent::ContextReport { text });
@@ -571,6 +659,10 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                         s.used = 0;
                         rpc.call("session/new", json!({ "cwd": cwd, "mcpServers": mcp }), Pending::Session(false)).await;
                         out.emit(AgentEvent::Cleared);
+                        if cursor {
+                            s.want_mode = Some(cursor::mode(cfg.permission_mode).to_string());
+                            system_pending = true;
+                        }
                         instr_dirty = instructions.is_some();
                         instr_delivered = false;
                         screen_pending = true;
@@ -606,8 +698,32 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                         out.status(AgentStatus::Paused);
                     }
                 }
-                Some(Cmd::Respond { request_id, allow, always, .. }) => {
+                Some(Cmd::Respond { request_id, allow, always, updated_input, reason }) => {
                     if let Some(a) = asks.remove(&request_id) {
+                        match &a.extra {
+                            Some(Extra::Plan) => {
+                                let outcome = if allow {
+                                    s.want_mode = Some("agent".to_string());
+                                    queue.insert(0, Outgoing { text: prompts::PLAN_APPROVED.into(), ..Default::default() });
+                                    json!({ "outcome": "accepted" })
+                                } else {
+                                    json!({ "outcome": "rejected", "reason": prompts::deny_message(reason) })
+                                };
+                                rpc.reply(&a.rpc_id, json!({ "outcome": outcome })).await;
+                                out.status(AgentStatus::Thinking);
+                                continue;
+                            }
+                            Some(Extra::Question(params)) => {
+                                let answers = updated_input.as_ref().filter(|_| allow).map(|v| &v["answers"]);
+                                rpc.reply(&a.rpc_id, cursor::question_outcome(params, answers)).await;
+                                out.status(AgentStatus::Thinking);
+                                continue;
+                            }
+                            None => {}
+                        }
+                        if let (true, true, Some(call_id)) = (cursor, !allow, &a.call_id) {
+                            s.rejected.insert(call_id.clone());
+                        }
                         let option = if !allow { a.reject } else if always { a.always.or(a.once) } else { a.once };
                         let outcome = match option {
                             Some(o) => json!({ "outcome": { "outcome": "selected", "optionId": o } }),
@@ -626,6 +742,60 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                 let Ok(msg) = serde_json::from_str::<Value>(&l) else { continue };
                 let method = msg["method"].as_str();
                 match (method, msg.get("id")) {
+                    (Some("session/request_permission"), Some(rpc_id)) if cursor => {
+                        let p = &msg["params"];
+                        let tc = &p["toolCall"];
+                        let call_id = tc["toolCallId"].as_str().unwrap_or_default().to_string();
+                        let mut call = s.calls.get(&call_id).cloned().unwrap_or_default();
+                        cursor::merge_call(&mut call, tc);
+                        if let Some(known) = s.calls.get(&call_id) {
+                            call["title"] = known["title"].clone();
+                        }
+                        let pick = |k: &str| p["options"].as_array().and_then(|o| o.iter().find(|x| x["kind"] == k)).and_then(|x| x["optionId"].as_str()).map(String::from);
+                        let ask = Ask { rpc_id: rpc_id.clone(), once: pick("allow_once"), always: None, reject: pick("reject_once"), extra: None, call_id: Some(call_id.clone()) };
+                        let (tool, input) = cursor::tool(&call);
+                        let mode = if cfg.permission_mode == PermissionMode::Ask { PermissionMode::ReadOnly } else { cfg.permission_mode };
+                        match auto_decision(mode, call["kind"].as_str().unwrap_or("other"), &tool, &[]) {
+                            Some(ok) => {
+                                if !ok {
+                                    s.rejected.insert(call_id);
+                                }
+                                let o = if ok { ask.once } else { ask.reject };
+                                let outcome = match o {
+                                    Some(o) => json!({ "outcome": { "outcome": "selected", "optionId": o } }),
+                                    None => json!({ "outcome": { "outcome": "cancelled" } }),
+                                };
+                                rpc.reply(rpc_id, outcome).await;
+                            }
+                            None => {
+                                emit_tool(&out, &mut s, &call_id, tool.clone(), input.clone());
+                                ask_seq += 1;
+                                let request_id = format!("oc-{ask_seq}");
+                                asks.insert(request_id.clone(), ask);
+                                out.emit(AgentEvent::Permission { request_id, tool_name: tool, input, description: None, suggestions: None });
+                                out.status(AgentStatus::WaitingUser);
+                            }
+                        }
+                    }
+                    (Some(method @ ("cursor/create_plan" | "cursor/ask_question")), Some(rpc_id)) if cursor => {
+                        let p = &msg["params"];
+                        let plan = method == "cursor/create_plan";
+                        if plan && s.want_mode.as_deref() != Some("plan") {
+                            rpc.reply(rpc_id, json!({ "outcome": { "outcome": "accepted" } })).await;
+                        } else {
+                            let (tool, input, extra) = if plan {
+                                ("ExitPlanMode", json!({ "plan": p["plan"] }), Extra::Plan)
+                            } else {
+                                ("AskUserQuestion", cursor::question_input(p), Extra::Question(p.clone()))
+                            };
+                            flush_text(&out, &mut s);
+                            ask_seq += 1;
+                            let request_id = format!("oc-{ask_seq}");
+                            asks.insert(request_id.clone(), Ask { rpc_id: rpc_id.clone(), once: None, always: None, reject: None, extra: Some(extra), call_id: None });
+                            out.emit(AgentEvent::Permission { request_id, tool_name: tool.into(), input, description: None, suggestions: None });
+                            out.status(AgentStatus::WaitingUser);
+                        }
+                    }
                     // Pedido do OpenCode para nós.
                     (Some("session/request_permission"), Some(rpc_id)) => {
                         let p = &msg["params"];
@@ -635,7 +805,7 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                         let raw = &tc["rawInput"];
                         let calls = if name == "execute" { mcp_calls(raw["code"].as_str().unwrap_or("")) } else { vec![] };
                         let pick = |k: &str| p["options"].as_array().and_then(|o| o.iter().find(|x| x["kind"] == k)).and_then(|x| x["optionId"].as_str()).map(String::from);
-                        let ask = Ask { rpc_id: rpc_id.clone(), once: pick("allow_once"), always: pick("allow_always"), reject: pick("reject_once") };
+                        let ask = Ask { rpc_id: rpc_id.clone(), once: pick("allow_once"), always: pick("allow_always"), reject: pick("reject_once"), extra: None, call_id: None };
                         let (tool, input) = normalize(name, raw);
                         // No Codex, Planejar também não edita: nega como o Só leitura.
                         let mode = if codex && cfg.permission_mode == PermissionMode::Plan { PermissionMode::ReadOnly } else { cfg.permission_mode };
@@ -667,7 +837,17 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                             }
                         }
                     }
-                    (Some("session/update"), None) => on_update(&out, &mut s, &msg["params"]["update"]),
+                    (Some("session/update"), None) => {
+                        on_update(&out, &mut s, &msg["params"]["update"]);
+                        let escaped = cursor && s.busy && !s.loading
+                            && s.want_mode.as_deref() != Some("agent")
+                            && s.options.get("mode").is_some_and(|(current, _)| current == "agent");
+                        if escaped {
+                            if let Some(sid) = s.id.clone() {
+                                rpc.notify("session/cancel", json!({ "sessionId": sid })).await;
+                            }
+                        }
+                    }
                     // Outros pedidos (arquivos, terminal): não oferecemos.
                     (Some(_), Some(rpc_id)) => {
                         let rpc_id = rpc_id.clone();
@@ -715,10 +895,17 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                                         s.id = None;
                                         out.emit(AgentEvent::Error { message: format!("Não deu para retomar a conversa anterior no {program}. Começando uma nova.") });
                                         crate::infra::memory::reset_delivery(&out.id);
+                                        system_pending = cursor;
                                         rpc.call("session/new", json!({ "cwd": cwd, "mcpServers": mcp }), Pending::Session(false)).await;
                                     } else {
                                         let m = msg["error"]["message"].as_str().unwrap_or("erro").to_string();
-                                        let hint = if codex { " Confira a conta com `codex login status`." } else { "" };
+                                        let hint = if cursor {
+                                            " Confira o login com `cursor-agent status`."
+                                        } else if codex {
+                                            " Confira a conta com `codex login status`."
+                                        } else {
+                                            ""
+                                        };
                                         out.emit(AgentEvent::Error { message: format!("O {program} não abriu a conversa: {m}.{hint}") });
                                         startup_error = true;
                                         break;
@@ -745,6 +932,20 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                                 if s.default_model.is_none() {
                                     s.default_model = s.options.get("model").map(|(cur, _)| cur.clone());
                                 }
+                                if cursor {
+                                    let wanted = s.want_mode.as_deref().unwrap_or("ask");
+                                    let supported = s.options.get("mode").is_some_and(|(current, values)| {
+                                        current == wanted || values.iter().any(|value| value == wanted)
+                                    });
+                                    if !supported {
+                                        out.emit(AgentEvent::Error { message: "O Cursor não informou o modo solicitado. Atualize o cursor-agent e reabra o agente.".into() });
+                                        startup_error = true;
+                                        break;
+                                    }
+                                    if s.want_model.is_empty() {
+                                        s.want_model = s.default_model.clone().unwrap_or_default();
+                                    }
+                                }
                                 if let Some(sid) = s.id.clone() {
                                     out.emit(AgentEvent::Started { session_id: sid });
                                 }
@@ -758,7 +959,7 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                                     s.read_options(r);
                                 }
                                 if let Some(e) = msg.get("error") {
-                                    if codex {
+                                    if codex || cursor {
                                         let message = e["message"].as_str().unwrap_or("erro");
                                         out.emit(AgentEvent::Error { message: format!("Falha ao configurar o {program}: {message}") });
                                         startup_error = true;

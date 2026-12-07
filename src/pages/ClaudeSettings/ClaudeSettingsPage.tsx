@@ -19,7 +19,8 @@ import { useAgentsStore } from '@/stores/agentsStore';
 import { useTelegramStore } from '@/stores/telegramStore';
 import { voiceFor } from '@/stores/settingsStore';
 import { useUiStore, type AgentSettingsTab } from '@/stores/uiStore';
-import type { Agent, DeepseekModelId, Effort, Engine, EnginesStatus, Instructions, ModelId } from '@/types/agent';
+import type { Agent, DeepseekModelId, Effort, Engine, EnginesStatus, Instructions, ModelId, PermissionMode } from '@/types/agent';
+import { cursorModelId, cursorModelName } from '@/services/cursor';
 import { effortName, modelName } from '@/utils/labels';
 import { voiceName, type Voice } from '@/utils/voices';
 import { GeneralTab } from './parts/GeneralTab';
@@ -78,7 +79,7 @@ function useSkills(projectPath: string) {
 }
 
 /** Rascunho das seções que só valem ao clicar em Concluir (modelo, voz e instruções). */
-type Draft = { engine: Engine; model: ModelId; dsModel: DeepseekModelId; ocModel: string; codexModel: string; effort: Effort; voice: string; instr: Instructions | null };
+type Draft = { engine: Engine; model: ModelId; dsModel: DeepseekModelId; ocModel: string; codexModel: string; cursorModel: string; cursorMode: PermissionMode; effort: Effort; voice: string; instr: Instructions | null };
 
 const draftOf = (agent: Agent): Draft => {
   const isDs = agent.config.engine === 'deepseek';
@@ -90,6 +91,8 @@ const draftOf = (agent: Agent): Draft => {
     dsModel: isDs && isDeepseekModel(m) ? m : 'deepseek-flash',
     ocModel: isOc ? m : '',
     codexModel: agent.config.engine === 'chatgpt' ? m : '',
+    cursorModel: agent.config.engine === 'cursor' ? cursorModelId(m) : '',
+    cursorMode: 'readOnly',
     effort: isDs ? deepseekEffort(agent.config.effort) : agent.config.effort,
     voice: voiceFor(agent.voice.voiceId),
     instr: agent.instructions ?? null,
@@ -126,10 +129,12 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
 
   if (!agent || !draft) return null;
   const { config } = agent;
-  const modelOf = (d: Draft) => (d.engine === 'chatgpt' ? d.codexModel : d.engine === 'opencode' ? d.ocModel : d.engine === 'deepseek' ? d.dsModel : d.model);
+  const modelOf = (d: Draft) => (d.engine === 'cursor' ? d.cursorModel : d.engine === 'chatgpt' ? d.codexModel : d.engine === 'opencode' ? d.ocModel : d.engine === 'deepseek' ? d.dsModel : d.model);
   const nameOf = (d: Draft) =>
-    d.engine === 'chatgpt' ? (d.codexModel || 'Padrão do Codex') : d.engine === 'opencode' ? opencodeModelName(d.ocModel) : d.engine === 'deepseek' ? deepseekModelName(d.dsModel) : modelName(d.model);
+    d.engine === 'cursor' ? cursorModelName(d.cursorModel) : d.engine === 'chatgpt' ? (d.codexModel || 'Padrão do Codex') : d.engine === 'opencode' ? opencodeModelName(d.ocModel) : d.engine === 'deepseek' ? deepseekModelName(d.dsModel) : modelName(d.model);
   const effortOf = (d: Draft) => (d.engine === 'deepseek' ? deepseekEffort(d.effort) : d.effort);
+  const needsMode = draft.engine === 'cursor' && config.engine !== 'cursor' && config.permissionMode === 'ask';
+  const effortText = (d: Draft) => (d.engine === 'cursor' ? '' : ` · esforço ${effortName(d.effort)}`);
   const blocked = draft.engine !== config.engine ? engineBlocker(draft.engine, engines) : null;
   const patch = (p: Partial<Draft>) => setDraft({ ...draft, ...p });
 
@@ -141,7 +146,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
     if (s === 'modelo') {
       void enginesStatus()
         .then(setEngines)
-        .catch(() => setEngines({ claude: false, claudeLogin: false, deepseekKey: false, opencode: false, chatgpt: false }));
+        .catch(() => setEngines({ claude: false, claudeLogin: false, deepseekKey: false, opencode: false, chatgpt: false, cursor: false }));
     }
   };
   const closeSection = () => {
@@ -156,7 +161,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
       const effort = effortOf(draft);
       if (draft.engine !== config.engine) {
         if (blocked) return; // o aviso já está na janela
-        void switchEngine(id, { engine: draft.engine, model: m, effort });
+        void switchEngine(id, { engine: draft.engine, model: m, effort, ...(needsMode ? { permissionMode: draft.cursorMode } : {}) });
       } else if (m !== config.model || effort !== config.effort) {
         void configure(id, { model: m, effort });
       }
@@ -208,7 +213,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
   // As linhas mostram o que está valendo (não o rascunho da janela aberta).
   const live = draftOf(agent);
   const curModel = `${engineShort(live.engine)} · ${nameOf(live)}`;
-  const modelLabel = `${nameOf(draft)} · esforço ${effortName(draft.effort)}`;
+  const modelLabel = `${nameOf(draft)}${effortText(draft)}`;
   const ctxPct = agent.contextWindow ? Math.round((agent.contextUsed / agent.contextWindow) * 100) : 0;
   const skillsOn = skills ? skills.filter((s) => !(config.disabledSkills ?? []).includes(s.name)).length : 0;
   const memValue = !memory ? '' : !memory.enabled ? 'Desligada' : `${memory.items.length} ${memory.items.length === 1 ? 'salva' : 'salvas'}`;
@@ -217,17 +222,17 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
     {
       title: 'Cérebro',
       rows: [
-        { id: 'modelo', label: 'Modelo', value: `${curModel} · ${effortName(live.effort)}`, icon: 'chip' },
+        { id: 'modelo', label: 'Modelo', value: live.engine === 'cursor' ? curModel : `${curModel} · ${effortName(live.effort)}`, icon: 'chip' },
         { id: 'voz', label: 'Voz', value: voiceName(live.voice), icon: 'volume' },
       ],
     },
     {
       title: 'Sabe',
       rows: [
-        { id: 'geral', label: 'Contexto', value: `${ctxPct}% usado`, icon: 'trend' },
+        { id: 'geral', label: 'Contexto', value: config.engine === 'cursor' ? '' : `${ctxPct}% usado`, icon: 'trend' },
         { id: 'instr', label: 'Instruções', value: agent.instructions ? 'Ativas' : '', icon: 'fileText' },
         { id: 'mem', label: 'Memórias', value: memValue, icon: 'bulb' },
-        ...(config.engine === 'chatgpt' ? [] : [{ id: 'skills', label: 'Habilidades', value: skills ? `${skillsOn} ${skillsOn === 1 ? 'atribuída' : 'atribuídas'}` : '', icon: 'puzzle' } satisfies Row]),
+        ...(config.engine === 'chatgpt' || config.engine === 'cursor' ? [] : [{ id: 'skills', label: 'Habilidades', value: skills ? `${skillsOn} ${skillsOn === 1 ? 'atribuída' : 'atribuídas'}` : '', icon: 'puzzle' } satisfies Row]),
       ],
     },
     {
@@ -338,6 +343,10 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
                       dsModel={draft.dsModel}
                       ocModel={draft.ocModel}
                       codexModel={draft.codexModel}
+                      cursorModel={draft.cursorModel}
+                      onCursorModel={(m) => patch({ cursorModel: m })}
+                      cursorMode={needsMode ? draft.cursorMode : null}
+                      onCursorMode={(m) => patch({ cursorMode: m })}
                       projectPath={config.projectPath}
                       effort={draft.effort}
                       onModel={(m) => patch({ model: m })}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { EngineIcon } from '@/components/atoms/EngineIcon';
 import { Icon } from '@/components/atoms/Icon';
 import { codexUsage, type CodexLimit } from '@/services/codex';
+import { cursorUsage, type CursorUsage } from '@/services/cursor';
 import { claudeUsage, enginesStatus, errorMessage } from '@/services/agents';
 import { currencySymbol, deepseekKeyReady, deepseekUsage, formatMoney, openDeepseekSite, type DeepseekUsage } from '@/services/deepseek';
 import { useQuotaStore } from '@/stores/quotaStore';
@@ -38,6 +39,10 @@ function codexWindowLabel({ name, minutes }: CodexLimit): string {
     : minutes % 60 === 0 ? `${minutes / 60} h` : `${minutes} min`;
   return name ? `${name} · ${duration}` : duration;
 }
+
+type CursorState = { kind: 'loading' } | { kind: 'off' } | { kind: 'err'; text: string } | { kind: 'ok'; data: CursorUsage; at: number };
+
+const usd = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'USD' });
 
 type DsState = { kind: 'loading' } | { kind: 'nokey' } | { kind: 'err'; text: string } | { kind: 'ok'; data: DeepseekUsage };
 
@@ -91,6 +96,7 @@ export function Limits() {
   const [claude, setClaude] = useState<ClaudeState>({ kind: 'loading' });
   const [ds, setDs] = useState<DsState>({ kind: 'loading' });
   const [codex, setCodex] = useState<CodexState>({ kind: 'loading' });
+  const [cursor, setCursor] = useState<CursorState>({ kind: 'loading' });
   const fiveHour = useQuotaStore((s) => s.fiveHour);
   const sevenDay = useQuotaStore((s) => s.sevenDay);
 
@@ -135,16 +141,30 @@ export function Limits() {
     }
   }, []);
 
+  const loadCursor = useCallback(async () => {
+    setCursor({ kind: 'loading' });
+    try {
+      if (!(await enginesStatus()).cursor) {
+        setCursor({ kind: 'off' });
+        return;
+      }
+      setCursor({ kind: 'ok', data: await cursorUsage(), at: Date.now() });
+    } catch (e) {
+      setCursor({ kind: 'err', text: errorMessage(e) });
+    }
+  }, []);
+
   const refresh = useCallback(() => {
+    void loadCursor();
     void loadClaude();
     void loadDs();
     void loadCodex();
-  }, [loadClaude, loadDs, loadCodex]);
+  }, [loadClaude, loadDs, loadCodex, loadCursor]);
 
   useEffect(refresh, [refresh]);
 
-  const loading = claude.kind === 'loading' || ds.kind === 'loading' || codex.kind === 'loading';
-  const updatedAt = Math.max(claude.kind === 'ok' ? claude.at : 0, codex.kind === 'ok' ? codex.at : 0);
+  const loading = claude.kind === 'loading' || ds.kind === 'loading' || codex.kind === 'loading' || cursor.kind === 'loading';
+  const updatedAt = Math.max(claude.kind === 'ok' ? claude.at : 0, codex.kind === 'ok' ? codex.at : 0, cursor.kind === 'ok' ? cursor.at : 0);
   // Sem resposta do /usage: usa a última cota que chegou pelos agentes.
   const fallback = [
     fiveHour && { label: 'Sessão atual (5 h)', pct: fiveHour.utilization * 100, resetsAt: fiveHour.resetsAt, resetsText: '' },
@@ -222,6 +242,30 @@ export function Limits() {
           {codex.kind === 'ok' && codex.limits.length > 0 && (
             <Rings items={codex.limits.map((limit, i) => ({ key: String(i), label: codexWindowLabel(limit), pct: limit.usedPercent, resetsAt: limit.resetsAt, resetsText: '' }))} />
           )}
+        </div>}
+
+        {cursor.kind !== 'off' && <div className={styles.card}>
+          <div className={styles.cardHead}>
+            <span aria-hidden="true" className={styles.logo}><EngineIcon engine="cursor" size={22} /></span>
+            <div>
+              <div className={styles.cardTitle}>Cursor</div>
+              <div className={styles.cardSub}>Cota da conta conectada ao Cursor</div>
+            </div>
+            {cursor.kind === 'ok' && cursor.data.plan && <span className={styles.kindPill}>{cursor.data.plan}</span>}
+          </div>
+          {cursor.kind === 'loading' && <p className={styles.muted}>Consultando o Cursor…</p>}
+          {cursor.kind === 'err' && <p className={styles.muted} role="alert">{cursor.text}</p>}
+          {cursor.kind === 'ok' && cursor.data.limits.length === 0 && <p className={styles.muted}>O Cursor não informou limites para este plano.</p>}
+          {cursor.kind === 'ok' && cursor.data.limits.length > 0 && (
+            <Rings items={cursor.data.limits.map((l) => ({ key: l.label, label: l.label, pct: l.usedPercent, resetsAt: cursor.data.resetsAt, resetsText: '' }))} />
+          )}
+          {cursor.kind === 'ok' && !!cursor.data.extraUsed && (
+            <p className={styles.muted}>
+              Seu gasto extra no ciclo: {usd(cursor.data.extraUsed)}
+              {cursor.data.extraLimit ? ` de ${usd(cursor.data.extraLimit)}` : ''}
+            </p>
+          )}
+          {cursor.kind === 'ok' && !!cursor.data.teamUsed && <p className={styles.muted}>Gasto extra da equipe no ciclo: {usd(cursor.data.teamUsed)}</p>}
         </div>}
 
         <div className={styles.card}>

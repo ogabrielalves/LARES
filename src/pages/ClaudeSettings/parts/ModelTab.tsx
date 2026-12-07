@@ -1,9 +1,11 @@
+import { CursorEffortPicker } from '@/components/molecules/CursorEffortPicker';
 import { EffortPicker } from '@/components/molecules/EffortPicker';
 import { EnginePicker } from '@/components/molecules/EnginePicker';
 import { ModelPicker } from '@/components/molecules/ModelPicker';
 import { OpencodeModelPicker } from '@/components/molecules/OpencodeModelPicker';
 import { DEEPSEEK_EFFORTS, DEEPSEEK_MODELS } from '@/services/deepseek';
-import type { DeepseekModelId, Effort, Engine, EnginesStatus, ModelId } from '@/types/agent';
+import type { DeepseekModelId, Effort, Engine, EnginesStatus, ModelId, PermissionMode } from '@/types/agent';
+import { modesFor } from '@/utils/labels';
 import styles from '../ClaudeSettingsPage.module.css';
 
 type ModelTabProps<T extends string> = {
@@ -59,6 +61,10 @@ type BrainTabProps = {
   dsModel: DeepseekModelId;
   ocModel: string;
   codexModel: string;
+  cursorModel: string;
+  onCursorModel: (m: string) => void;
+  cursorMode: PermissionMode | null;
+  onCursorMode: (m: PermissionMode) => void;
   projectPath: string;
   effort: Effort;
   onModel: (m: ModelId) => void;
@@ -71,7 +77,7 @@ type BrainTabProps = {
 };
 
 /** Cérebro: o programa (Claude, DeepSeek, OpenCode ou ChatGPT), o modelo dele e o esforço. */
-export function BrainTab({ engine, engines, blocked, onEngine, model, dsModel, ocModel, codexModel, projectPath, effort, onModel, onDsModel, onOcModel, onCodexModel, onEffort, keep }: BrainTabProps) {
+export function BrainTab({ engine, engines, blocked, onEngine, model, dsModel, ocModel, codexModel, projectPath, effort, onModel, onDsModel, onOcModel, onCodexModel, onEffort, keep, cursorModel, onCursorModel, cursorMode, onCursorMode }: BrainTabProps) {
   return (
     <div className={`${styles.panel} ${styles.panelModel}`}>
       <fieldset className={styles.fieldset}>
@@ -79,7 +85,26 @@ export function BrainTab({ engine, engines, blocked, onEngine, model, dsModel, o
         <EnginePicker value={engine} onChange={onEngine} engines={engines} keep={keep} compact />
         {blocked && <p className={styles.brainWarn} role="alert">{blocked}.</p>}
       </fieldset>
-      {engine === 'chatgpt' ? (
+      {cursorMode && (
+        <fieldset className={styles.fieldset}>
+          <legend className={styles.legend}>Modo no Cursor</legend>
+          <p className={styles.note}>O Cursor não tem o modo Perguntar. Escolha como este agente vai trabalhar.</p>
+          {modesFor('cursor').map((m) => (
+            <label key={m.id} style={{ display: 'block' }}>
+              <input type="radio" name="cursor-mode" checked={cursorMode === m.id} onChange={() => onCursorMode(m.id)} /> {m.label}: {m.desc}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {engine === 'cursor' ? (
+        <>
+          <OpencodeModelPicker key="cursor" catalog="cursor" projectPath={projectPath} value={cursorModel} onChange={onCursorModel} />
+          <fieldset className={styles.fieldset}>
+            <legend className={styles.legend}>Esforço</legend>
+            <CursorEffortPicker model={cursorModel} projectPath={projectPath} value={effort} onChange={onEffort} />
+          </fieldset>
+        </>
+      ) : engine === 'chatgpt' ? (
         <>
           <OpencodeModelPicker catalog="chatgpt" projectPath={projectPath} value={codexModel} onChange={onCodexModel} />
           <fieldset className={styles.fieldset}>

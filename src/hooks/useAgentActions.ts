@@ -125,7 +125,7 @@ export function useAgentActions() {
 
   /** Troca o programa (Claude, DeepSeek, OpenCode) e o modelo sem perder a conversa. Toda troca é igual:
    *  sessão nova, e o novo cérebro recebe um resumo da conversa junto da próxima mensagem. */
-  const switchEngine = useCallback(async (id: string, patch: Pick<AgentConfig, 'engine' | 'model' | 'effort'>) => {
+  const switchEngine = useCallback(async (id: string, patch: Pick<AgentConfig, 'engine' | 'model' | 'effort'> & Partial<Pick<AgentConfig, 'permissionMode'>>) => {
     const { agents, setConfig, setHandoff, addNotice, applyEvent } = useAgentsStore.getState();
     const a = agents[id];
     if (!a) return;

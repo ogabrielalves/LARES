@@ -2,7 +2,8 @@ import type { Engine } from '@/types/agent';
 
 /** Logos do Claude Code, da DeepSeek, do OpenCode (SVGs inline) e da OpenAI (`public/icons/openai.svg`). */
 export function EngineIcon({ engine, size = 32 }: { engine: Engine; size?: number }) {
-  if (engine === 'chatgpt') {
+  if (engine === 'chatgpt' || engine === 'cursor') {
+    const file = engine === 'cursor' ? 'cursor-cube.svg' : 'openai.svg';
     return (
       <span
         aria-hidden="true"
@@ -12,7 +13,7 @@ export function EngineIcon({ engine, size = 32 }: { engine: Engine; size?: numbe
           flex: 'none',
           display: 'inline-block',
           backgroundColor: 'currentColor',
-          mask: `url(${import.meta.env.BASE_URL}icons/openai.svg) center / contain no-repeat`,
+          mask: `url(${import.meta.env.BASE_URL}icons/${file}) center / contain no-repeat`,
         }}
       />
     );
@@ -47,8 +48,8 @@ export function EngineIcon({ engine, size = 32 }: { engine: Engine; size?: numbe
   );
 }
 
-const NAMES: Record<Engine, string> = { claude: 'Claude Code', deepseek: 'DeepSeek', opencode: 'OpenCode', chatgpt: 'ChatGPT (Codex)' };
-const SHORT: Record<Engine, string> = { claude: 'Claude', deepseek: 'DeepSeek', opencode: 'OpenCode', chatgpt: 'ChatGPT (Codex)' };
+const NAMES: Record<Engine, string> = { claude: 'Claude Code', deepseek: 'DeepSeek', opencode: 'OpenCode', chatgpt: 'ChatGPT (Codex)', cursor: 'Cursor' };
+const SHORT: Record<Engine, string> = { claude: 'Claude', deepseek: 'DeepSeek', opencode: 'OpenCode', chatgpt: 'ChatGPT (Codex)', cursor: 'Cursor' };
 
 export const engineName = (e: Engine) => NAMES[e] ?? NAMES.claude;
 /** Nome curto, para etiquetas pequenas. */

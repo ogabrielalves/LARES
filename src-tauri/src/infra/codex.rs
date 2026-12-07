@@ -29,7 +29,20 @@ pub struct CodexModel {
     desc: String,
 }
 
+fn model_list(result: &Value) -> Option<Vec<CodexModel>> {
+    let options = model_option(result)?["options"].as_array().filter(|options| !options.is_empty())?;
+    Some(options.iter().filter_map(|option| {
+        let id = option["value"].as_str()?;
+        Some(CodexModel {
+            id: id.to_string(),
+            name: option["name"].as_str().unwrap_or(id).to_string(),
+            desc: option["description"].as_str().unwrap_or_default().to_string(),
+        })
+    }).collect())
+}
+
 async fn request(
+    program: &str,
     stdin: &mut ChildStdin,
     lines: &mut Lines<BufReader<ChildStdout>>,
     id: u64,
@@ -41,7 +54,7 @@ async fn request(
         message["params"] = params;
     }
     stdin.write_all(format!("{message}\n").as_bytes()).await
-        .map_err(|e| AppError::SpawnFailed(format!("Conexão com o Codex: {e}")))?;
+        .map_err(|e| AppError::SpawnFailed(format!("Conexão com o {program}: {e}")))?;
     stdin.flush().await.map_err(|e| AppError::SpawnFailed(e.to_string()))?;
     while let Some(line) = lines.next_line().await.map_err(|e| AppError::SpawnFailed(e.to_string()))? {
         let Ok(message) = serde_json::from_str::<Value>(&line) else { continue };
@@ -52,12 +65,13 @@ async fn request(
             return Ok(result.clone());
         }
         let error = message["error"]["message"].as_str().unwrap_or("resposta inválida");
-        return Err(AppError::SpawnFailed(format!("Codex: {error}")));
+        return Err(AppError::SpawnFailed(format!("{program}: {error}")));
     }
-    Err(AppError::SpawnFailed("O Codex encerrou antes de responder.".into()))
+    Err(AppError::SpawnFailed(format!("O {program} encerrou antes de responder.")))
 }
 
-async fn query(
+pub async fn query(
+    program: &str,
     mut command: Command,
     initialize: Value,
     notify_initialized: bool,
@@ -69,17 +83,17 @@ async fn query(
     crate::config::hide_console(&mut command);
     let mut child = command.spawn().map_err(|e| AppError::SpawnFailed(e.to_string()))?;
     let (Some(mut stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
-        return Err(AppError::SpawnFailed("Não consegui abrir a conexão com o Codex.".into()));
+        return Err(AppError::SpawnFailed(format!("Não consegui abrir a conexão com o {program}.")));
     };
     let mut lines = BufReader::new(stdout).lines();
     let result = tokio::time::timeout(Duration::from_secs(45), async {
-        request(&mut stdin, &mut lines, 1, "initialize", initialize).await?;
+        request(program, &mut stdin, &mut lines, 1, "initialize", initialize).await?;
         if notify_initialized {
             stdin.write_all(b"{\"jsonrpc\":\"2.0\",\"method\":\"initialized\"}\n").await
                 .map_err(|e| AppError::SpawnFailed(e.to_string()))?;
         }
-        request(&mut stdin, &mut lines, 2, method, params).await
-    }).await.map_err(|_| AppError::SpawnFailed("O Codex demorou demais para responder.".into()));
+        request(program, &mut stdin, &mut lines, 2, method, params).await
+    }).await.map_err(|_| AppError::SpawnFailed(format!("O {program} demorou demais para responder.")));
     drop(stdin);
     if tokio::time::timeout(Duration::from_secs(2), child.wait()).await.is_err() {
         let _ = child.kill().await;
@@ -91,23 +105,15 @@ pub async fn models(cwd: &Path) -> AppResult<Vec<CodexModel>> {
     let mut cmd = command()?;
     cmd.current_dir(cwd);
     let result = query(
+        "Codex",
         cmd,
         json!({ "protocolVersion": 1, "clientCapabilities": {} }),
         false,
         "session/options",
         json!({ "cwd": cwd }),
     ).await?;
-    let options = model_option(&result).and_then(|option| option["options"].as_array())
-        .filter(|options| !options.is_empty())
-        .ok_or_else(|| AppError::SpawnFailed("O Codex não informou modelos disponíveis. Confira a conta com `codex login status`.".into()))?;
-    Ok(options.iter().filter_map(|option| {
-        let id = option["value"].as_str()?;
-        Some(CodexModel {
-            id: id.to_string(),
-            name: option["name"].as_str().unwrap_or(id).to_string(),
-            desc: option["description"].as_str().unwrap_or_default().to_string(),
-        })
-    }).collect())
+    model_list(&result)
+        .ok_or_else(|| AppError::SpawnFailed("O Codex não informou modelos disponíveis. Confira a conta com `codex login status`.".into()))
 }
 
 #[derive(Serialize)]
@@ -149,6 +155,7 @@ pub async fn usage() -> AppResult<Vec<CodexLimit>> {
     let mut cmd = Command::new(path);
     cmd.arg("app-server");
     let result = query(
+        "Codex",
         cmd,
         json!({ "clientInfo": { "name": "lares", "version": env!("CARGO_PKG_VERSION") } }),
         true,

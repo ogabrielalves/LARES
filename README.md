@@ -23,7 +23,7 @@
 
 O LARES é um app de desktop para criar vários agentes de IA, cada um com seu nome, personagem e pasta de trabalho, e conversar com todos num lugar só. Pense num mensageiro em que cada contato é um agente cuidando de um projeto diferente.
 
-Cada agente pode pensar com o **Claude**, com a **DeepSeek**, com o **OpenCode** ou com o **ChatGPT via Codex**. O app é leve (Tauri, Rust e React) e roda no **Windows** e no **Linux**.
+Cada agente pode pensar com o **Claude**, com a **DeepSeek**, com o **OpenCode**, com o **ChatGPT via Codex** ou com o **Cursor**. O app é leve (Tauri, Rust e React) e roda no **Windows** e no **Linux**.
 
 > O nome vem dos *LARES* da Roma antiga, os espíritos que guardavam a casa.
 
@@ -80,6 +80,7 @@ Ao criar um agente, você escolhe o **programa** e o **modelo** que vão pensar 
 | **Claude** | Opus, Sonnet, Haiku | Claude Code instalado e com login | Cota da assinatura (ou API) |
 | **DeepSeek** | V4 Flash, V4 Pro | Claude Code instalado e uma chave da DeepSeek | Saldo pré-pago da chave |
 | **OpenCode** | Os que o seu OpenCode oferece (`opencode models`) | OpenCode instalado e configurado | Pelo provedor de cada modelo |
+| **Cursor** | Os que a sua conta do Cursor oferece | Cursor CLI (`cursor-agent`) instalado e com login | Cota da conta do Cursor |
 
 Os dois rodam sobre o **Claude Code**. No agente DeepSeek, o app aponta o Claude Code para o endereço da DeepSeek compatível com a Anthropic (`https://api.deepseek.com/anthropic`). Por isso terminal, arquivos, permissões, compactação e controle de tela funcionam do mesmo jeito nos dois.
 
@@ -97,6 +98,10 @@ codex login
 Escolha entrar com o ChatGPT e confira o login com `codex login status`. No LARES, selecione **Novo agente › Cérebro › ChatGPT (Codex)**. Escolha o padrão ou um dos modelos disponíveis na sua conta do Codex. O Codex só aparece como opção depois de instalado e conectado.
 
 **ChatGPT (Codex):** também conversa pelo ACP (`codex-acp`). Terminal, arquivos, permissões, retomar conversas, compactação, Cofre e controle de tela funcionam, e a tela de Uso mostra a cota da conta. No modo Perguntar o Codex pede aprovação antes de editar; no Automático, edita na pasta de trabalho e o app aprova o resto sozinho. As Habilidades do LARES ficam de fora: o Codex lê as dele em outra pasta. O `/context` mostra só o total.
+
+**Para usar o Cursor:** instale o [Cursor CLI](https://cursor.com/cli) e rode `cursor-agent login`.
+
+**Cursor:** também conversa pelo ACP (`cursor-agent acp`). Há três modos: Automático, Planejar e Só leitura. O modo Perguntar não existe, porque o Cursor edita arquivos da pasta do projeto sem pedir permissão. Depois que um plano é aprovado, as edições são feitas direto e os comandos de terminal pedem permissão. O LARES usa uma pasta de configuração própria, copiada da sua, para não mudar o modelo padrão da sua CLI. O esforço pode ser escolhido nos modelos que o oferecem. A tela de Uso mostra a cota da conta; para isso o LARES lê o token do seu login do Cursor e o envia só ao próprio Cursor, por uma API não documentada. Compactação, medidor de contexto, custo por agente e Habilidades do LARES ficam de fora.
 
 > O que um agente lê para responder é enviado ao fornecedor do modelo dele. Leve isso em conta ao escolher o programa para cada projeto.
 

@@ -3,6 +3,7 @@ import { Icon } from '@/components/atoms/Icon';
 import { errorMessage } from '@/services/agents';
 import { OPENCODE_DEFAULT, opencodeModels } from '@/services/opencode';
 import { codexModels } from '@/services/codex';
+import { cursorModels } from '@/services/cursor';
 import type { OpencodeModel } from '@/types/agent';
 import styles from './OpencodeModelPicker.module.css';
 
@@ -18,7 +19,7 @@ type Props = {
   onChange: (id: string) => void;
   /** Rótulo do campo (fica na mesma linha do contador). */
   label?: string;
-  catalog?: 'opencode' | 'chatgpt';
+  catalog?: 'opencode' | 'chatgpt' | 'cursor';
   projectPath?: string;
 };
 
@@ -29,13 +30,15 @@ export function OpencodeModelPicker({ value, onChange, label = 'Modelo', catalog
   const [query, setQuery] = useState('');
   const track = useRef<HTMLDivElement>(null);
   const searchId = useId();
-  const program = catalog === 'chatgpt' ? 'Codex' : 'OpenCode';
+  const program = catalog === 'chatgpt' ? 'Codex' : catalog === 'cursor' ? 'Cursor' : 'OpenCode';
 
   useEffect(() => {
     let alive = true;
     setOptions(null);
     setError('');
-    const request = catalog === 'chatgpt'
+    const request = catalog === 'cursor'
+      ? cursorModels(projectPath).then((models) => [{ id: '', name: 'Padrão do Cursor', desc: 'O modelo configurado no Cursor' }, ...models])
+      : catalog === 'chatgpt'
       ? codexModels(projectPath).then((models) => [
           { id: '', name: 'Padrão do Codex', desc: 'O modelo configurado no Codex' },
           ...models,

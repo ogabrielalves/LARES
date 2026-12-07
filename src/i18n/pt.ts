@@ -81,6 +81,7 @@ export const pt = {
   'int.codex.notInstalled': 'Não instalado. Rode o comando abaixo no terminal e escolha ChatGPT no login.',
   'int.codex.copy': 'Copiar código',
   'int.codex.copied': 'Copiado!',
+  'int.cursor.notInstalled': 'Instale o Cursor CLI e rode o comando abaixo no terminal.',
   'int.savedHere': 'Chave salva neste computador.',
   'int.savedBalance': 'Chave salva neste computador · saldo {balance}.',
   'int.testOk': 'Conexão funcionando.',

@@ -14,13 +14,13 @@ export type AgentStatus =
   | 'error';
 
 /** Quem roda o agente: Claude, DeepSeek (no próprio Claude Code, pela API da DeepSeek), OpenCode ou ChatGPT (Codex). */
-export type Engine = 'claude' | 'deepseek' | 'opencode' | 'chatgpt';
+export type Engine = 'claude' | 'deepseek' | 'opencode' | 'chatgpt' | 'cursor';
 
 /** Modelos da DeepSeek oferecidos no app. */
 export type DeepseekModelId = 'deepseek-flash' | 'deepseek-v4-pro';
 
 /** `claude`: Claude Code instalado; `claudeLogin`: com login; `chatgpt`: Codex instalado e conectado. */
-export type EnginesStatus = { claude: boolean; claudeLogin: boolean; deepseekKey: boolean; opencode: boolean; chatgpt: boolean };
+export type EnginesStatus = { claude: boolean; claudeLogin: boolean; deepseekKey: boolean; opencode: boolean; chatgpt: boolean; cursor: boolean };
 
 /** Modelo oferecido pelo OpenCode deste computador (`opencode models`). */
 export type OpencodeModel = { id: string; provider: string; name: string; free: boolean };

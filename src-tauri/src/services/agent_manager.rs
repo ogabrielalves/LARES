@@ -50,7 +50,7 @@ impl AgentManager {
         let resume = match cfg.engine {
             // O OpenCode confere na hora de abrir; se a conversa sumiu, ele começa outra e avisa.
             Engine::Opencode => session.filter(|s| opencode::valid_session(s)),
-            Engine::Chatgpt => session.filter(|s| uuid::Uuid::parse_str(s).is_ok()),
+            Engine::Chatgpt | Engine::Cursor => session.filter(|s| uuid::Uuid::parse_str(s).is_ok()),
             Engine::Claude | Engine::Deepseek => claude_process::resumable(session),
         };
         let resumed = !wanted || resume.is_some();
@@ -58,7 +58,7 @@ impl AgentManager {
         // Claude e DeepSeek rodam no mesmo Claude Code (a DeepSeek só troca o endereço da API);
         // o OpenCode tem actor próprio, que fala o protocolo ACP.
         let join = match cfg.engine {
-            Engine::Opencode | Engine::Chatgpt => tauri::async_runtime::spawn(opencode_process::run(app, id.clone(), cfg, resume, rx)),
+            Engine::Opencode | Engine::Chatgpt | Engine::Cursor => tauri::async_runtime::spawn(opencode_process::run(app, id.clone(), cfg, resume, rx)),
             Engine::Claude | Engine::Deepseek => tauri::async_runtime::spawn(claude_process::run(app, id.clone(), cfg, resume, rx)),
         };
         agents.insert(id, AgentHandle { tx, join });

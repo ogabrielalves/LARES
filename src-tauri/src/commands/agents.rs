@@ -19,6 +19,11 @@ pub async fn claude_check() -> crate::infra::engines::ClaudeCheck {
 }
 
 #[tauri::command]
+pub async fn cursor_usage() -> AppResult<crate::infra::cursor::CursorUsage> {
+    crate::infra::cursor::usage().await
+}
+
+#[tauri::command]
 pub async fn codex_usage() -> AppResult<Vec<crate::infra::codex::CodexLimit>> {
     crate::infra::codex::usage().await
 }
@@ -51,6 +56,18 @@ pub async fn codex_models(project_path: Option<String>) -> AppResult<Vec<crate::
         return Err(crate::error::AppError::InvalidFolder(cwd.display().to_string()));
     }
     crate::infra::codex::models(&cwd).await
+}
+
+#[tauri::command]
+pub async fn cursor_models(project_path: Option<String>) -> AppResult<Vec<crate::infra::cursor::CursorModel>> {
+    let cwd = project_path.filter(|path| !path.is_empty())
+        .map(std::path::PathBuf::from)
+        .or_else(crate::infra::engines::home)
+        .unwrap_or_else(std::env::temp_dir);
+    if !cwd.is_absolute() || !cwd.is_dir() {
+        return Err(crate::error::AppError::InvalidFolder(cwd.display().to_string()));
+    }
+    crate::infra::cursor::models(&cwd).await
 }
 
 /// Provedores do OpenCode e quais têm chave salva (as chaves nunca voltam para a tela).

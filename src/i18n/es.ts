@@ -82,6 +82,7 @@ export const es: Record<Key, string> = {
   'int.codex.notInstalled': 'No instalado. Ejecuta el comando de abajo en la terminal y elige ChatGPT al iniciar sesión.',
   'int.codex.copy': 'Copiar código',
   'int.codex.copied': '¡Copiado!',
+  'int.cursor.notInstalled': 'Instala Cursor CLI y ejecuta este comando en la terminal.',
   'int.savedHere': 'Clave guardada en este equipo.',
   'int.savedBalance': 'Clave guardada en este equipo · saldo {balance}.',
   'int.testOk': 'Conexión funcionando.',

@@ -17,7 +17,9 @@ import { OPENCODE_DEFAULT, opencodeModelName } from '@/services/opencode';
 import { useAgentsStore } from '@/stores/agentsStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { DeepseekModelId, Effort, Engine, EnginesStatus, ModelId, PermissionMode } from '@/types/agent';
-import { CHARACTERS, MODES, avatarBlinkSrc, avatarSrc, characterOf, effortName, folderName, modeLabel, modelName } from '@/utils/labels';
+import { cursorModelName } from '@/services/cursor';
+import { CursorEffortPicker } from '@/components/molecules/CursorEffortPicker';
+import { CHARACTERS, modesFor, avatarBlinkSrc, avatarSrc, characterOf, effortName, folderName, modeLabel, modelName } from '@/utils/labels';
 import { BLANK, TEMPLATES, instructionsFrom } from './templates';
 import styles from './NewAgentPage.module.css';
 
@@ -49,6 +51,7 @@ export function NewAgentPage() {
   const [model, setModel] = useState<ModelId>('sonnet');
   const [dsModel, setDsModel] = useState<DeepseekModelId>('deepseek-flash');
   const [codexModel, setCodexModel] = useState('');
+  const [cursorModel, setCursorModel] = useState('');
   const [ocModel, setOcModel] = useState<string>(OPENCODE_DEFAULT);
   const [effort, setEffort] = useState<Effort>('high');
   const [mode, setMode] = useState<PermissionMode>('ask');
@@ -62,7 +65,7 @@ export function NewAgentPage() {
   useEffect(() => {
     void enginesStatus()
       .then(setEngines)
-      .catch(() => setEngines({ claude: false, claudeLogin: false, deepseekKey: false, opencode: false, chatgpt: false }));
+      .catch(() => setEngines({ claude: false, claudeLogin: false, deepseekKey: false, opencode: false, chatgpt: false, cursor: false }));
   }, []);
 
   const character = characterOf(accessory) ?? CHARACTERS[0];
@@ -72,13 +75,15 @@ export function NewAgentPage() {
   const isDs = engine === 'deepseek';
   const isOc = engine === 'opencode';
   const isChatgpt = engine === 'chatgpt';
+  const isCursor = engine === 'cursor';
+  const modeNow: PermissionMode = isCursor && mode === 'ask' ? 'readOnly' : mode;
   const effortNow = isDs ? deepseekEffort(effort) : effort;
   const blocker = (e: Engine) => engineBlocker(e, engines);
   const engineBlock = engine ? blocker(engine) : 'Escolha o programa';
   const missing = (step === 3 && !!engineBlock) || (step === 4 && !project && !noFolder);
   const missingText = step === 3 ? (engineBlock ?? '') : 'Escolha uma pasta ou "Sem pasta"';
-  const chosenModel = isChatgpt ? codexModel : isOc ? ocModel : isDs ? dsModel : model;
-  const chosenModelName = isChatgpt ? (codexModel || 'Padrão do Codex') : isOc ? opencodeModelName(ocModel) : isDs ? deepseekModelName(dsModel) : modelName(model);
+  const chosenModel = isCursor ? cursorModel : isChatgpt ? codexModel : isOc ? ocModel : isDs ? dsModel : model;
+  const chosenModelName = isCursor ? cursorModelName(cursorModel) : isChatgpt ? (codexModel || 'Padrão do Codex') : isOc ? opencodeModelName(ocModel) : isDs ? deepseekModelName(dsModel) : modelName(model);
 
   const pickTemplate = (id: string) => {
     const t = TEMPLATES.find((x) => x.id === id) ?? TEMPLATES[0];
@@ -112,7 +117,7 @@ export function NewAgentPage() {
         projectPath: project ?? '',
         color,
         accessory,
-        permissionMode: mode,
+        permissionMode: modeNow,
         model: chosenModel,
         effort: effortNow,
         screenControl: false,
@@ -133,7 +138,7 @@ export function NewAgentPage() {
     else void submit();
   };
 
-  const modelText = `${chosenModelName} · ${effortName(effortNow).toLowerCase()}`;
+  const modelText = isCursor ? chosenModelName : `${chosenModelName} · ${effortName(effortNow).toLowerCase()}`;
   const folderText = noFolder ? 'sem pasta' : project ? folderName(project) : '';
 
   if (createdId) {
@@ -273,7 +278,9 @@ export function NewAgentPage() {
               </div>
               {engine && (
                 <div className={styles.reveal}>
-                  {isChatgpt ? (
+                  {isCursor ? (
+                    <OpencodeModelPicker key="cursor" catalog="cursor" projectPath={project ?? undefined} value={cursorModel} onChange={setCursorModel} />
+                  ) : isChatgpt ? (
                     <OpencodeModelPicker key="chatgpt" catalog="chatgpt" projectPath={project ?? undefined} value={codexModel} onChange={setCodexModel} />
                   ) : isOc ? (
                     <OpencodeModelPicker key="opencode" value={ocModel} onChange={setOcModel} />
@@ -283,10 +290,17 @@ export function NewAgentPage() {
                       {isDs ? <ModelPicker value={dsModel} onChange={setDsModel} options={DEEPSEEK_MODELS} /> : <ModelPicker value={model} onChange={setModel} />}
                     </div>
                   )}
-                  <div className={styles.field}>
-                    <span className={styles.label}>Esforço</span>
-                    {isDs ? <EffortPicker value={effortNow} onChange={setEffort} levels={DEEPSEEK_EFFORTS} /> : <EffortPicker value={effort} onChange={setEffort} />}
-                  </div>
+                  {isCursor ? (
+                    <div className={styles.field}>
+                      <span className={styles.label}>Esforço</span>
+                      <CursorEffortPicker model={cursorModel} projectPath={project ?? undefined} value={effort} onChange={setEffort} />
+                    </div>
+                  ) : (
+                    <div className={styles.field}>
+                      <span className={styles.label}>Esforço</span>
+                      {isDs ? <EffortPicker value={effortNow} onChange={setEffort} levels={DEEPSEEK_EFFORTS} /> : <EffortPicker value={effort} onChange={setEffort} />}
+                    </div>
+                  )}
                 </div>
               )}
             </section>
@@ -301,8 +315,8 @@ export function NewAgentPage() {
               <div className={styles.field}>
                 <span className={styles.label}>Modo</span>
                 <div role="radiogroup" aria-label="Modo" className={styles.grid2}>
-                  {MODES.map((m) => (
-                    <button key={m.id} type="button" role="radio" aria-checked={m.id === mode} className={`${styles.card} ${m.id === mode ? styles.cardOn : ''}`} onClick={() => setMode(m.id)}>
+                  {modesFor(engine).map((m) => (
+                    <button key={m.id} type="button" role="radio" aria-checked={m.id === modeNow} className={`${styles.card} ${m.id === modeNow ? styles.cardOn : ''}`} onClick={() => setMode(m.id)}>
                       <span className={styles.glyph} aria-hidden="true">{m.glyph}</span>
                       <span className={styles.cardText}>
                         <span className={styles.cardName}>{m.label}</span>
@@ -339,7 +353,7 @@ export function NewAgentPage() {
                 </div>
                 <div className={styles.pills}>
                   {engine && <span className={styles.pill}><EngineIcon engine={engine} size={12} /> {modelText}</span>}
-                  <span className={styles.pill}>{modeLabel(mode)}</span>
+                  <span className={styles.pill}>{modeLabel(modeNow)}</span>
                   {folderText && <span className={styles.pill}>{folderText}</span>}
                 </div>
               </div>

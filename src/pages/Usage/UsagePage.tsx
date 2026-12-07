@@ -25,6 +25,7 @@ const PROVIDERS: { engine: Engine; name: string; color: string }[] = [
   { engine: 'deepseek', name: 'DeepSeek', color: 'var(--series-1)' },
   { engine: 'chatgpt', name: 'ChatGPT', color: 'var(--series-3)' },
   { engine: 'opencode', name: 'OpenCode', color: 'var(--series-2)' },
+  { engine: 'cursor', name: 'Cursor', color: 'var(--muted)' },
 ];
 
 function daysBetween(start: Date, end: Date): string[] {
@@ -110,7 +111,7 @@ export function UsagePage() {
   const byDay = useMemo(() => {
     const out: Record<string, Record<Engine, number>> = {};
     for (const [day, byAgent] of Object.entries(days)) {
-      const row = { claude: 0, deepseek: 0, chatgpt: 0, opencode: 0 } as Record<Engine, number>;
+      const row = { claude: 0, deepseek: 0, chatgpt: 0, opencode: 0, cursor: 0 } as Record<Engine, number>;
       for (const [id, u] of Object.entries(byAgent)) row[engineOf(id)] = (row[engineOf(id)] ?? 0) + u.cost;
       out[day] = row;
     }

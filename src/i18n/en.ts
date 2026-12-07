@@ -82,6 +82,7 @@ export const en: Record<Key, string> = {
   'int.codex.notInstalled': 'Not installed. Run the command below in the terminal and choose ChatGPT at login.',
   'int.codex.copy': 'Copy code',
   'int.codex.copied': 'Copied!',
+  'int.cursor.notInstalled': 'Install the Cursor CLI and run the command below in a terminal.',
   'int.savedHere': 'Key saved on this computer.',
   'int.savedBalance': 'Key saved on this computer · balance {balance}.',
   'int.testOk': 'Connection working.',

@@ -2,12 +2,13 @@ import { EngineIcon, engineName } from '@/components/atoms/EngineIcon';
 import type { Engine, EnginesStatus } from '@/types/agent';
 import styles from './EnginePicker.module.css';
 
-export const ENGINES: Engine[] = ['claude', 'deepseek', 'opencode', 'chatgpt'];
+export const ENGINES: Engine[] = ['claude', 'deepseek', 'opencode', 'chatgpt', 'cursor'];
 
 /** O que falta para usar este programa (`null`: nada). */
 export function engineBlocker(e: Engine, engines: EnginesStatus | null): string | null {
   if (!engines) return 'Procurando…';
   if (e === 'chatgpt') return engines.chatgpt ? null : 'O Codex não está instalado ou conectado. Veja Configurações › Integrações';
+  if (e === 'cursor') return engines.cursor ? null : 'O Cursor CLI não está instalado ou conectado. Veja Configurações › Integrações';
   if (e === 'opencode') return engines.opencode ? null : 'O OpenCode não está instalado';
   if (!engines.claude) return 'O Claude Code não está instalado';
   if (e === 'claude' && !engines.claudeLogin) return 'O Claude Code está sem login. Rode claude login no terminal';
@@ -26,6 +27,7 @@ function engineDesc(e: Engine, engines: EnginesStatus | null): string {
   if (e === 'claude') return 'Cota da assinatura (ou API).';
   if (e === 'deepseek') return 'Saldo pré-pago da sua chave.';
   if (e === 'chatgpt') return 'Cota da sua conta do ChatGPT.';
+  if (e === 'cursor') return 'Cota da sua conta do Cursor.';
   return 'Vários modelos, de vários provedores.';
 }
 

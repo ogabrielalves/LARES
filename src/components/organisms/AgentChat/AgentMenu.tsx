@@ -10,7 +10,7 @@ import styles from './AgentChat.module.css';
 
 /** Dá para limpar agora: vivo, parado e com algo para apagar. */
 export const canClear = (agent: Agent) =>
-  agent.alive && !isBusy(agent.status) && !agent.compacting && (agent.items.length > 0 || agent.contextUsed > 0);
+  agent.config.engine !== 'cursor' && agent.alive && !isBusy(agent.status) && !agent.compacting && (agent.items.length > 0 || agent.contextUsed > 0);
 
 /** Confirmação de "Limpar conversa". */
 export function ClearConfirm({ agent, onClose }: { agent: Agent; onClose: () => void }) {

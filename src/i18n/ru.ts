@@ -82,6 +82,7 @@ export const ru: Record<Key, string> = {
   'int.codex.notInstalled': 'Не установлен. Выполните команду ниже в терминале и выберите ChatGPT при входе.',
   'int.codex.copy': 'Копировать код',
   'int.codex.copied': 'Скопировано!',
+  'int.cursor.notInstalled': 'Установите Cursor CLI и выполните эту команду в терминале.',
   'int.savedHere': 'Ключ сохранён на этом компьютере.',
   'int.savedBalance': 'Ключ сохранён на этом компьютере · баланс {balance}.',
   'int.testOk': 'Соединение работает.',

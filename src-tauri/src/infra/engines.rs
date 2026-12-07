@@ -18,6 +18,7 @@ pub struct EnginesStatus {
     pub opencode: bool,
     /// Adaptador do Codex instalado e conta conectada (`codex login`).
     pub chatgpt: bool,
+    pub cursor: bool,
 }
 
 pub fn home() -> Option<PathBuf> {
@@ -96,6 +97,19 @@ pub fn find_opencode() -> Option<PathBuf> {
     find_in(&dirs, "opencode")
 }
 
+pub fn find_cursor() -> Option<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(h) = home() {
+        dirs.push(h.join(".local").join("bin"));
+    }
+    #[cfg(windows)]
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        dirs.push(PathBuf::from(local).join("cursor-agent"));
+    }
+    dirs.extend(search_dirs());
+    find_in(&dirs, "cursor-agent")
+}
+
 /// Pastas onde o npm global põe os executáveis.
 fn npm_dirs() -> Vec<PathBuf> {
     #[allow(unused_mut)]
@@ -150,13 +164,14 @@ pub async fn status() -> EnginesStatus {
         }
     };
     let chatgpt = async { find_codex_acp().is_some() && codex_logged_in().await };
-    let (claude_login, chatgpt) = tokio::join!(claude_login, chatgpt);
+    let (claude_login, chatgpt, cursor) = tokio::join!(claude_login, chatgpt, super::cursor::logged_in());
     EnginesStatus {
         claude: claude_path.is_some(),
         claude_login,
         deepseek_key: super::deepseek::has_key(),
         opencode: find_opencode().is_some(),
         chatgpt,
+        cursor,
     }
 }
 

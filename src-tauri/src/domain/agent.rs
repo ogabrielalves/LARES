@@ -26,6 +26,7 @@ pub enum Engine {
     Opencode,
     /// OpenAI Codex via ACP.
     Chatgpt,
+    Cursor,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

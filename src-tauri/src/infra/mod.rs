@@ -17,6 +17,7 @@ pub mod opencode_process;
 pub mod deepseek_usage;
 pub mod claude_usage;
 pub mod codex;
+pub mod cursor;
 pub mod memory;
 pub mod skills;
 pub mod shell_filter;

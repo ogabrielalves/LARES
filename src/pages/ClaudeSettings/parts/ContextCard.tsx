@@ -71,7 +71,7 @@ export function ContextCard({ agent }: { agent: Agent }) {
     if (!busy && agent.alive && !agent.compacting) void refreshContext(id);
   }, [id, busy, agent.alive, agent.compacting, agent.items.length, agent.contextUsed, refreshContext]);
 
-  const canCompact = agent.alive && !busy && !agent.compacting && agent.contextUsed > 0;
+  const canCompact = agent.config.engine !== 'cursor' && agent.alive && !busy && !agent.compacting && agent.contextUsed > 0;
   const used = report?.categories.filter((c) => c.kind === 'used' && c.tokens > 0) ?? [];
   const reserve = report?.categories.find((c) => c.kind === 'reserve');
   const free = report?.categories.find((c) => c.kind === 'free');
