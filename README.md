@@ -424,6 +424,10 @@ No Windows, os processos ficam presos a um Job Object, então nenhum sobra rodan
 - A cota do Claude (5 horas e semanal) depende do que o Claude Code informa.
 - O ditado foi testado com áudio simulado; a detecção de silêncio pode precisar de ajuste.
 
+## 📄 Licença
+
+O LARES é gratuito e o código é aberto para ler, estudar, modificar e compartilhar, sob a [PolyForm Noncommercial 1.0.0](LICENSE). Não é permitido nenhum uso comercial, como vender o programa ou versões modificadas.
+
 ---
 
 Feito com carinho e bastante café ☕

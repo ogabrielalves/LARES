@@ -3,6 +3,7 @@ name = "lares"
 version = "0.1.0"
 description = "Orquestrador de vários Claudes"
 edition = "2021"
+license = "PolyForm-Noncommercial-1.0.0"
 
 [lib]
 name = "lares_lib"

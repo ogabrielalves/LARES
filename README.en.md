@@ -426,6 +426,10 @@ On Windows, the processes are attached to a Job Object, so none is left running 
 - The Claude quota (5-hour and weekly) depends on what Claude Code reports.
 - Dictation was tested with simulated audio; silence detection may need tuning.
 
+## 📄 License
+
+LARES is free and its source is open to read, study, modify and share, under the [PolyForm Noncommercial 1.0.0](LICENSE). No commercial use is allowed, such as selling the program or modified versions.
+
 ---
 
 Made with care and plenty of coffee ☕
