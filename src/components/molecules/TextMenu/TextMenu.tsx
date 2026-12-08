@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '@/components/atoms/Icon';
 import { useUiStore } from '@/stores/uiStore';
+import { frameHeight, frameWidth, windowGap } from '@/utils/roundedWindow';
 import styles from './TextMenu.module.css';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -106,8 +107,8 @@ export function TextMenu() {
   };
   const editable = !!field && !field.readOnly && !field.disabled;
   // Dentro da janela mesmo perto da borda.
-  const left = Math.min(menu.x, window.innerWidth - 176);
-  const top = Math.min(menu.y, window.innerHeight - (field ? 140 : menu.agentId ? 100 : 60));
+  const left = Math.min(menu.x - windowGap(), frameWidth() - 176);
+  const top = Math.min(menu.y - windowGap(), frameHeight() - (field ? 140 : menu.agentId ? 100 : 60));
 
   return createPortal(
     <div role="menu" aria-label="Texto" className={styles.menu} style={{ left, top }} onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}>

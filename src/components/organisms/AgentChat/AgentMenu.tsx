@@ -6,6 +6,7 @@ import { useAgentActions } from '@/hooks/useAgentActions';
 import { useUiStore } from '@/stores/uiStore';
 import type { Agent } from '@/types/agent';
 import { isBusy } from '@/utils/labels';
+import { frameHeight, frameWidth, windowGap } from '@/utils/roundedWindow';
 import styles from './AgentChat.module.css';
 
 /** Dá para limpar agora: vivo, parado e com algo para apagar. */
@@ -80,8 +81,8 @@ export function AgentContextMenu({ agent, x, y, onClose }: { agent: Agent; x: nu
   // Não deixa o menu sair da janela.
   const W = 264;
   const H = 148;
-  const left = Math.min(x, window.innerWidth - W - 8);
-  const top = Math.min(y, window.innerHeight - H - 8);
+  const left = Math.min(x - windowGap(), frameWidth() - W - 8);
+  const top = Math.min(y - windowGap(), frameHeight() - H - 8);
 
   return (
     <>

@@ -9,6 +9,7 @@ import { useUiStore } from '@/stores/uiStore';
 import { clipboardImagePath } from '@/services/agents';
 import { withQuote } from '@/utils/quote';
 import { clipboardImage, imageExt, savePastedBlob } from '@/utils/pastedImage';
+import { frameHeight, frameWidth, windowGap } from '@/utils/roundedWindow';
 import styles from './ChatComposer.module.css';
 
 type ChatComposerProps = {
@@ -263,7 +264,7 @@ export function ChatComposer({
   const onContextMenu = (e: MouseEvent<HTMLTextAreaElement>) => {
     e.preventDefault();
     ref.current?.focus();
-    setCtx({ x: Math.min(e.clientX, window.innerWidth - 200), y: Math.min(e.clientY, window.innerHeight - 150) });
+    setCtx({ x: Math.min(e.clientX - windowGap(), frameWidth() - 200), y: Math.min(e.clientY - windowGap(), frameHeight() - 150) });
   };
 
   const menuOn = busy && !btwOn && text.startsWith('/') && !text.includes(' ') && !ask;

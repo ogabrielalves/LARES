@@ -1,6 +1,63 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "LARES",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 860,
+        "minHeight": 600,
+        "center": true,
+        "decorations": false,
+        "dragDropEnabled": false,
+        "shadow": true,
+        "resizable": true,
+        "transparent": true
+      },
+      {
+        "label": "island",
+        "title": "LARES - ilha",
+        "width": 340,
+        "height": 52,
+        "x": -32000,
+        "y": -32000,
+        "visible": true,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visibleOnAllWorkspaces": true,
+        "focus": false,
+        "dragDropEnabled": false
+      },
+      {
+        "label": "dock",
+        "title": "LARES - dock",
+        "width": 76,
+        "height": 200,
+        "x": -32000,
+        "y": -32000,
+        "visible": true,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visibleOnAllWorkspaces": true,
+        "focus": false,
+        "dragDropEnabled": false
+      }
+    ]
+  },
   "bundle": {
-    "targets": ["deb", "appimage"]
+    "targets": [
+      "deb",
+      "appimage"
+    ]
   }
 }

@@ -14,6 +14,7 @@ import { voiceFor } from '@/stores/settingsStore';
 import { useSpeechStore } from '@/stores/speechStore';
 import { useUiStore } from '@/stores/uiStore';
 import { folderName, plainText } from '@/utils/labels';
+import { frameHeight, frameWidth, windowGap } from '@/utils/roundedWindow';
 import styles from './VoicePage.module.css';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -106,8 +107,8 @@ export function VoicePage({ id }: { id: string }) {
   const moveDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!drag.current) return;
     const r = e.currentTarget.getBoundingClientRect();
-    const x = Math.min(Math.max(0, e.clientX - drag.current.dx), window.innerWidth - r.width);
-    const y = Math.min(Math.max(0, e.clientY - drag.current.dy), window.innerHeight - r.height);
+    const x = Math.min(Math.max(0, e.clientX - drag.current.dx - windowGap()), frameWidth() - r.width);
+    const y = Math.min(Math.max(0, e.clientY - drag.current.dy - windowGap()), frameHeight() - r.height);
     setPos({ x, y });
   };
   const endDrag = () => {

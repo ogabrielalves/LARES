@@ -323,7 +323,7 @@ const Steps = memo(function Steps({ tools, project }: { tools: Step[]; project: 
           </span>
         )}
         <span className={styles.stepsNow}>
-          <StepIcon state={current.state} />
+          <StepIcon key={current.state} state={current.state} />
           <span className={styles.stepsNowText}>{label(current)}</span>
         </span>
       </summary>
@@ -337,7 +337,7 @@ const Steps = memo(function Steps({ tools, project }: { tools: Step[]; project: 
             <li key={tl.id}>
               <details className={styles.step}>
                 <summary className={styles.stepSum}>
-                  <StepIcon state={state} />
+                  <StepIcon key={state} state={state} />
                   <span className={styles.stepKind}>{toolName(tl.name)}</span>
                   <span className={`${styles.stepText} selectable`}>{summary}</span>
                   {stats && (

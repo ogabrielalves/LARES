@@ -11,6 +11,7 @@ import { Island } from '@/island/Island';
 import { Dock } from '@/island/Dock';
 import { DOCK_LABEL, ISLAND_LABEL } from '@/services/island';
 import { installErrorLogging } from '@/services/logs';
+import { installRoundedWindow } from '@/utils/roundedWindow';
 
 // A mesma página serve as três janelas: o app, a ilha do topo e o dock lateral.
 const label = (() => {
@@ -22,6 +23,7 @@ const label = (() => {
 })();
 
 installErrorLogging(label);
+if (label === 'main') installRoundedWindow();
 
 // No Windows o WebView2 aplica "reduzir movimento" do sistema e apagava as animações do app; marca o
 // sistema para o CSS ignorar essa preferência só lá (no Linux segue o comportamento de sempre).
