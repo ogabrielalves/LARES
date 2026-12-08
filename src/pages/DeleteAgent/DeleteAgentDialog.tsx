@@ -40,7 +40,7 @@ export function DeleteAgentDialog({ id }: { id: string }) {
               void remove(id);
             }}
           >
-            Apagar Claude
+            Apagar agente
           </Button>
         </div>
       </div>

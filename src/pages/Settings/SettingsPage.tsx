@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getVersion } from '@tauri-apps/api/app';
 import { useLangStore, useT, type Key, type Lang } from '@/i18n';
 import { Button } from '@/components/atoms/Button';
 import { Icon, type IconName } from '@/components/atoms/Icon';
@@ -43,9 +44,14 @@ export function SettingsPage() {
   const [dock, setDock] = useState(saved.dock);
   // Chave do Fish Audio: sem ela a aba Integrações ganha um aviso. As chaves são salvas nos cartões.
   const [hasSavedKey, setHasSavedKey] = useState(false);
+  const [version, setVersion] = useState('');
 
   useEffect(() => {
     void voiceKeyReady().then(setHasSavedKey).catch(() => setHasSavedKey(false));
+  }, []);
+
+  useEffect(() => {
+    void getVersion().then(setVersion).catch(() => undefined);
   }, []);
 
   const save = () => {
@@ -103,6 +109,7 @@ export function SettingsPage() {
         </div>
 
         <div className={styles.footer}>
+          {version && <span className={styles.version}>LARES v{version}</span>}
           <Button size="lg" onClick={closeModal}>{t('common.cancel')}</Button>
           <Button variant="primary" size="lg" onClick={save} style={{ padding: '0 22px' }}>
             {t('common.save')}

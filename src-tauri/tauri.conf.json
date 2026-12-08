@@ -39,6 +39,7 @@
         "resizable": false,
         "alwaysOnTop": true,
         "skipTaskbar": true,
+        "visibleOnAllWorkspaces": true,
         "focus": false,
         "dragDropEnabled": false
       },
@@ -56,6 +57,7 @@
         "resizable": false,
         "alwaysOnTop": true,
         "skipTaskbar": true,
+        "visibleOnAllWorkspaces": true,
         "focus": false,
         "dragDropEnabled": false
       }
