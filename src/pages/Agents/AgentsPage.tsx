@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { Icon } from '@/components/atoms/Icon';
 import { AppRail } from '@/components/organisms/AppRail';
@@ -16,6 +16,18 @@ import { folderName } from '@/utils/labels';
 import styles from './AgentsPage.module.css';
 
 type Tab = 'todos' | 'nao';
+
+const SIDE_MIN = 260;
+const SIDE_MAX = 560;
+const SIDE_DEFAULT = 340;
+const SIDE_KEY = 'lares.sideWidth';
+const SIDE_COLLAPSED_KEY = 'lares.sideCollapsed';
+
+function loadWidth() {
+  const n = Number(localStorage.getItem(SIDE_KEY));
+  return Number.isFinite(n) && n >= SIDE_MIN && n <= SIDE_MAX ? n : SIDE_DEFAULT;
+}
+
 type Row = { agent: Agent; at: number | null; unread: number; needs: boolean; working: boolean; preview: string };
 
 /** Avatar do agente com o selo do estado (um dos 13). Quem pede você ganha um anel de destaque. */
@@ -102,6 +114,47 @@ export function AgentsPage() {
   const { selected, select, seen, openModal, openConversation } = useUiStore();
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab>('todos');
+  const [width, setWidth] = useState(loadWidth);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(SIDE_COLLAPSED_KEY) === '1');
+  const [resizing, setResizing] = useState(false);
+
+  const toggleCollapsed = () => {
+    setCollapsed((c) => {
+      localStorage.setItem(SIDE_COLLAPSED_KEY, c ? '0' : '1');
+      return !c;
+    });
+  };
+
+  const startResize = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const startX = e.clientX;
+      const startW = width;
+      let last = startW;
+      setResizing(true);
+      const move = (ev: PointerEvent) => {
+        last = Math.min(SIDE_MAX, Math.max(SIDE_MIN, startW + ev.clientX - startX));
+        setWidth(last);
+      };
+      const up = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        setResizing(false);
+        localStorage.setItem(SIDE_KEY, String(last));
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    },
+    [width],
+  );
+
+  const onResizeKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const next = Math.min(SIDE_MAX, Math.max(SIDE_MIN, width + (e.key === 'ArrowRight' ? 20 : -20)));
+    setWidth(next);
+    localStorage.setItem(SIDE_KEY, String(next));
+  };
   /** Menu do botão direito aberto numa conversa. */
   const [ctx, setCtx] = useState<{ id: string; x: number; y: number } | null>(null);
 
@@ -149,10 +202,42 @@ export function AgentsPage() {
   const newAgent = () => openModal({ name: 'new' });
 
   return (
-    <div className={styles.window}>
+    <div className={`${styles.window} ${resizing ? styles.resizing : ''}`}>
       <AppRail active="agents" />
 
-      <aside className={styles.side} aria-label="Conversas com agentes">
+      {collapsed ? (
+        <aside className={styles.mini} aria-label="Conversas com agentes (minimizado)">
+          <button type="button" className={styles.iconBtn} aria-label="Expandir lista de agentes" title="Expandir lista" onClick={toggleCollapsed}>
+            <Icon name="chevron" size={18} strokeWidth={2.2} />
+          </button>
+          <button type="button" className={styles.newBtn} aria-label="Novo agente" title="Novo agente" onClick={newAgent}>
+            <Icon name="plus" size={20} strokeWidth={2.2} />
+          </button>
+          <div className={styles.miniList}>
+            {rows.map((r) => (
+              <button
+                key={r.agent.id}
+                type="button"
+                className={`${styles.miniItem} ${r.agent.id === selected ? styles.miniOn : ''}`}
+                title={r.agent.config.name}
+                aria-label={r.agent.config.name}
+                aria-current={r.agent.id === selected ? 'true' : undefined}
+                onClick={() => select(r.agent.id)}
+                onDoubleClick={() => openConversation(r.agent.id)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setCtx({ id: r.agent.id, x: e.clientX, y: e.clientY });
+                }}
+              >
+                <RowAvatar agent={r.agent} size={44} />
+                {r.unread > 0 && <span className={styles.miniUnread}>{r.unread}</span>}
+              </button>
+            ))}
+          </div>
+        </aside>
+      ) : (
+      <>
+      <aside className={styles.side} style={{ width }} aria-label="Conversas com agentes">
         <div className={styles.searchRow} data-tauri-drag-region>
           <label htmlFor="busca-agente" className={styles.srOnly}>
             Buscar agente
@@ -169,6 +254,9 @@ export function AgentsPage() {
             onClick={newAgent}
           >
             <Icon name="plus" size={20} strokeWidth={2.2} />
+          </button>
+          <button type="button" className={styles.iconBtn} aria-label="Minimizar lista de agentes" title="Minimizar lista" onClick={toggleCollapsed}>
+            <Icon name="back" size={18} strokeWidth={2.2} />
           </button>
         </div>
 
@@ -202,6 +290,24 @@ export function AgentsPage() {
           {agents.length === 0 && <div className={styles.none}>Nenhum agente ainda.</div>}
         </div>
       </aside>
+      <div
+        className={`${styles.handle} ${resizing ? styles.handleOn : ''}`}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Redimensionar lista de agentes"
+        aria-valuemin={SIDE_MIN}
+        aria-valuemax={SIDE_MAX}
+        aria-valuenow={width}
+        tabIndex={0}
+        onPointerDown={startResize}
+        onKeyDown={onResizeKey}
+        onDoubleClick={() => {
+          setWidth(SIDE_DEFAULT);
+          localStorage.setItem(SIDE_KEY, String(SIDE_DEFAULT));
+        }}
+      />
+      </>
+      )}
 
       {ctx && agents.some((a) => a.id === ctx.id) && (
         <AgentContextMenu key={`${ctx.id}-${ctx.x}-${ctx.y}`} agent={agents.find((a) => a.id === ctx.id)!} x={ctx.x} y={ctx.y} onClose={() => setCtx(null)} />

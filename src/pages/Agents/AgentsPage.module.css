@@ -1,7 +1,7 @@
 .window { height: 100%; display: flex; background: var(--win); color: var(--text); animation: 0.25s ease-out both var(--k-fade); }
 
 /* ---- Lista de conversas ---- */
-.side { flex: none; width: 340px; display: flex; flex-direction: column; min-height: 0; background: var(--win); border-right: 1px solid var(--border); }
+.side { flex: none; width: 340px; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: var(--win); }
 .searchRow { display: flex; align-items: center; gap: 10px; padding: 16px 16px 8px; }
 .search {
   flex: 1;
@@ -147,9 +147,23 @@
 
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-@media (max-width: 860px) {
-  .side { width: 280px; }
-}
 @media (max-width: 680px) {
-  .side { display: none; }
+  .side, .handle { display: none; }
 }
+
+.handle { flex: none; position: relative; width: 1px; background: var(--border); cursor: col-resize; touch-action: none; outline: none; }
+.handle::before { content: ''; position: absolute; top: 0; bottom: 0; left: -4px; right: -4px; }
+.handle:hover, .handle:focus-visible, .handleOn { background: var(--muted); width: 2px; }
+.resizing { cursor: col-resize; user-select: none; }
+.resizing * { pointer-events: none; }
+.resizing .handle { pointer-events: auto; }
+
+.iconBtn { flex: none; width: 32px; height: 32px; border-radius: 10px; border: none; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.iconBtn:hover { background: var(--hover); color: var(--text); }
+
+.mini { flex: none; width: 72px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; min-height: 0; background: var(--win); border-right: 1px solid var(--border); }
+.miniList { flex: 1; min-height: 0; width: 100%; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; }
+.miniItem { position: relative; flex: none; padding: 6px; border-radius: 16px; border: 1px solid transparent; background: transparent; line-height: 0; }
+.miniItem:hover { background: var(--hover); }
+.miniOn, .miniOn:hover { background: var(--card); border-color: var(--border); }
+.miniUnread { position: absolute; top: 0; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--prim-bg); color: var(--prim-fg); font: 700 11px var(--font-ui); line-height: 18px; text-align: center; }
