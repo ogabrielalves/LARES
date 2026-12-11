@@ -10,6 +10,7 @@ import styles from './Vault.module.css';
 import { useT } from '@/i18n';
 
 const DOTS = '•';
+const PAGE_SIZE = 5;
 
 /** Cofre: senhas, chaves e variáveis. Salva na hora (não depende do botão Salvar das configurações). */
 export function VaultTab() {
@@ -19,6 +20,7 @@ export function VaultTab() {
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState<Record<number, boolean>>({});
   const [copied, setCopied] = useState<number | null>(null);
+  const [page, setPage] = useState(0);
   const [menuId, setMenuId] = useState<number | null>(null);
   const [form, setForm] = useState<ItemForm | null>(null);
   const [confirmDel, setConfirmDel] = useState<VaultItem | null>(null);
@@ -61,6 +63,10 @@ export function VaultTab() {
     const q = query.trim().toLowerCase();
     return items.filter((it) => !q || it.name.toLowerCase().includes(q) || it.note.toLowerCase().includes(q));
   }, [items, query]);
+
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const current = Math.min(page, pages - 1);
+  const pageRows = rows.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
 
   const copy = async (it: VaultItem) => {
     try {
@@ -109,7 +115,10 @@ export function VaultTab() {
           type="search"
           aria-label={t('vault.searchLabel')}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setPage(0);
+          }}
           placeholder={t('vault.searchPlaceholder')}
           autoComplete="off"
           className={styles.searchInput}
@@ -126,7 +135,7 @@ export function VaultTab() {
             <span role="columnheader">{t('vault.col.value')}</span>
             <span role="columnheader" className={styles.actionsHead}>{t('vault.col.actions')}</span>
           </div>
-          {rows.map((it) => {
+          {pageRows.map((it) => {
             const isShown = !it.secret && !!shown[it.id];
             const isCopied = copied === it.id;
             const value = it.secret
@@ -218,6 +227,18 @@ export function VaultTab() {
             ? t('vault.emptyAll')
             : t('vault.emptySearch')}
         </div>
+      )}
+
+      {pages > 1 && (
+        <nav className={styles.pager} aria-label={t('vault.page', { p: current + 1, n: pages })}>
+          <button type="button" className={styles.pageBtn} aria-label={t('vault.prev')} disabled={current === 0} onClick={() => setPage(current - 1)}>
+            <Icon name="back" size={16} strokeWidth={2.4} />
+          </button>
+          <span className={styles.pageInfo}>{t('vault.page', { p: current + 1, n: pages })}</span>
+          <button type="button" className={styles.pageBtn} aria-label={t('vault.next')} disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>
+            <Icon name="chevron" size={16} strokeWidth={2.4} />
+          </button>
+        </nav>
       )}
 
       <p className={styles.hint}>
