@@ -10,9 +10,9 @@ import { useScheduleStore } from '@/stores/scheduleStore';
 import { useRoutinesStore } from '@/stores/routinesStore';
 import { useTelegramStore } from '@/stores/telegramStore';
 import { useUiStore } from '@/stores/uiStore';
-import type { AgentConfig, Decision, DenyReason, Instructions, ToolInput, VoiceMode } from '@/types/agent';
+import type { AgentConfig, Decision, DenyReason, Instructions, PermissionMode, ToolInput, VoiceMode } from '@/types/agent';
 import { buildHandoff, withHandoff } from '@/utils/handoff';
-import { isBusy } from '@/utils/labels';
+import { isBusy, modeLabel } from '@/utils/labels';
 
 /** Ações que juntam backend + store. Os componentes usam só isto. */
 export function useAgentActions() {
@@ -143,6 +143,25 @@ export function useAgentActions() {
     }
   }, []);
 
+  const changeMode = useCallback(async (id: string, permissionMode: PermissionMode) => {
+    const { agents, setConfig, restoreSession, forgetSession, addNotice, applyEvent } = useAgentsStore.getState();
+    const a = agents[id];
+    if (!a || isBusy(a.status)) return;
+    stopSpeech(id);
+    setConfig(id, { permissionMode });
+    const { sessionId, contextUsed, costUsd } = a;
+    try {
+      const resumed = await api.setPermissionMode(id, { ...a.config, permissionMode }, sessionId);
+      if (resumed) restoreSession(id, { sessionId, contextUsed, costUsd });
+      else forgetSession(id);
+      if (a.instructions) await api.setInstructions([id], a.instructions.text);
+      addNotice(id, `Modo de trabalho: ${modeLabel(permissionMode)}.`);
+    } catch (e) {
+      setConfig(id, { permissionMode: a.config.permissionMode });
+      applyEvent({ agentId: id, event: { type: 'error', message: `Não consegui mudar o modo de trabalho: ${api.errorMessage(e)}` } });
+    }
+  }, []);
+
   /** Tenta de novo carregar o Cofre nesta sessão. A resposta chega como evento (`vault`). */
   const retryVault = useCallback(async (id: string) => {
     const { applyEvent } = useAgentsStore.getState();
@@ -225,5 +244,5 @@ export function useAgentActions() {
     }
   }, []);
 
-  return { retryVault, askBtw, interruptAndSend, duplicate, refreshContext, sendTo, create, remove, pause, pauseAll, respond, applyInstructions, configure, switchEngine, compact, clear };
+  return { retryVault, askBtw, interruptAndSend, duplicate, refreshContext, sendTo, create, remove, pause, pauseAll, respond, applyInstructions, configure, switchEngine, changeMode, compact, clear };
 }

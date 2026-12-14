@@ -21,11 +21,12 @@ import { voiceFor } from '@/stores/settingsStore';
 import { useUiStore, type AgentSettingsTab } from '@/stores/uiStore';
 import type { Agent, DeepseekModelId, Effort, Engine, EnginesStatus, Instructions, ModelId, PermissionMode } from '@/types/agent';
 import { cursorModelId, cursorModelName } from '@/services/cursor';
-import { effortName, modelName } from '@/utils/labels';
+import { effortName, modeLabel, modelName } from '@/utils/labels';
 import { voiceName, type Voice } from '@/utils/voices';
 import { GeneralTab } from './parts/GeneralTab';
 import { InstructionsTab } from './parts/InstructionsTab';
 import { MemoryTab } from './parts/MemoryTab';
+import { ModeTab } from './parts/ModeTab';
 import { BrainTab } from './parts/ModelTab';
 import { AppsTab } from './parts/AppsTab';
 import { PermissionsTab } from './parts/PermissionsTab';
@@ -49,6 +50,7 @@ const TITLES: Record<Section, string> = {
   apps: 'Apps',
   uso: 'Uso',
   perm: 'Permissões',
+  modo: 'Modo de trabalho',
 };
 
 /** Memória do agente, relida quando ele guarda algo novo (cada memória guardada vira um cartão no chat). */
@@ -78,8 +80,8 @@ function useSkills(projectPath: string) {
   return { skills, reload };
 }
 
-/** Rascunho das seções que só valem ao clicar em Concluir (modelo, voz e instruções). */
-type Draft = { engine: Engine; model: ModelId; dsModel: DeepseekModelId; ocModel: string; codexModel: string; cursorModel: string; cursorMode: PermissionMode; effort: Effort; voice: string; instr: Instructions | null };
+/** Rascunho das seções que só valem ao clicar em Concluir (modelo, modo, voz e instruções). */
+type Draft = { engine: Engine; model: ModelId; dsModel: DeepseekModelId; ocModel: string; codexModel: string; cursorModel: string; cursorMode: PermissionMode; mode: PermissionMode; effort: Effort; voice: string; instr: Instructions | null };
 
 const draftOf = (agent: Agent): Draft => {
   const isDs = agent.config.engine === 'deepseek';
@@ -93,6 +95,7 @@ const draftOf = (agent: Agent): Draft => {
     codexModel: agent.config.engine === 'chatgpt' ? m : '',
     cursorModel: agent.config.engine === 'cursor' ? cursorModelId(m) : '',
     cursorMode: 'readOnly',
+    mode: agent.config.permissionMode,
     effort: isDs ? deepseekEffort(agent.config.effort) : agent.config.effort,
     voice: voiceFor(agent.voice.voiceId),
     instr: agent.instructions ?? null,
@@ -103,14 +106,14 @@ type Row = { id: Section; label: string; value: string; icon: IconName };
 
 /** Configurações do agente numa gaveta à direita: o nome e as seções em grupos.
  *  Cada linha abre a seção numa janela. Habilidades, Permissões e Memórias valem na hora;
- *  modelo, voz e instruções ao clicar em Concluir. */
+ *  modelo, modo, voz e instruções ao clicar em Concluir. */
 export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; tab?: Section }) {
   const agent = useAgentsStore((s) => s.agents[id]);
   const setVoice = useAgentsStore((s) => s.setVoice);
   const setConfig = useAgentsStore((s) => s.setConfig);
   const closeModal = useUiStore((s) => s.closeModal);
   const fillComposer = useUiStore((s) => s.fillComposer);
-  const { configure, switchEngine, applyInstructions } = useAgentActions();
+  const { configure, switchEngine, changeMode, applyInstructions } = useAgentActions();
   const { memory, reload: reloadMemory } = useAgentMemory(id);
   const { skills, reload: reloadSkills } = useSkills(agent?.config.projectPath ?? '');
   const tgLink = useTelegramStore((s) => s.links.find((l) => l.agentId === id));
@@ -166,6 +169,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
         void configure(id, { model: m, effort });
       }
     }
+    if (section === 'modo' && draft.mode !== config.permissionMode) void changeMode(id, draft.mode);
     if (section === 'voz' && draft.voice !== agent.voice.voiceId) setVoice(id, { voiceId: draft.voice });
     if (section === 'instr' && (draft.instr?.text !== agent.instructions?.text || draft.instr?.name !== agent.instructions?.name)) {
       void applyInstructions(id, draft.instr);
@@ -242,7 +246,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
         { id: 'uso', label: 'Uso', value: '', icon: 'gauge' },
       ],
     },
-    { title: 'Regras', rows: [{ id: 'perm', label: 'Permissões', value: config.screenControl ? 'Máquina liberada' : 'Restrito', icon: 'shieldCheck' }] },
+    { title: 'Regras', rows: [{ id: 'modo', label: 'Modo de trabalho', value: modeLabel(config.permissionMode), icon: 'bolt' }, { id: 'perm', label: 'Permissões', value: config.screenControl ? 'Máquina liberada' : 'Restrito', icon: 'shieldCheck' }] },
   ];
 
   return (
@@ -377,6 +381,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
                   {section === 'mem' && <MemoryTab agentId={id} name={config.name} memory={memory} reload={reloadMemory} />}
                   {section === 'apps' && <AppsTab agent={agent} />}
                   {section === 'uso' && <UsageTab agent={agent} />}
+                  {section === 'modo' && <ModeTab agent={agent} mode={draft.mode} onMode={(m) => patch({ mode: m })} />}
                   {section === 'perm' && <PermissionsTab agent={agent} />}
                 </div>
                 <div className={styles.footer}>

@@ -67,7 +67,7 @@ impl AgentManager {
 
     /// Troca o cérebro: encerra o processo atual e abre outro, numa sessão nova, com a nova
     /// configuração. Toda troca funciona igual: a tela entrega ao novo cérebro um resumo da conversa.
-    pub async fn restart(&self, app: AppHandle, id: String, cfg: AgentConfig) -> AppResult<()> {
+    pub async fn restart(&self, app: AppHandle, id: String, cfg: AgentConfig, session: Option<String>) -> AppResult<bool> {
         let old = self.agents.lock().unwrap().remove(&id);
         if let Some(h) = old {
             let _ = h.tx.send(Cmd::Shutdown).await;
@@ -75,7 +75,7 @@ impl AgentManager {
         }
         // Depois do `exited` do processo antigo: a tela volta a mostrar o agente vivo.
         let _ = app.emit(claude_process::EVENT_CHANNEL, AgentEnvelope { agent_id: id.clone(), event: AgentEvent::Restarted });
-        self.create(app, id, cfg, None).map(|_| ())
+        self.create(app, id, cfg, session)
     }
 
     fn sender(&self, id: &str) -> AppResult<mpsc::Sender<Cmd>> {

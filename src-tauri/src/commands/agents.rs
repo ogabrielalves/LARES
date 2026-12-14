@@ -247,7 +247,12 @@ pub async fn configure_agent(
 /// Troca o cérebro (programa e modelo) de um agente: sessão nova (a tela manda o resumo da conversa).
 #[tauri::command]
 pub async fn switch_engine(app: AppHandle, manager: State<'_, AgentManager>, id: String, config: AgentConfig) -> AppResult<()> {
-    manager.restart(app, id, config).await
+    manager.restart(app, id, config, None).await.map(|_| ())
+}
+
+#[tauri::command]
+pub async fn set_permission_mode(app: AppHandle, manager: State<'_, AgentManager>, id: String, config: AgentConfig, session: Option<String>) -> AppResult<bool> {
+    manager.restart(app, id, config, session).await
 }
 
 /// Liga ou desliga "Liberar controle da máquina" de um Claude.

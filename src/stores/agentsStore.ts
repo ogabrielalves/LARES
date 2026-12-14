@@ -35,7 +35,8 @@ type AgentsState = {
   addDecision: (id: string, d: Decision) => void;
   setInstructions: (id: string, p: Instructions | null) => void;
   setVoice: (id: string, patch: Partial<Agent['voice']>) => void;
-  setConfig: (id: string, patch: Partial<Pick<AgentConfig, 'engine' | 'name' | 'title' | 'description' | 'model' | 'effort' | 'screenControl' | 'disabledSkills'>>) => void;
+  setConfig: (id: string, patch: Partial<Pick<AgentConfig, 'engine' | 'name' | 'title' | 'description' | 'model' | 'effort' | 'screenControl' | 'disabledSkills' | 'permissionMode'>>) => void;
+  restoreSession: (id: string, kept: Pick<Agent, 'sessionId' | 'contextUsed' | 'costUsd'>) => void;
   setCompacting: (id: string, compacting: boolean) => void;
   setContextLoading: (id: string, loading: boolean) => void;
   /** Você pediu para parar a tarefa: mostra "Parando…" até o Claude Code confirmar. */
@@ -223,6 +224,13 @@ export const useAgentsStore = create<AgentsState>((set) => ({
       const a = s.agents[id];
       if (!a) return s;
       return { agents: { ...s.agents, [id]: { ...a, config: { ...a.config, ...patch } } } };
+    }),
+
+  restoreSession: (id, kept) =>
+    set((s) => {
+      const a = s.agents[id];
+      if (!a) return s;
+      return { agents: { ...s.agents, [id]: { ...a, ...kept } } };
     }),
 
   setCompacting: (id, compacting) =>

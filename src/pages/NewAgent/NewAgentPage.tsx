@@ -7,6 +7,7 @@ import { Icon } from '@/components/atoms/Icon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { EffortPicker } from '@/components/molecules/EffortPicker';
 import { ModelPicker } from '@/components/molecules/ModelPicker';
+import { ModePicker } from '@/components/molecules/ModePicker';
 import { OpencodeModelPicker } from '@/components/molecules/OpencodeModelPicker';
 import { Bot } from '@/components/organisms/Bot';
 import { ModalLayout } from '@/components/templates/ModalLayout';
@@ -19,7 +20,7 @@ import { useUiStore } from '@/stores/uiStore';
 import type { DeepseekModelId, Effort, Engine, EnginesStatus, ModelId, PermissionMode } from '@/types/agent';
 import { cursorModelName } from '@/services/cursor';
 import { CursorEffortPicker } from '@/components/molecules/CursorEffortPicker';
-import { CHARACTERS, modesFor, avatarBlinkSrc, avatarSrc, characterOf, effortName, folderName, modeLabel, modelName } from '@/utils/labels';
+import { CHARACTERS, avatarBlinkSrc, avatarSrc, characterOf, effortName, folderName, modeLabel, modelName } from '@/utils/labels';
 import { BLANK, TEMPLATES, instructionsFrom } from './templates';
 import styles from './NewAgentPage.module.css';
 
@@ -314,17 +315,7 @@ export function NewAgentPage() {
               </div>
               <div className={styles.field}>
                 <span className={styles.label}>Modo</span>
-                <div role="radiogroup" aria-label="Modo" className={styles.grid2}>
-                  {modesFor(engine).map((m) => (
-                    <button key={m.id} type="button" role="radio" aria-checked={m.id === modeNow} className={`${styles.card} ${m.id === modeNow ? styles.cardOn : ''}`} onClick={() => setMode(m.id)}>
-                      <span className={styles.glyph} aria-hidden="true">{m.glyph}</span>
-                      <span className={styles.cardText}>
-                        <span className={styles.cardName}>{m.label}</span>
-                        <span className={styles.cardDesc}>{m.desc}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                <ModePicker value={modeNow} engine={engine} onChange={setMode} />
               </div>
               <div className={styles.field}>
                 <span className={styles.label}>Pasta do projeto</span>

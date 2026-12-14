@@ -56,6 +56,9 @@ export const configureAgent = (id: string, model: string, effort: string) =>
 /** Troca o cérebro (programa e modelo): o agente reinicia numa sessão nova. */
 export const switchEngine = (id: string, config: AgentConfig) => invoke<void>('switch_engine', { id, config });
 
+export const setPermissionMode = (id: string, config: AgentConfig, session: string | null) =>
+  invoke<boolean>('set_permission_mode', { id, config, session });
+
 export const clearAgent = (id: string) => invoke<void>('clear_agent', { id });
 
 /** Liga ou desliga "Liberar controle da máquina" (vale na hora). */
