@@ -1,0 +1,7 @@
+src/** linguist-vendored
+scripts/** linguist-vendored
+*.ts linguist-vendored
+*.tsx linguist-vendored
+*.css linguist-vendored
+*.html linguist-vendored
+*.js linguist-vendored
