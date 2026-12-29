@@ -1,0 +1,6 @@
+.svg { overflow: visible; display: block; }
+.front { transform-origin: 3px 20px; transition: transform 0.38s cubic-bezier(0.22, 0.9, 0.3, 1); }
+.open { transform: skewX(-9deg); }
+.shine { stroke: #fff; stroke-opacity: 0.38; stroke-width: 1.2; stroke-linecap: round; fill: none; }
+.star { fill: #fff; fill-opacity: 0.92; }
+.plus { stroke: var(--card); stroke-width: 1.7; stroke-linecap: round; fill: none; }

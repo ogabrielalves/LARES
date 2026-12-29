@@ -8,6 +8,7 @@ import { metaOf, useUsageStore } from '@/stores/usageStore';
 import { vaultDelete } from '@/services/vault';
 import { useScheduleStore } from '@/stores/scheduleStore';
 import { useRoutinesStore } from '@/stores/routinesStore';
+import { useFoldersStore } from '@/stores/foldersStore';
 import { useTelegramStore } from '@/stores/telegramStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { AgentConfig, Decision, DenyReason, Instructions, PermissionMode, ToolInput, VoiceMode } from '@/types/agent';
@@ -61,6 +62,7 @@ export function useAgentActions() {
     forgetSpeech(id);
     useAgentsStore.getState().removeAgent(id);
     useRoutinesStore.getState().dropAgent(id);
+    useFoldersStore.getState().move(id, null);
     useScheduleStore.getState().dropAgent(id);
     const tg = useTelegramStore.getState().links.find((l) => l.agentId === id);
     if (tg) {
@@ -205,6 +207,8 @@ export function useAgentActions() {
     const newId = await create({ ...a.config, name: `${base} ${n}` });
     if (a.instructions) await applyInstructions(newId, a.instructions);
     setVoice(newId, a.voice);
+    const folders = useFoldersStore.getState();
+    folders.move(newId, folders.of[id] ?? null);
     useUiStore.getState().select(newId);
     return newId;
   }, [create, applyInstructions]);

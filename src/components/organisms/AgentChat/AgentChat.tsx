@@ -1,5 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { CodeBlock } from '@/components/atoms/CodeBlock';
+import { FolderGlyph } from '@/components/atoms/FolderGlyph';
 import { CodeCard } from '@/components/molecules/CodeCard';
 import { EngineIcon, engineName } from '@/components/atoms/EngineIcon';
 import { Icon } from '@/components/atoms/Icon';
@@ -14,9 +15,11 @@ import { splitQuote } from '@/utils/quote';
 import { ChatComposer } from '@/components/organisms/ChatComposer';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { useAgentStatus } from '@/hooks/useAgentStatus';
+import { useStickToBottom } from '@/hooks/useStickToBottom';
 import { stopSpeech } from '@/services/speaker';
 import { voiceKeyReady } from '@/services/voice';
 import { useAgentsStore } from '@/stores/agentsStore';
+import { useFoldersStore } from '@/stores/foldersStore';
 import { useSpeechStore } from '@/stores/speechStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { Agent, ChatItem } from '@/types/agent';
@@ -368,6 +371,21 @@ const Steps = memo(function Steps({ tools, project }: { tools: Step[]; project: 
   );
 }, (a, b) => a.project === b.project && a.tools.length === b.tools.length && a.tools.every((s, i) => s.tool === b.tools[i].tool && s.state === b.tools[i].state));
 
+/** A pasta em que o agente está organizado, se estiver em alguma. */
+function AgentFolder({ agentId }: { agentId: string }) {
+  const folder = useFoldersStore((s) => s.folders.find((f) => f.id === s.of[agentId]));
+  if (!folder) return null;
+  return (
+    <>
+      <span aria-hidden="true">·</span>
+      <span className={styles.agentFolder} data-folder-hue={folder.color} title={`Pasta: ${folder.name}`}>
+        <FolderGlyph size={12} />
+        {folder.name}
+      </span>
+    </>
+  );
+}
+
 type AgentChatProps = {
   id: string;
   /** Tela cheia (sem a lista ao lado): mostra os botões da janela e o voltar. */
@@ -392,7 +410,6 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
     if (!voiceOn || modal) return;
     void voiceKeyReady().then(setHasVoiceKey).catch(() => setHasVoiceKey(false));
   }, [voiceOn, modal]);
-  const endRef = useRef<HTMLDivElement>(null);
   const [trayOpen, setTrayOpen] = useState(false);
 
   // Onde começam as mensagens novas: foto do "visto" no momento em que a conversa abre
@@ -404,10 +421,6 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
     markSeen(id, count);
   }, [id, count, markSeen]);
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: 'end' });
-  }, [id, count, agent?.permission, agent?.status, agent?.streaming.length]);
-
   // Só as mensagens recentes vão para a tela; as antigas entram com "Ver mensagens anteriores".
   // O início fica fixo ao chegar mensagem nova (não "anda" enquanto você lê).
   const [from, setFrom] = useState(() => Math.max(0, count - PAGE));
@@ -415,6 +428,16 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
   const [loadingOlder, startOlder] = useTransition();
   const scrollRef = useRef<HTMLDivElement>(null);
   const keepFromBottom = useRef<number | null>(null);
+  // Acompanha o que o agente escreve, sem puxar quem subiu para ler.
+  const { onScroll, onWheel, follow } = useStickToBottom(scrollRef, [id, count, agent?.permission, agent?.status, agent?.streaming.length]);
+  // Mensagem sua (ou /btw) sempre leva ao fim. Vem antes da rolagem no próximo desenho.
+  const tail = agent?.items[agent.items.length - 1];
+  const mine = (tail?.kind === 'user' && !tail.hidden) || tail?.kind === 'btw' ? tail.id : null;
+  const seenMine = useRef(mine);
+  if (mine !== seenMine.current) {
+    seenMine.current = mine;
+    if (mine) follow();
+  }
   const start = Math.min(from, count);
   useEffect(() => {
     if (count < from) setFrom(0); // conversa limpa
@@ -510,6 +533,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
               <HeaderStatus agent={agent} />
               <span aria-hidden="true">·</span>
               <span className={styles.project} title={config.projectPath}>{folderName(config.projectPath)}</span>
+              <AgentFolder agentId={id} />
             </div>
           </div>
         </div>
@@ -552,7 +576,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
         </div>
       </header>
 
-      <div className={styles.scroll} ref={scrollRef}>
+      <div className={styles.scroll} ref={scrollRef} onScroll={onScroll} onWheel={onWheel}>
         <div className={styles.messages}>
           {(start > 0 || loadedOlder) && (
             <div className={styles.older}>
@@ -774,7 +798,7 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
                 );
             }
           })}
-          <div ref={endRef} />
+          <div />
         </div>
       </div>
 

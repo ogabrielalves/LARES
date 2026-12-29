@@ -50,6 +50,8 @@
 .live { animation: 1.6s ease-in-out infinite chatPulse; }
 .statusText { color: var(--st-fg); font-weight: 600; }
 .project { font: 11.5px var(--font-mono); overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+.agentFolder { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); }
+.agentFolder svg { color: var(--a-dot); }
 .actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pillBtn {
   height: 38px;

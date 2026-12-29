@@ -49,6 +49,7 @@
   --st-ask: #e8a325;   --st-ask-fg: #7a4a00; --st-ask-bg: #fcebc8;
   --st-idle: #a3aab6;  --st-idle-fg: #5a6272;
   --st-err: #d93a3f;   --st-err-fg: #b42335;
+  --folder-tint: 13%; --folder-need: #d4503f;
   --new-line: #f3c3a8; --new-fg: #b4501f;
   --file-bg: #dce9fb;  --file-fg: #1f4e8c;
   --read-tick: #3a73d9;
@@ -123,6 +124,7 @@
   --st-ask: #f0b23a;   --st-ask-fg: #ffcf70; --st-ask-bg: #3a2a0c;
   --st-idle: #6b6b6b;  --st-idle-fg: #9b9b9b;
   --st-err: #ff6b7a;   --st-err-fg: #ff8a98;
+  --folder-tint: 20%; --folder-need: #f29a6b;
   --new-line: #3a3a3a; --new-fg: #74b9ff;
   --file-bg: #2f3943;  --file-fg: #74b9ff;
   --read-tick: #74b9ff;
@@ -143,6 +145,14 @@
   --btw-bg: #1e2a3d; --btw-bd: #2f4568; --btw-fg: #74b9ff; --btw-btn: #3a73d9;
   color-scheme: dark;
 }
+
+/* Cor das pastas de agentes (lê --a-dot, como data-hue). */
+[data-folder-hue='azul']     { --a-dot: #3a73d9; }
+[data-folder-hue='roxo']     { --a-dot: #9465df; }
+[data-folder-hue='turquesa'] { --a-dot: #2eb5a0; }
+[data-folder-hue='verde']    { --a-dot: #3e9e4f; }
+[data-folder-hue='laranja']  { --a-dot: #f07a45; }
+[data-folder-hue='rosa']     { --a-dot: #d9578e; }
 
 /* Cor de cada Claude: o elemento recebe data-hue="laranja" e lê --a-* */
 [data-hue='laranja'] { --a-dot: #f07a45; --a-stage: #fdf1ea; --a-pill-bg: #fce1d3; --a-pill-fg: #8a3a17; }

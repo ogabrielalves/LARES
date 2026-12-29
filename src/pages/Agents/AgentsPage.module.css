@@ -2,22 +2,27 @@
 
 /* ---- Lista de conversas ---- */
 .side { flex: none; width: 340px; min-width: 0; display: flex; flex-direction: column; min-height: 0; background: var(--win); }
-.searchRow { display: flex; align-items: center; gap: 10px; padding: 16px 16px 8px; }
+.head { display: flex; align-items: center; gap: 8px; padding: 18px 16px 12px 20px; }
+.headTitle { margin: 0; flex: 1; min-width: 0; font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; }
+.folderBtn, .agentBtn { flex: none; height: 38px; border-radius: 12px; font: 500 13.5px var(--font-ui); display: inline-flex; align-items: center; }
+.folderBtn { gap: 7px; padding: 0 12px 0 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+.folderBtn:hover { background: var(--hover); }
+.agentBtn { gap: 6px; padding: 0 14px 0 11px; border: none; background: var(--prim-bg); color: var(--prim-fg); font-weight: 600; transition: transform 0.1s; }
+.agentBtn:active { transform: scale(0.96); }
+.searchRow { padding: 0 16px 12px; }
 .search {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
+  height: 42px;
   padding: 0 14px;
-  border-radius: 14px;
+  border-radius: 12px;
   border: 1px solid var(--border);
-  background: var(--card);
+  background: var(--chip);
   display: flex;
   align-items: center;
   gap: 10px;
   color: var(--muted);
 }
 .search:focus-within { border-color: var(--muted); }
-.search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--text); font: 15px var(--font-ui); user-select: text; }
+.search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--text); font: 14.5px var(--font-ui); user-select: text; }
 .search input::placeholder { color: var(--muted); }
 .newBtn {
   flex: none;
@@ -68,6 +73,11 @@
 .list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 10px 16px; }
 .section { margin-top: 8px; }
 .sectionTitle { margin: 0; padding: 10px 10px 6px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--muted); }
+.looseTitle { padding-top: 14px; }
+.foldersHead { display: flex; align-items: center; padding: 10px 10px 4px; }
+.foldersHead h2 { margin: 0; flex: 1; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: var(--muted); }
+.foldersHead button { height: 26px; padding: 0 8px; border: none; border-radius: 7px; background: transparent; color: var(--muted); font: 500 12px var(--font-ui); }
+.foldersHead button:hover { background: var(--hover); }
 .cnt { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .cntAsk { background: var(--st-ask-bg); color: var(--st-ask-fg); }
 .cntPrim { background: var(--prim-bg); color: var(--prim-fg); }
@@ -89,35 +99,22 @@
   transition: background 0.12s;
 }
 .row:hover { background: var(--hover); }
-.rowOn, .rowOn:hover { background: var(--card); border-color: var(--border); }
+.rowOn, .rowOn:hover { background: var(--chip); border-color: var(--border); }
+.rowCompact { padding: 8px; gap: 10px; border-radius: 12px; }
+.rowCompact .rowBody { gap: 2px; }
+.rowCompact .rowTop { gap: 6px; }
+.rowCompact .rowName { font-size: 14px; }
+.rowCompact .rowTitle { font-size: 10.5px; padding: 0 6px; border-radius: 5px; }
+.rowCompact .rowTime { font-size: 11.5px; }
+.rowCompact .rowPreview { font-size: 12.5px; }
 .rowAvatar { position: relative; flex: none; line-height: 0; }
-.rowDot { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--st-dot); border: 3px solid var(--win); }
-.rowOn .rowDot { border-color: var(--card); }
-/* Selo do estado no canto do avatar */
-.rowBadge { position: absolute; right: -4px; bottom: -4px; min-width: 22px; height: 22px; padding: 0 3px; border-radius: 999px; background: var(--win); display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
-.rowOn .rowBadge { background: var(--card); }
-.rowNeeds, .rowNeeds:hover { background: var(--sd-espera-bg); box-shadow: inset 3px 0 0 var(--sd-espera); }
-.rowNeeds .rowBadge { background: var(--sd-espera-bg); }
-.rowPreviewAsk { color: var(--st-ask-fg); font-weight: 500; }
+.rowDot { position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; border-radius: 50%; background: var(--st-dot); border: 3px solid var(--win); }
+.rowCompact .rowDot { width: 13px; height: 13px; border-width: 2.5px; }
 .rowBody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .rowTop, .rowBottom { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .rowName { flex: 0 1 auto; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Título do agente: ao lado do nome, cede espaço primeiro quando falta. */
-.rowTitle { flex: 0 100 auto; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rowChip {
-  min-width: 0;
-  max-width: 120px;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--muted);
-  background: var(--chip);
-  border: 1px solid var(--border);
-  padding: 1px 7px;
-  border-radius: 6px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+/* Título do agente: etiqueta ao lado do nome, cede espaço primeiro quando falta. */
+.rowTitle { flex: 0 100 auto; min-width: 0; font-size: 11px; font-weight: 500; color: var(--muted); background: var(--chip); border: 1px solid var(--border); padding: 1px 7px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rowTime { margin-left: auto; flex: none; font-size: 12px; color: var(--muted); }
 .rowPreview { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Três pontinhos enquanto o agente trabalha ou escreve. */
@@ -128,7 +125,6 @@
 @keyframes typing { 0%, 60%, 100% { opacity: 0.35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .typing span { animation: none; opacity: 0.7; } }
 .unread { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--prim-bg); color: var(--prim-fg); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
-.bell { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--st-ask-bg); color: var(--st-ask-fg); display: inline-flex; align-items: center; justify-content: center; }
 .none { padding: 40px 16px; text-align: center; font-size: 14px; color: var(--muted); }
 
 /* Cores do status na bolinha do avatar */
@@ -148,9 +144,13 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (max-width: 680px) {
-  .side, .handle { display: none; }
+  .side, .edge { display: none; }
 }
 
+.edge { flex: none; position: relative; display: flex; }
+.collapseBtn { position: absolute; z-index: 5; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border); background: var(--card); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.15s; }
+.edge:hover .collapseBtn, .collapseBtn:focus-visible { opacity: 1; }
+.resizing .collapseBtn { opacity: 0; }
 .handle { flex: none; position: relative; width: 1px; background: var(--border); cursor: col-resize; touch-action: none; outline: none; }
 .handle::before { content: ''; position: absolute; top: 0; bottom: 0; left: -4px; right: -4px; }
 .handle:hover, .handle:focus-visible, .handleOn { background: var(--muted); width: 2px; }
@@ -167,3 +167,9 @@
 .miniItem:hover { background: var(--hover); }
 .miniOn, .miniOn:hover { background: var(--card); border-color: var(--border); }
 .miniUnread { position: absolute; top: 0; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--prim-bg); color: var(--prim-fg); font: 700 11px var(--font-ui); line-height: 18px; text-align: center; }
+
+/* ---- Arrastar agente para uma pasta ---- */
+.dragging, .dragging * { cursor: grabbing; }
+.dropLoose { border-radius: 12px; outline: 2px dashed var(--muted); outline-offset: -2px; background: var(--hover); }
+.dropHint { margin: 0 8px 8px; padding: 14px; text-align: center; font-size: 12.5px; color: var(--muted); }
+.ghost { position: fixed; z-index: 2000; pointer-events: none; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--card); color: var(--text); border: 1px solid var(--border); box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.4); font: 600 13px var(--font-ui); line-height: 1; }

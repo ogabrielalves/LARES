@@ -16,6 +16,7 @@ import { enginesStatus, errorMessage, pickFolder } from '@/services/agents';
 import { DEEPSEEK_EFFORTS, DEEPSEEK_MODELS, deepseekEffort, deepseekModelName } from '@/services/deepseek';
 import { OPENCODE_DEFAULT, opencodeModelName } from '@/services/opencode';
 import { useAgentsStore } from '@/stores/agentsStore';
+import { useFoldersStore } from '@/stores/foldersStore';
 import { useUiStore } from '@/stores/uiStore';
 import type { DeepseekModelId, Effort, Engine, EnginesStatus, ModelId, PermissionMode } from '@/types/agent';
 import { cursorModelName } from '@/services/cursor';
@@ -29,7 +30,7 @@ const LAST = STEPS.length;
 const DESC_MAX = 400;
 
 /** Novo agente em 4 etapas: modelo pronto, identidade, cérebro e trabalho. */
-export function NewAgentPage() {
+export function NewAgentPage({ folderId }: { folderId?: string }) {
   const closeModal = useUiStore((s) => s.closeModal);
   const openAgents = useUiStore((s) => s.openAgents);
   const openConversation = useUiStore((s) => s.openConversation);
@@ -125,6 +126,7 @@ export function NewAgentPage() {
       });
       const text = instructionsFrom(finalName, title, description);
       if (text) await applyInstructions(id, { name: 'Descrição do agente', text });
+      if (folderId) useFoldersStore.getState().move(id, folderId);
       setCreatedId(id);
     } catch (e) {
       setError(errorMessage(e));

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { Icon } from '@/components/atoms/Icon';
+import { MoveToFolder } from '@/components/organisms/Folders';
 import { ModalLayout } from '@/components/templates/ModalLayout';
 import { useAgentActions } from '@/hooks/useAgentActions';
 import { useUiStore } from '@/stores/uiStore';
@@ -48,26 +49,28 @@ export function ClearConfirm({ agent, onClose }: { agent: Agent; onClose: () => 
 function useDismiss(open: boolean, ref: RefObject<HTMLElement | null>, close: () => void) {
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => {
+    const onDown = (e: Event) => {
       if (ref.current && !ref.current.contains(e.target as Node)) close();
     };
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
     window.addEventListener('blur', close);
-    document.addEventListener('scroll', close, true);
+    // Rodinha e não `scroll`: o chat rola sozinho enquanto o agente escreve.
+    document.addEventListener('wheel', onDown);
     return () => {
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
       window.removeEventListener('blur', close);
-      document.removeEventListener('scroll', close, true);
+      document.removeEventListener('wheel', onDown);
     };
   }, [open, ref, close]);
 }
 
-/** Menu do botão direito numa conversa da lista: limpar conversa e apagar agente. */
+/** Menu do botão direito numa conversa da lista: abrir, mover de pasta, limpar e apagar. */
 export function AgentContextMenu({ agent, x, y, onClose }: { agent: Agent; x: number; y: number; onClose: () => void }) {
   const openModal = useUiStore((s) => s.openModal);
+  const openConversation = useUiStore((s) => s.openConversation);
   const { duplicate } = useAgentActions();
   const [confirm, setConfirm] = useState(false);
   const [menu, setMenu] = useState(true);
@@ -80,19 +83,33 @@ export function AgentContextMenu({ agent, x, y, onClose }: { agent: Agent; x: nu
 
   // Não deixa o menu sair da janela.
   const W = 264;
-  const H = 148;
+  const H = 232;
   const left = Math.min(x - windowGap(), frameWidth() - W - 8);
   const top = Math.min(y - windowGap(), frameHeight() - H - 8);
 
   return (
     <>
       {menu && (
-        <div ref={ref} role="menu" aria-label={`Opções de ${agent.config.name}`} className={`${styles.menu} ${styles.menuAt}`} style={{ left, top }}>
+        <div ref={ref}>
+        <div role="menu" aria-label={`Opções de ${agent.config.name}`} className={`${styles.menu} ${styles.menuAt}`} style={{ left, top }}>
           <button
             type="button"
             role="menuitem"
             className={styles.menuItem}
             autoFocus
+            onClick={() => {
+              onClose();
+              openConversation(agent.id);
+            }}
+          >
+            <Icon name="chats" size={16} />
+            Abrir conversa
+          </button>
+          <MoveToFolder agent={agent} itemClass={styles.menuItem} onDone={onClose} />
+          <button
+            type="button"
+            role="menuitem"
+            className={styles.menuItem}
             onClick={() => {
               onClose();
               void duplicate(agent.id);
@@ -127,6 +144,7 @@ export function AgentContextMenu({ agent, x, y, onClose }: { agent: Agent; x: nu
             <Icon name="trash" size={16} />
             Apagar agente
           </button>
+        </div>
         </div>
       )}
       {confirm && <ClearConfirm agent={agent} onClose={onClose} />}

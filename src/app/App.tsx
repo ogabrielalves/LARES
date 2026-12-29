@@ -29,6 +29,7 @@ import { ClaudeSettingsPage } from '@/pages/ClaudeSettings/ClaudeSettingsPage';
 import { SettingsPage } from '@/pages/Settings/SettingsPage';
 import { VoicePage } from '@/pages/Voice/VoicePage';
 import { InstructionsPage } from '@/pages/Instructions/InstructionsPage';
+import { FolderDialog, RemoveFolderDialog } from '@/components/organisms/Folders';
 import { TextMenu } from '@/components/molecules/TextMenu/TextMenu';
 import { Splash } from '@/components/organisms/Splash';
 import { NewAgentPage } from '@/pages/NewAgent/NewAgentPage';
@@ -181,7 +182,9 @@ export function App() {
         {view.name === 'logs' && <LogsPage />}
         {view.name === 'conversation' && <ConversationPage id={view.id} />}
       </div>
-      {modal?.name === 'new' && <NewAgentPage />}
+      {modal?.name === 'new' && <NewAgentPage folderId={modal.folderId} />}
+      {modal?.name === 'folder' && <FolderDialog id={modal.id} agentId={modal.agentId} />}
+      {modal?.name === 'removeFolder' && <RemoveFolderDialog id={modal.id} />}
       {modal?.name === 'claudeSettings' && <ClaudeSettingsPage id={modal.id} tab={modal.tab} />}
       {modal?.name === 'settings' && <SettingsPage />}
       {modal?.name === 'voice' && <VoicePage id={modal.id} />}
