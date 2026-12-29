@@ -26,7 +26,7 @@ fn isolated_config(user: Option<Value>) -> Value {
     cfg
 }
 
-fn config_dir() -> AppResult<PathBuf> {
+pub(crate) fn config_dir() -> AppResult<PathBuf> {
     let fail = |e: std::io::Error| AppError::SpawnFailed(format!("Pasta do Cursor no LARES: {e}"));
     let dir = crate::config::data_dir().join("cursor");
     std::fs::create_dir_all(&dir).map_err(fail)?;
@@ -70,6 +70,38 @@ pub struct CursorModel {
     name: String,
     desc: String,
     efforts: Vec<&'static str>,
+}
+
+#[derive(Serialize)]
+pub struct CliModel {
+    id: String,
+    name: String,
+    desc: &'static str,
+}
+
+/// `cursor-agent --list-models`: linhas `id - Nome`.
+fn parse_cli_models(out: &str) -> Vec<CliModel> {
+    out.lines()
+        .filter_map(|l| l.trim().split_once(" - "))
+        .filter(|(id, _)| !id.contains(' '))
+        .map(|(id, name)| CliModel { id: id.to_string(), name: name.replace('\u{200b}', "").trim().to_string(), desc: "Cursor" })
+        .collect()
+}
+
+pub async fn cli_models() -> AppResult<Vec<CliModel>> {
+    let path = super::engines::find_cursor().ok_or_else(|| AppError::SpawnFailed("Instale o Cursor CLI (cursor-agent).".into()))?;
+    let mut cmd = Command::new(path);
+    cmd.arg("--list-models").env("CURSOR_CONFIG_DIR", config_dir()?).stdin(Stdio::null()).kill_on_drop(true);
+    crate::config::hide_console(&mut cmd);
+    let out = tokio::time::timeout(Duration::from_secs(30), cmd.output())
+        .await
+        .map_err(|_| AppError::SpawnFailed("O Cursor demorou para listar os modelos.".into()))?
+        .map_err(|e| AppError::SpawnFailed(e.to_string()))?;
+    let models = parse_cli_models(&String::from_utf8_lossy(&out.stdout));
+    if models.is_empty() {
+        return Err(AppError::SpawnFailed("O Cursor não informou modelos. Confira o login com `cursor-agent status`.".into()));
+    }
+    Ok(models)
 }
 
 pub fn client_capabilities() -> Value {

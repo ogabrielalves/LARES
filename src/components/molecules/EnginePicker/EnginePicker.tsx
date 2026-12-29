@@ -39,13 +39,15 @@ type Props = {
   compact?: boolean;
   /** Programa atual do agente: aparece mesmo se deixou de estar conectado. */
   keep?: Engine;
+  /** Limita os programas oferecidos. */
+  only?: Engine[];
 };
 
 /** Os programas conectados que podem pensar por um agente, em cartões. */
-export function EnginePicker({ value, onChange, engines, compact = false, keep }: Props) {
+export function EnginePicker({ value, onChange, engines, compact = false, keep, only }: Props) {
   return (
     <div role="radiogroup" aria-label="Programa" className={styles.grid}>
-      {availableEngines(engines, keep).map((e) => (
+      {availableEngines(engines, keep).filter((e) => !only || only.includes(e)).map((e) => (
         <button
           key={e}
           type="button"
@@ -54,11 +56,12 @@ export function EnginePicker({ value, onChange, engines, compact = false, keep }
           className={`${styles.card} ${compact ? styles.compact : ''} ${value === e ? styles.on : ''}`}
           onClick={() => onChange(e)}
         >
-          <span className={styles.logo}><EngineIcon engine={e} size={e === 'opencode' ? (compact ? 20 : 24) : compact ? 22 : 26} /></span>
+          <span className={styles.logo}><EngineIcon engine={e} size={e === 'opencode' ? 24 : 26} /></span>
           <span className={styles.text}>
             <span className={styles.name}>{engineName(e)}</span>
             <span className={styles.desc}>{engineDesc(e, engines)}</span>
           </span>
+          <span className={styles.radio} aria-hidden="true" />
         </button>
       ))}
     </div>

@@ -23,3 +23,4 @@ pub mod skills;
 pub mod shell_filter;
 pub mod bg_tasks;
 pub mod btw;
+pub mod reader;

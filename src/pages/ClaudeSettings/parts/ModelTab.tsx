@@ -25,14 +25,8 @@ type ModelTabProps<T extends string> = {
 export function ModelTab<T extends string>({ model, effort, onModel, onEffort, options, levels, bare }: ModelTabProps<T>) {
   return (
     <div className={bare ? styles.contents : `${styles.panel} ${styles.panelModel}`}>
-      <fieldset className={styles.fieldset}>
-        <legend className={styles.legend}>Modelo</legend>
-        <ModelPicker value={model} onChange={onModel} options={options} />
-      </fieldset>
-      <fieldset className={styles.fieldset}>
-        <legend className={styles.legend}>Esforço</legend>
-        <EffortPicker value={effort} onChange={onEffort} levels={levels} />
-      </fieldset>
+      <ModelPicker value={model} onChange={onModel} options={options} />
+      <EffortPicker value={effort} onChange={onEffort} levels={levels} />
     </div>
   );
 }
@@ -42,10 +36,7 @@ export function OpencodeModelTab({ model, effort, onModel, onEffort, bare }: Omi
   return (
     <div className={bare ? styles.contents : `${styles.panel} ${styles.panelModel}`}>
       <OpencodeModelPicker value={model} onChange={onModel} />
-      <fieldset className={styles.fieldset}>
-        <legend className={styles.legend}>Esforço</legend>
-        <EffortPicker value={effort} onChange={onEffort} />
-      </fieldset>
+      <EffortPicker value={effort} onChange={onEffort} />
     </div>
   );
 }
@@ -74,12 +65,15 @@ type BrainTabProps = {
   onEffort: (e: Effort) => void;
   /** Programa atual do agente: continua na lista mesmo se desconectar. */
   keep?: Engine;
+  /** A escolha em uma linha, embaixo (ex.: "Claude Code · Sonnet · esforço médio."). */
+  summary: string;
 };
 
 /** Cérebro: o programa (Claude, DeepSeek, OpenCode ou ChatGPT), o modelo dele e o esforço. */
-export function BrainTab({ engine, engines, blocked, onEngine, model, dsModel, ocModel, codexModel, projectPath, effort, onModel, onDsModel, onOcModel, onCodexModel, onEffort, keep, cursorModel, onCursorModel, cursorMode, onCursorMode }: BrainTabProps) {
+export function BrainTab({ engine, engines, blocked, onEngine, model, dsModel, ocModel, codexModel, projectPath, effort, onModel, onDsModel, onOcModel, onCodexModel, onEffort, keep, cursorModel, onCursorModel, cursorMode, onCursorMode, summary }: BrainTabProps) {
   return (
     <div className={`${styles.panel} ${styles.panelModel}`}>
+      <p className={styles.subtitle}>Qual programa e qual modelo vão pensar por este agente.</p>
       <fieldset className={styles.fieldset}>
         <legend className={styles.legend}>Programa</legend>
         <EnginePicker value={engine} onChange={onEngine} engines={engines} keep={keep} compact />
@@ -99,18 +93,12 @@ export function BrainTab({ engine, engines, blocked, onEngine, model, dsModel, o
       {engine === 'cursor' ? (
         <>
           <OpencodeModelPicker key="cursor" catalog="cursor" projectPath={projectPath} value={cursorModel} onChange={onCursorModel} />
-          <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>Esforço</legend>
-            <CursorEffortPicker model={cursorModel} projectPath={projectPath} value={effort} onChange={onEffort} />
-          </fieldset>
+          <CursorEffortPicker model={cursorModel} projectPath={projectPath} value={effort} onChange={onEffort} />
         </>
       ) : engine === 'chatgpt' ? (
         <>
           <OpencodeModelPicker catalog="chatgpt" projectPath={projectPath} value={codexModel} onChange={onCodexModel} />
-          <fieldset className={styles.fieldset}>
-            <legend className={styles.legend}>Esforço</legend>
-            <EffortPicker value={effort} onChange={onEffort} />
-          </fieldset>
+          <EffortPicker value={effort} onChange={onEffort} />
         </>
       ) : engine === 'opencode' ? (
         <OpencodeModelTab model={ocModel} effort={effort} onModel={onOcModel} onEffort={onEffort} bare />
@@ -119,6 +107,7 @@ export function BrainTab({ engine, engines, blocked, onEngine, model, dsModel, o
       ) : (
         <ModelTab model={model} effort={effort} onModel={onModel} onEffort={onEffort} bare />
       )}
+      <p className={styles.summary}>{summary}</p>
     </div>
   );
 }

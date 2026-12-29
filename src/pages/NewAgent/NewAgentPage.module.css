@@ -84,3 +84,8 @@
   .identityFields { width: 100%; }
   .body { padding: 20px; }
 }
+
+/* Passo Cérebro: modelo e esforço lado a lado. */
+.brainRow { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 720px) { .brainRow { grid-template-columns: minmax(0, 1fr); } }
+.summary { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--chip); border: 1px solid var(--border); font-size: 13px; line-height: 1.5; color: var(--muted); }

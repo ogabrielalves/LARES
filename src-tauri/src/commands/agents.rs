@@ -70,6 +70,12 @@ pub async fn cursor_models(project_path: Option<String>) -> AppResult<Vec<crate:
     crate::infra::cursor::models(&cwd).await
 }
 
+/// Modelos do `cursor-agent -p` (os da Leitura; o esforço faz parte do nome).
+#[tauri::command]
+pub async fn cursor_reader_models() -> AppResult<Vec<crate::infra::cursor::CliModel>> {
+    crate::infra::cursor::cli_models().await
+}
+
 /// Provedores do OpenCode e quais têm chave salva (as chaves nunca voltam para a tela).
 #[tauri::command]
 pub fn opencode_providers() -> Vec<crate::infra::opencode_keys::ProviderInfo> {

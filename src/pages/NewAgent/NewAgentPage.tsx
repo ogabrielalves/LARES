@@ -281,29 +281,30 @@ export function NewAgentPage({ folderId }: { folderId?: string }) {
               </div>
               {engine && (
                 <div className={styles.reveal}>
-                  {isCursor ? (
-                    <OpencodeModelPicker key="cursor" catalog="cursor" projectPath={project ?? undefined} value={cursorModel} onChange={setCursorModel} />
-                  ) : isChatgpt ? (
-                    <OpencodeModelPicker key="chatgpt" catalog="chatgpt" projectPath={project ?? undefined} value={codexModel} onChange={setCodexModel} />
-                  ) : isOc ? (
-                    <OpencodeModelPicker key="opencode" value={ocModel} onChange={setOcModel} />
-                  ) : (
-                    <div className={styles.field}>
-                      <span className={styles.label}>Modelo</span>
-                      {isDs ? <ModelPicker value={dsModel} onChange={setDsModel} options={DEEPSEEK_MODELS} /> : <ModelPicker value={model} onChange={setModel} />}
-                    </div>
-                  )}
-                  {isCursor ? (
-                    <div className={styles.field}>
-                      <span className={styles.label}>Esforço</span>
+                  <div className={styles.brainRow}>
+                    {isCursor ? (
+                      <OpencodeModelPicker key="cursor" catalog="cursor" projectPath={project ?? undefined} value={cursorModel} onChange={setCursorModel} />
+                    ) : isChatgpt ? (
+                      <OpencodeModelPicker key="chatgpt" catalog="chatgpt" projectPath={project ?? undefined} value={codexModel} onChange={setCodexModel} />
+                    ) : isOc ? (
+                      <OpencodeModelPicker key="opencode" value={ocModel} onChange={setOcModel} />
+                    ) : isDs ? (
+                      <ModelPicker value={dsModel} onChange={setDsModel} options={DEEPSEEK_MODELS} />
+                    ) : (
+                      <ModelPicker value={model} onChange={setModel} />
+                    )}
+                    {isCursor ? (
                       <CursorEffortPicker model={cursorModel} projectPath={project ?? undefined} value={effort} onChange={setEffort} />
-                    </div>
-                  ) : (
-                    <div className={styles.field}>
-                      <span className={styles.label}>Esforço</span>
-                      {isDs ? <EffortPicker value={effortNow} onChange={setEffort} levels={DEEPSEEK_EFFORTS} /> : <EffortPicker value={effort} onChange={setEffort} />}
-                    </div>
-                  )}
+                    ) : isDs ? (
+                      <EffortPicker value={effortNow} onChange={setEffort} levels={DEEPSEEK_EFFORTS} />
+                    ) : (
+                      <EffortPicker value={effort} onChange={setEffort} />
+                    )}
+                  </div>
+                  <p className={styles.summary}>
+                    {engineName(engine)} · {isCursor ? cursorModelName(cursorModel) : isChatgpt ? codexModel || 'Padrão do Codex' : isOc ? opencodeModelName(ocModel) : isDs ? deepseekModelName(dsModel) : modelName(model)}
+                    {isCursor ? '' : ` · esforço ${effortName(isDs ? effortNow : effort)}`}. Dá para mudar depois nas configurações do agente.
+                  </p>
                 </div>
               )}
             </section>

@@ -8,6 +8,9 @@ export const cursorModelId = (id: string) => id.split('[')[0];
 
 export const cursorModelName = (id: string) => cursorModelId(id) || 'Padrão do Cursor';
 
+/** Modelos do `cursor-agent -p` (usado pela Leitura; o esforço faz parte do nome). */
+export const cursorReaderModels = () => invoke<{ id: string; name: string; desc: string }[]>('cursor_reader_models');
+
 export function cursorModels(projectPath = '') {
   const known = cache.get(projectPath);
   if (known) return known;

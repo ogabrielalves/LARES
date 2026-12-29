@@ -13,7 +13,7 @@ use tokio::process::{Child, ChildStdin, Command};
 use tokio::sync::mpsc;
 
 use crate::domain::agent::{valid_effort, valid_model, AgentConfig, AgentStatus, Engine, PermissionMode};
-use crate::infra::deepseek;
+use crate::infra::{deepseek, reader};
 use crate::domain::event::{AgentEnvelope, AgentEvent, Block, VaultState};
 use crate::error::{AppError, AppResult};
 use crate::infra::stream_parser::{self, VAULT_RECONNECT_ID, VAULT_STATUS_ID};
@@ -149,8 +149,22 @@ fn spawn_child(id: &str, cfg: &AgentConfig, resume: Option<&str>) -> AppResult<C
     let mut cmd = Command::new(claude_binary());
     cmd.args(build_args(cfg.engine, cfg.permission_mode, &cfg.model, &cfg.effort));
     // Habilidades desligadas neste agente: nem o nome entra no contexto.
-    if !cfg.disabled_skills.is_empty() {
-        cmd.arg("--settings").arg(skill_overrides(&cfg.disabled_skills, &[]).to_string());
+    let mut settings = if cfg.disabled_skills.is_empty() { json!({}) } else { skill_overrides(&cfg.disabled_skills, &[]) };
+    // Leitura: a escolha vai para um arquivo (lido pelo servidor MCP e pelo hook), antes do MCP.
+    let setup = cfg.reader.clone().filter(|r| reader::usable(cfg.engine, Some(r))).map(|r| reader::Setup {
+        reader: r,
+        project_path: PathBuf::from(&cfg.project_path),
+    });
+    match reader::sync(id, setup.as_ref()) {
+        Ok(()) => {
+            if let Some(hooks) = setup.as_ref().and_then(|_| reader::hooks(id)) {
+                settings["hooks"] = hooks;
+            }
+        }
+        Err(e) => crate::logfile::error("leitura", format!("[{id}] não consegui gravar a escolha: {e}")),
+    }
+    if settings.as_object().is_some_and(|o| !o.is_empty()) {
+        cmd.arg("--settings").arg(settings.to_string());
     }
     // Conversa guardada: o Claude volta lembrando do que foi dito.
     if let Some(session) = resume {
@@ -565,6 +579,7 @@ pub async fn run(app: AppHandle, id: String, cfg: AgentConfig, resume: Option<St
                                 let body = if READ_ONLY_TOOLS.contains(&tool_name.as_str())
                                     || crate::computer::READ_ONLY_TOOLS.contains(&tool_name.as_str())
                                     || crate::vault_mcp::TOOLS.contains(&tool_name.as_str())
+                                    || tool_name.as_str() == reader::TOOL
                                 {
                                     json!({ "behavior": "allow", "updatedInput": input })
                                 } else {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/atoms/Button';
 import { Icon, type IconName } from '@/components/atoms/Icon';
-import { engineShort } from '@/components/atoms/EngineIcon';
+import { engineName, engineShort } from '@/components/atoms/EngineIcon';
 import { IconButton } from '@/components/atoms/IconButton';
 import { engineBlocker } from '@/components/molecules/EnginePicker';
 import { Bot } from '@/components/organisms/Bot';
@@ -19,9 +19,10 @@ import { useAgentsStore } from '@/stores/agentsStore';
 import { useTelegramStore } from '@/stores/telegramStore';
 import { voiceFor } from '@/stores/settingsStore';
 import { useUiStore, type AgentSettingsTab } from '@/stores/uiStore';
-import type { Agent, DeepseekModelId, Effort, Engine, EnginesStatus, Instructions, ModelId, PermissionMode } from '@/types/agent';
+import type { Agent, DeepseekModelId, Effort, Engine, EnginesStatus, Instructions, ModelId, PermissionMode, ReaderConfig } from '@/types/agent';
 import { cursorModelId, cursorModelName } from '@/services/cursor';
-import { effortName, modeLabel, modelName } from '@/utils/labels';
+import { effortName, isBusy, modeLabel, modelName } from '@/utils/labels';
+import { DEFAULT_READER, readerModelName } from '@/utils/reader';
 import { voiceName, type Voice } from '@/utils/voices';
 import { GeneralTab } from './parts/GeneralTab';
 import { InstructionsTab } from './parts/InstructionsTab';
@@ -29,6 +30,7 @@ import { MemoryTab } from './parts/MemoryTab';
 import { ModeTab } from './parts/ModeTab';
 import { BrainTab } from './parts/ModelTab';
 import { AppsTab } from './parts/AppsTab';
+import { ReaderTab } from './parts/ReaderTab';
 import { PermissionsTab } from './parts/PermissionsTab';
 import { SkillsTab } from './parts/SkillsTab';
 import { UsageTab } from './parts/UsageTab';
@@ -42,7 +44,8 @@ type Section = AgentSettingsTab;
 
 const TITLES: Record<Section, string> = {
   geral: 'Contexto e detalhes',
-  modelo: 'Cérebro e modelo',
+  modelo: 'Cérebro',
+  leitura: 'Leitura',
   voz: 'Voz',
   instr: 'Instruções',
   skills: 'Habilidades',
@@ -81,7 +84,7 @@ function useSkills(projectPath: string) {
 }
 
 /** Rascunho das seções que só valem ao clicar em Concluir (modelo, modo, voz e instruções). */
-type Draft = { engine: Engine; model: ModelId; dsModel: DeepseekModelId; ocModel: string; codexModel: string; cursorModel: string; cursorMode: PermissionMode; mode: PermissionMode; effort: Effort; voice: string; instr: Instructions | null };
+type Draft = { engine: Engine; model: ModelId; dsModel: DeepseekModelId; ocModel: string; codexModel: string; cursorModel: string; cursorMode: PermissionMode; mode: PermissionMode; effort: Effort; voice: string; instr: Instructions | null; readerOn: boolean; reader: ReaderConfig };
 
 const draftOf = (agent: Agent): Draft => {
   const isDs = agent.config.engine === 'deepseek';
@@ -99,6 +102,8 @@ const draftOf = (agent: Agent): Draft => {
     effort: isDs ? deepseekEffort(agent.config.effort) : agent.config.effort,
     voice: voiceFor(agent.voice.voiceId),
     instr: agent.instructions ?? null,
+    readerOn: !!agent.config.reader,
+    reader: agent.config.reader ?? DEFAULT_READER,
   };
 };
 
@@ -113,7 +118,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
   const setConfig = useAgentsStore((s) => s.setConfig);
   const closeModal = useUiStore((s) => s.closeModal);
   const fillComposer = useUiStore((s) => s.fillComposer);
-  const { configure, switchEngine, changeMode, applyInstructions } = useAgentActions();
+  const { configure, switchEngine, changeMode, changeReader, applyInstructions } = useAgentActions();
   const { memory, reload: reloadMemory } = useAgentMemory(id);
   const { skills, reload: reloadSkills } = useSkills(agent?.config.projectPath ?? '');
   const tgLink = useTelegramStore((s) => s.links.find((l) => l.agentId === id));
@@ -146,7 +151,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
     setVoiceError('');
     setInstrError('');
     setSection(s);
-    if (s === 'modelo') {
+    if (s === 'modelo' || s === 'leitura') {
       void enginesStatus()
         .then(setEngines)
         .catch(() => setEngines({ claude: false, claudeLogin: false, deepseekKey: false, opencode: false, chatgpt: false, cursor: false }));
@@ -168,6 +173,10 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
       } else if (m !== config.model || effort !== config.effort) {
         void configure(id, { model: m, effort });
       }
+    }
+    if (section === 'leitura') {
+      const next = draft.readerOn ? draft.reader : null;
+      if (JSON.stringify(next) !== JSON.stringify(config.reader ?? null)) void changeReader(id, next);
     }
     if (section === 'modo' && draft.mode !== config.permissionMode) void changeMode(id, draft.mode);
     if (section === 'voz' && draft.voice !== agent.voice.voiceId) setVoice(id, { voiceId: draft.voice });
@@ -219,14 +228,22 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
   const curModel = `${engineShort(live.engine)} · ${nameOf(live)}`;
   const modelLabel = `${nameOf(draft)}${effortText(draft)}`;
   const ctxPct = agent.contextWindow ? Math.round((agent.contextUsed / agent.contextWindow) * 100) : 0;
+  const reader = config.reader;
+  const readerValue = !reader
+    ? 'Desligada'
+    : `${readerModelName(reader.model)} · ${reader.engine === 'claude' || reader.engine === 'deepseek' ? effortName(reader.effort) : engineShort(reader.engine)}`;
+  // Mudar a Leitura reinicia o processo: só com o agente parado.
+  const readerBusy = isBusy(agent.status);
+  const readerStuck = draft.readerOn && (!draft.reader.model || !!engineBlocker(draft.reader.engine, engines));
   const skillsOn = skills ? skills.filter((s) => !(config.disabledSkills ?? []).includes(s.name)).length : 0;
   const memValue = !memory ? '' : !memory.enabled ? 'Desligada' : `${memory.items.length} ${memory.items.length === 1 ? 'salva' : 'salvas'}`;
 
   const groups: { title: string; rows: Row[] }[] = [
     {
-      title: 'Cérebro',
+      title: 'Modelos',
       rows: [
-        { id: 'modelo', label: 'Modelo', value: live.engine === 'cursor' ? curModel : `${curModel} · ${effortName(live.effort)}`, icon: 'chip' },
+        { id: 'modelo', label: 'Cérebro', value: live.engine === 'cursor' ? curModel : `${curModel} · ${effortName(live.effort)}`, icon: 'chip' },
+        ...(config.engine === 'claude' || config.engine === 'deepseek' ? [{ id: 'leitura', label: 'Leitura', value: readerValue, icon: 'eye' } satisfies Row] : []),
         { id: 'voz', label: 'Voz', value: voiceName(live.voice), icon: 'volume' },
       ],
     },
@@ -358,7 +375,18 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
                       onOcModel={(m) => patch({ ocModel: m })}
                       onCodexModel={(m) => patch({ codexModel: m })}
                       keep={config.engine}
+                      summary={`${engineName(draft.engine)} · ${modelLabel}.`}
                       onEffort={(e) => patch({ effort: e })}
+                    />
+                  )}
+                  {section === 'leitura' && (
+                    <ReaderTab
+                      on={draft.readerOn}
+                      onToggle={(readerOn) => patch({ readerOn })}
+                      reader={draft.reader}
+                      onChange={(r) => patch({ reader: r })}
+                      engines={engines}
+                      busy={readerBusy}
                     />
                   )}
                   {section === 'voz' && (
@@ -385,7 +413,7 @@ export function ClaudeSettingsPage({ id, tab: initialSection }: { id: string; ta
                   {section === 'perm' && <PermissionsTab agent={agent} />}
                 </div>
                 <div className={styles.footer}>
-                  <Button variant="primary" size="lg" onClick={done} disabled={section === 'modelo' && !!blocked} style={{ padding: '0 22px' }}>
+                  <Button variant="primary" size="lg" onClick={done} disabled={(section === 'modelo' && !!blocked) || (section === 'leitura' && (readerBusy || readerStuck))} style={{ padding: '0 22px' }}>
                     Concluir
                   </Button>
                 </div>

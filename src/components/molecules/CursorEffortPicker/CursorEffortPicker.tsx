@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SelectBox } from '@/components/molecules/SelectBox';
 import { EffortPicker } from '@/components/molecules/EffortPicker';
 import { cursorModels } from '@/services/cursor';
 import type { Effort } from '@/types/agent';
@@ -28,8 +29,7 @@ export function CursorEffortPicker({ model, projectPath, value, onChange }: Prop
     if (levels?.length && !levels.includes(value)) onChange(levels.includes('high') ? 'high' : levels[0]);
   }, [levels, value, onChange]);
 
-  if (!model) return <p>Escolha um modelo para ajustar o esforço.</p>;
-  if (!levels) return <p>Procurando os níveis de esforço…</p>;
-  if (!levels.length) return <p>Este modelo não tem esforço ajustável.</p>;
-  return <EffortPicker value={value} onChange={onChange} levels={levels} />;
+  const note = !model ? 'Escolha um modelo para ajustar o esforço.' : !levels ? 'Procurando os níveis de esforço…' : !levels.length ? 'Este modelo não tem esforço ajustável.' : null;
+  if (note) return <SelectBox label="Esforço" value="" options={[{ id: '', name: 'Padrão', desc: note }]} onChange={() => undefined} />;
+  return <EffortPicker value={value} onChange={onChange} levels={levels ?? []} />;
 }

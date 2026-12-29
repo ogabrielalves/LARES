@@ -40,11 +40,16 @@ export type AgentConfig = {
   screenControl: boolean;
   /** Habilidades desligadas neste agente (somem do contexto dele). */
   disabledSkills?: string[];
+  /** "Leitura": quem lê os arquivos grandes e passa o resumo (só Claude e DeepSeek). */
+  reader?: ReaderConfig | null;
   /** O que o agente faz, em poucas palavras (aparece embaixo do nome). */
   title?: string;
   /** Como ele trabalha; na criação vira a base das instruções. */
   description?: string;
 };
+
+/** O modelo de leitura de um agente. */
+export type ReaderConfig = { engine: Engine; model: string; effort: Effort };
 
 export type Instructions = { name: string; text: string };
 

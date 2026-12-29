@@ -1,35 +1,18 @@
+import { SelectBox } from '@/components/molecules/SelectBox';
 import type { Effort } from '@/types/agent';
 import { EFFORTS } from '@/utils/labels';
-import styles from './EffortPicker.module.css';
 
 type EffortPickerProps = {
   value: Effort;
   onChange: (e: Effort) => void;
   /** Níveis mostrados (padrão: todos). A DeepSeek só diferencia Baixo, Alto e Máximo. */
   levels?: Effort[];
+  /** Dicas próprias (a Leitura descreve o esforço de outro jeito). */
+  hints?: Record<Effort, string>;
 };
 
-/** Níveis de esforço, com uma dica do que cada um faz. */
-export function EffortPicker({ value, onChange, levels }: EffortPickerProps) {
-  const list = levels ? EFFORTS.filter((e) => levels.includes(e.id)) : EFFORTS;
-  const info = list.find((e) => e.id === value) ?? EFFORTS.find((e) => e.id === value) ?? EFFORTS[2];
-  return (
-    <div>
-      <div className={styles.efforts} role="radiogroup" aria-label="Esforço" style={levels ? { gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` } : undefined}>
-        {list.map((e) => (
-          <button
-            key={e.id}
-            type="button"
-            role="radio"
-            aria-checked={e.id === value}
-            className={`${styles.effort} ${e.id === value ? styles.on : ''}`}
-            onClick={() => onChange(e.id)}
-          >
-            {e.name}
-          </button>
-        ))}
-      </div>
-      <p className={styles.hint}>{info.hint}</p>
-    </div>
-  );
+/** Níveis de esforço numa lista suspensa, com o que cada um faz. */
+export function EffortPicker({ value, onChange, levels, hints }: EffortPickerProps) {
+  const options = EFFORTS.filter((e) => !levels || levels.includes(e.id)).map((e) => ({ id: e.id, name: e.name, desc: hints?.[e.id] ?? e.hint }));
+  return <SelectBox label="Esforço" value={value} options={options} onChange={onChange} />;
 }

@@ -128,6 +128,28 @@ Quando chegar a hora, o LARES te manda a instrução de volta e você a executa.
     ])
 }
 
+/// Com a Leitura ligada neste agente, entra também a `ler_arquivos`.
+fn tools_for(agent: &str) -> Value {
+    let mut list = tools();
+    if !agent.is_empty() && crate::infra::reader::load(agent).is_some() {
+        if let Some(list) = list.as_array_mut() {
+            list.push(json!({
+                "name": crate::infra::reader::TOOL_NAME,
+                "description": "Um modelo de leitura lê os arquivos e devolve só o que responde à sua pergunta, citando nomes e linhas. Use só para entender arquivos com mais de 2000 linhas, sem trazê-los para o seu contexto; arquivos menores você lê direto. Antes de editar, abra o trecho citado com Read (offset/limit). Não use para depurar um bug sutil ou revisar segurança: aí leia você mesmo.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "arquivos": { "type": "array", "items": { "type": "string" }, "description": "Caminhos dos arquivos, dentro da pasta do projeto." },
+                        "pergunta": { "type": "string", "description": "O que você quer saber deles, de forma completa: o leitor não vê a conversa." }
+                    },
+                    "required": ["arquivos", "pergunta"]
+                }
+            }));
+        }
+    }
+    list
+}
+
 fn text(s: impl Into<String>) -> Value {
     json!({ "type": "text", "text": s.into() })
 }
@@ -207,6 +229,7 @@ Não repita o valor na resposta."
             }
             crate::bridge::request(addr, body)
         }
+        crate::infra::reader::TOOL_NAME => crate::infra::reader::read(agent, args),
         _ => Err(format!("Ferramenta desconhecida: {name}")),
     }
 }
@@ -225,7 +248,7 @@ fn handle(msg: &Value, label: &str, agent: &str) -> Option<Value> {
             "instructions": INSTRUCTIONS
         })),
         "ping" => Ok(json!({})),
-        "tools/list" => Ok(json!({ "tools": tools() })),
+        "tools/list" => Ok(json!({ "tools": tools_for(agent) })),
         "tools/call" => {
             let p = &msg["params"];
             let empty = json!({});

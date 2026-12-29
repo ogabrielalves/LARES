@@ -23,6 +23,10 @@ pub fn servers(agent_id: &str, name: &str) -> Option<(serde_json::Map<String, se
         // Olhar a tela é liberado sem perguntar; clicar e digitar seguem o modo de permissão.
         allowed.extend_from_slice(crate::computer::READ_ONLY_TOOLS);
     }
+    // Ler pelo modelo de leitura não altera nada: liberado sem perguntar.
+    if crate::infra::reader::load(agent_id).is_some() {
+        allowed.push(crate::infra::reader::TOOL);
+    }
     Some((servers, allowed))
 }
 

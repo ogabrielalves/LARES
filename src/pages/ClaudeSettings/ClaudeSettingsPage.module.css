@@ -33,12 +33,17 @@
 .usoV { margin-top: 2px; font: 700 24px/1.2 var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 
 .panel { display: flex; flex-direction: column; gap: 12px; border: 0; margin: 0; padding: 0; min-width: 0; }
-.panelModel { gap: 24px; }
+.panelModel { gap: 18px; }
 .fieldset { border: none; margin: 0; padding: 0; }
 .legend { display: flex; align-items: center; font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 10px; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .note { font-size: 14px; color: var(--muted); }
 .contents { display: contents; }
+.readerSwitch { display: flex; align-items: center; gap: 16px; }
+.readerSwitch .subtitle { flex: 1; }
+.subtitle { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.summary { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--chip); border: 1px solid var(--border); font-size: 13px; line-height: 1.5; color: var(--muted); }
+.readerWarn { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .brainWarn { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--danger); font-weight: 500; }
 .error { font-size: 13px; color: var(--danger); }
 
@@ -86,7 +91,7 @@
 .skAsk { flex: none; font-size: 13px; font-weight: 600; }
 
 /* Janela por cima (detalhe e nova habilidade) */
-.sheet { display: flex; flex-direction: column; max-height: min(760px, calc(100vh - 48px)); }
+.sheet { display: flex; flex-direction: column; max-height: min(760px, calc(100vh - 82px)); }
 .sheetTop { display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px 22px; }
 .sheetTitle { margin: 0; flex: 1; min-width: 0; font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sheetBody { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 4px 22px 24px; display: flex; flex-direction: column; gap: 18px; }
@@ -99,11 +104,25 @@
 .skTryText { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .skTryGo { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--chip); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
 .skSection { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: var(--muted); }
-.skField { display: flex; flex-direction: column; gap: 6px; }
-.skLabel { font-size: 13px; font-weight: 600; }
-.skHint { font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
-.skArea { border-color: var(--border); }
-.skArea:focus { border-color: var(--text); }
+.skField { display: flex; flex-direction: column; gap: 8px; }
+.skLabel { font-size: 14px; font-weight: 500; }
+.skHint { font-size: 12px; color: var(--muted); }
+.sheetForm { min-height: 0; display: flex; flex-direction: column; }
+.sheetForm .sheetBody { padding-bottom: 20px; }
+.sheetBody > * { flex: none; }
+.sheetFoot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px 20px; border-top: 1px solid var(--border); }
+.skInput { width: 100%; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--field); color: var(--text); font: 400 14px var(--font-ui); outline: none; }
+.skInput:focus { border-color: var(--text); }
+.skArea { height: auto; padding: 12px 14px; line-height: 1.55; resize: vertical; }
+.skScope > div { padding: 4px; border-radius: 12px; }
+.skScope button { flex: 1; justify-content: center; height: 38px; border-radius: 9px; font-size: 14px; }
+.skCreate:disabled { opacity: 1; background: var(--chip); color: var(--muted); }
+
+/* Janela baixa: campos mais juntos (o corpo rola, o rodapé fica). */
+@media (max-height: 640px) {
+  .sheetForm .sheetBody { gap: 12px; }
+  .skField { gap: 4px; }
+}
 
 /* Memória */
 .panelMemory { gap: 14px; }
@@ -329,3 +348,14 @@
 .agDone li button:hover { background: var(--hover); }
 .tgHelp { font-size: 12px; line-height: 1.45; color: var(--muted); }
 .tgMono { font-family: var(--font-mono); font-size: 13px; }
+
+/* Janela mínima: cabeçalho e rodapé mais justos (depois das outras regras, para valer). */
+@media (max-height: 640px) {
+  .subTop { padding-top: 8px; padding-bottom: 4px; }
+  .subBody { padding-bottom: 10px; }
+  .footer { padding-top: 8px; padding-bottom: 8px; }
+  .subtitle, .readerWarn { font-size: 12.5px; line-height: 1.35; }
+  .readerWarn { margin-top: 4px; }
+  .summary { display: none; }
+  .panelModel .legend { margin-bottom: 4px; }
+}

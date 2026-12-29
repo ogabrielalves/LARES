@@ -51,6 +51,22 @@ pub struct AgentConfig {
     /// Habilidades desligadas neste agente (somem do contexto dele).
     #[serde(default)]
     pub disabled_skills: Vec<String>,
+    /// "Leitura": quem lê os arquivos grandes e passa o resumo (`None`: o próprio cérebro lê).
+    #[serde(default)]
+    pub reader: Option<ReaderConfig>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReaderConfig {
+    pub engine: Engine,
+    pub model: String,
+    #[serde(default = "default_reader_effort")]
+    pub effort: String,
+}
+
+fn default_reader_effort() -> String {
+    "low".into()
 }
 
 fn default_model() -> String {

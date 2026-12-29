@@ -76,12 +76,19 @@ export function SkillDetailDialog({ skill, projectPath, onClose, onUse }: Detail
 
 type CreateProps = { projectPath: string; onClose: () => void; onCreated: (name: string) => void };
 
+/** "Um passo por linha": texto corrido vira lista numerada; quem já escreveu em Markdown fica como está. */
+const numbered = (text: string) => {
+  const lines = text.split('\n').filter((l) => l.trim());
+  if (text.includes('```') || lines.some((l) => /^(\s|[#>|*+-])/.test(l))) return text;
+  return lines.map((l, i) => `${i + 1}. ${l.replace(/^\d+[.)]\s*/, '')}`).join('\n');
+};
+
 /** Nova habilidade: vira um SKILL.md na pasta do projeto (Local) ou na sua pasta pessoal. */
 export function SkillCreateDialog({ projectPath, onClose, onCreated }: CreateProps) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [body, setBody] = useState('');
-  const [source, setSource] = useState<'project' | 'user'>(projectPath ? 'project' : 'user');
+  const [source, setSource] = useState<'project' | 'user'>('user');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const slug = skillSlug(name);
@@ -92,7 +99,7 @@ export function SkillCreateDialog({ projectPath, onClose, onCreated }: CreatePro
     if (!ready) return;
     setBusy(true);
     setError('');
-    void skillCreate({ projectPath, source, name, description, body })
+    void skillCreate({ projectPath, source, name, description, body: numbered(body) })
       .then(onCreated)
       .catch((err) => setError(errText(err)))
       .finally(() => setBusy(false));
@@ -101,37 +108,43 @@ export function SkillCreateDialog({ projectPath, onClose, onCreated }: CreatePro
   return (
     <Sheet titleId="skn-titulo" onClose={onClose}>
       <SheetHead titleId="skn-titulo" title="Nova habilidade" onClose={onClose} />
-      <form className={styles.sheetBody} onSubmit={submit}>
-        <p className={styles.sheetDesc}>O passo a passo de um tipo de tarefa, para o agente reaproveitar. Ele só lê o nome e o “quando usar” até precisar dela.</p>
-        <label className={styles.skField}>
-          <span className={styles.skLabel}>Nome</span>
-          <input className={`${styles.memInput} selectable`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Gerar changelog" maxLength={64} autoFocus />
-          {slug && <span className={styles.skHint}>Comando: /{slug}</span>}
-        </label>
-        <label className={styles.skField}>
-          <span className={styles.skLabel}>Quando usar</span>
-          <input className={`${styles.memInput} selectable`} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Ex.: Monta o changelog da versão. Use quando pedirem as notas de uma versão." maxLength={600} />
-        </label>
-        <label className={styles.skField}>
-          <span className={styles.skLabel}>Passo a passo</span>
-          <textarea className={`${styles.memArea} ${styles.skArea} selectable`} rows={7} value={body} onChange={(e) => setBody(e.target.value)} placeholder={'1. Ache a última tag e liste os commits desde ela.\n2. Agrupe em novidades, correções e mudanças internas.\n3. Escreva para quem usa, sem jargão.'} />
-        </label>
-        <div className={styles.skField}>
-          <span className={styles.skLabel}>Onde guardar</span>
-          <SegmentedControl<'project' | 'user'>
-            label="Onde guardar"
-            value={source}
-            onChange={setSource}
-            options={[
-              ...(projectPath ? [{ value: 'project' as const, label: 'Só neste projeto' }] : []),
-              { value: 'user', label: 'Todos os projetos' },
-            ]}
-          />
+      <form className={styles.sheetForm} onSubmit={submit}>
+        <div className={styles.sheetBody}>
+          <p className={styles.sheetDesc}>O passo a passo de um tipo de tarefa, para o agente reaproveitar. Ele só lê o nome e o “quando usar” até precisar dela.</p>
+          <label className={styles.skField}>
+            <span className={styles.skLabel}>Nome</span>
+            <input className={`${styles.skInput} selectable`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Gerar changelog" maxLength={64} autoComplete="off" autoFocus />
+            {slug && <span className={`${styles.skHint} ${styles.mono}`}>Comando: /{slug}</span>}
+          </label>
+          <label className={styles.skField}>
+            <span className={styles.skLabel}>Quando usar</span>
+            <input className={`${styles.skInput} selectable`} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Ex.: Monta o changelog da versão. Use quando pedirem as notas de uma versão." maxLength={600} autoComplete="off" />
+          </label>
+          <label className={styles.skField}>
+            <span className={styles.skLabel}>Passo a passo</span>
+            <textarea className={`${styles.skInput} ${styles.skArea} selectable`} rows={7} value={body} onChange={(e) => setBody(e.target.value)} placeholder={'1. Ache a última tag e liste os commits desde ela.\n2. Agrupe em novidades, correções e mudanças internas.\n3. Escreva para quem usa, sem jargão.'} />
+            <span className={styles.skHint}>Um passo por linha. A numeração é opcional.</span>
+          </label>
+          <div className={styles.skField}>
+            <span className={styles.skLabel}>Onde guardar</span>
+            <div className={styles.skScope}>
+              <SegmentedControl<'project' | 'user'>
+                label="Onde guardar"
+                value={source}
+                onChange={setSource}
+                options={[
+                  { value: 'user', label: 'Todos os projetos' },
+                  ...(projectPath ? [{ value: 'project' as const, label: 'Só este projeto' }] : []),
+                ]}
+              />
+            </div>
+            <span className={styles.skHint}>{source === 'user' ? 'Fica disponível em qualquer projeto.' : 'Vale só no projeto aberto agora.'}</span>
+          </div>
+          {error && <p className={styles.error} role="alert">{error}</p>}
         </div>
-        {error && <p className={styles.error} role="alert">{error}</p>}
-        <div className={styles.memEditBar}>
+        <div className={styles.sheetFoot}>
           <Button size="lg" onClick={onClose}>Cancelar</Button>
-          <Button size="lg" variant="primary" type="submit" disabled={!ready}>
+          <Button size="lg" variant="primary" type="submit" className={styles.skCreate} disabled={!ready}>
             {busy ? 'Criando…' : 'Criar habilidade'}
           </Button>
         </div>

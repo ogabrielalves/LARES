@@ -1,3 +1,4 @@
+import { readerModelName } from '@/utils/reader';
 import { useCallback } from 'react';
 import { engineName } from '@/components/atoms/EngineIcon';
 import * as api from '@/services/agents';
@@ -11,7 +12,7 @@ import { useRoutinesStore } from '@/stores/routinesStore';
 import { useFoldersStore } from '@/stores/foldersStore';
 import { useTelegramStore } from '@/stores/telegramStore';
 import { useUiStore } from '@/stores/uiStore';
-import type { AgentConfig, Decision, DenyReason, Instructions, PermissionMode, ToolInput, VoiceMode } from '@/types/agent';
+import type { AgentConfig, Decision, DenyReason, Instructions, PermissionMode, ReaderConfig, ToolInput, VoiceMode } from '@/types/agent';
 import { buildHandoff, withHandoff } from '@/utils/handoff';
 import { isBusy, modeLabel } from '@/utils/labels';
 
@@ -164,6 +165,26 @@ export function useAgentActions() {
     }
   }, []);
 
+  /** Liga, troca ou desliga o modelo de leitura: o processo reinicia retomando a conversa. */
+  const changeReader = useCallback(async (id: string, reader: ReaderConfig | null) => {
+    const { agents, setConfig, restoreSession, forgetSession, addNotice, applyEvent } = useAgentsStore.getState();
+    const a = agents[id];
+    if (!a || isBusy(a.status)) return;
+    stopSpeech(id);
+    setConfig(id, { reader });
+    const { sessionId, contextUsed, costUsd } = a;
+    try {
+      const resumed = await api.setPermissionMode(id, { ...a.config, reader }, sessionId);
+      if (resumed) restoreSession(id, { sessionId, contextUsed, costUsd });
+      else forgetSession(id);
+      if (a.instructions) await api.setInstructions([id], a.instructions.text);
+      addNotice(id, reader ? `Leitura: ${readerModelName(reader.model)}.` : 'Leitura desligada.');
+    } catch (e) {
+      setConfig(id, { reader: a.config.reader ?? null });
+      applyEvent({ agentId: id, event: { type: 'error', message: `Não consegui mudar a Leitura: ${api.errorMessage(e)}` } });
+    }
+  }, []);
+
   /** Tenta de novo carregar o Cofre nesta sessão. A resposta chega como evento (`vault`). */
   const retryVault = useCallback(async (id: string) => {
     const { applyEvent } = useAgentsStore.getState();
@@ -248,5 +269,5 @@ export function useAgentActions() {
     }
   }, []);
 
-  return { retryVault, askBtw, interruptAndSend, duplicate, refreshContext, sendTo, create, remove, pause, pauseAll, respond, applyInstructions, configure, switchEngine, changeMode, compact, clear };
+  return { retryVault, askBtw, interruptAndSend, duplicate, refreshContext, sendTo, create, remove, pause, pauseAll, respond, applyInstructions, configure, switchEngine, changeMode, changeReader, compact, clear };
 }

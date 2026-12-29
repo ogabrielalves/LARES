@@ -15,5 +15,10 @@ fn main() {
         lares_lib::shell_filter::run();
         return;
     }
+    // Hook que manda as leituras grandes para o modelo de leitura.
+    if std::env::args().any(|a| a == lares_lib::reader::GUARD_FLAG) {
+        lares_lib::reader::run_guard();
+        return;
+    }
     lares_lib::run()
 }

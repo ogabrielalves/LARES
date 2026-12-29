@@ -1,4 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { READ_TOOL } from '@/utils/reader';
 import { CodeBlock } from '@/components/atoms/CodeBlock';
 import { FolderGlyph } from '@/components/atoms/FolderGlyph';
 import { CodeCard } from '@/components/molecules/CodeCard';
@@ -54,6 +55,7 @@ import {
   QuickReplies,
   type GeneratedFile,
 } from './Interactions';
+import { ReadingCard } from './ReadingCard';
 import styles from './AgentChat.module.css';
 
 type ToolItem = Extract<ChatItem, { kind: 'tool' }>;
@@ -70,6 +72,7 @@ type Block =
   | { t: 'text'; key: string; text: string; options?: string[] }
   | { t: 'steps'; key: string; tools: Step[] }
   | { t: 'plan'; key: string; tool: ToolItem }
+  | { t: 'reading'; key: string; tool: ToolItem; running: boolean }
   | { t: 'decision'; key: string; item: DecisionItem }
   | { t: 'files'; key: string; files: GeneratedFile[] }
   | { t: 'permission'; key: string }
@@ -184,6 +187,8 @@ function buildRows(agent: Agent, newFrom: number | null, from = 0): Row[] {
         const task = agent.tasks.find((t) => t.toolUseId === it.toolUseId && t.kind !== 'agent');
         if (it.name === 'TodoWrite') {
           if (it.id === lastPlan) g.blocks.push({ t: 'plan', key: it.id, tool: it });
+        } else if (it.name === READ_TOOL) {
+          g.blocks.push({ t: 'reading', key: it.id, tool: it, running: it.result === undefined && !movedOn[i + 1] && working });
         } else if (!HIDDEN_TOOLS.has(it.name)) {
           // Arquivo para entregar (PDF, TXT, imagem...) vai para "Arquivos gerados"; a edição que espera sua permissão
           // aparece no cartão pendente (com Aplicar/Rejeitar). O resto é uma linha na Atividade.
@@ -771,6 +776,8 @@ export function AgentChat({ id, solo = false, onBack }: AgentChatProps) {
                           }
                           case 'steps':
                             return <Steps key={b.key} tools={b.tools} project={config.projectPath} />;
+                          case 'reading':
+                            return <ReadingCard key={b.key} tool={b.tool} running={b.running} />;
                           case 'plan':
                             return <PlanCard key={b.key} input={b.tool.input} active={agent.status === 'thinking' || agent.status === 'runningTool'} />;
                           case 'decision':

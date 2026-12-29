@@ -8,6 +8,7 @@ mod infra;
 pub(crate) mod logfile;
 mod prompts;
 pub mod vault_mcp;
+pub use infra::reader;
 pub use infra::shell_filter;
 mod services;
 
@@ -71,6 +72,7 @@ pub fn run() {
             commands::agents::opencode_models,
             commands::agents::codex_models,
             commands::agents::cursor_models,
+            commands::agents::cursor_reader_models,
             commands::agents::opencode_providers,
             commands::agents::opencode_set_key,
             commands::agents::opencode_test_key,

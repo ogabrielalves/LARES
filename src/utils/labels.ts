@@ -186,10 +186,10 @@ export const MODELS: { id: ModelId; name: string; desc: string }[] = [
 ];
 
 export const EFFORTS: { id: Effort; name: string; hint: string }[] = [
-  { id: 'low', name: 'Baixo', hint: 'Responde rápido, pensa pouco. Bom para coisas simples.' },
-  { id: 'medium', name: 'Médio', hint: 'Pensa um pouco antes de responder.' },
-  { id: 'high', name: 'Alto', hint: 'Pensa com calma. Bom para código e problemas maiores.' },
-  { id: 'max', name: 'Máximo', hint: 'Pensa o máximo possível. Mais lento e usa mais cota.' },
+  { id: 'low', name: 'Baixo', hint: 'Respostas rápidas, pouco raciocínio' },
+  { id: 'medium', name: 'Médio', hint: 'Equilíbrio entre velocidade e cuidado' },
+  { id: 'high', name: 'Alto', hint: 'Raciocina com calma, bom para a maioria' },
+  { id: 'max', name: 'Máximo', hint: 'Pensa ao máximo. Mais lento e caro' },
 ];
 
 /** Nome do modelo (Claude, ou DeepSeek: V4 Flash / V4 Pro). */
